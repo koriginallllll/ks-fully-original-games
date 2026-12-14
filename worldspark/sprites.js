@@ -175,6 +175,43 @@ function drawBoat(g, era, cloth, flip) {
   g.restore();
 }
 
+// ---------------- war machines and planes (late ages) ----------------
+function drawTank(g, col, era, flip, frame) {
+  g.save(); if (flip) g.scale(-1, 1);
+  g.fillStyle = 'rgba(20,20,30,.28)'; g.beginPath(); g.ellipse(0, .01, .42, .08, 0, 0, 7); g.fill();
+  const body = era >= 7 ? '#dfe6ee' : shade(col, .82), dark = era >= 7 ? '#7a8692' : shade(col, .5);
+  // tracks
+  g.fillStyle = '#2c2c32'; g.beginPath(); g.roundRect(-.38, -.13, .76, .14, .07); g.fill();
+  g.fillStyle = '#55565e'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(-.28 + k * .14 + (frame ? .03 : 0), -.06, .035, 0, 7); g.fill() }
+  // hull
+  g.fillStyle = body; g.beginPath(); g.moveTo(-.36, -.13); g.lineTo(-.3, -.27); g.lineTo(.3, -.27); g.lineTo(.38, -.13); g.closePath(); g.fill();
+  g.fillStyle = dark; g.fillRect(-.36, -.15, .74, .025);
+  // turret and gun
+  g.fillStyle = body; g.beginPath(); g.roundRect(-.16, -.4, .3, .14, .06); g.fill();
+  g.fillStyle = dark; g.fillRect(.12, -.35, .34, .045);
+  if (era >= 7) { g.fillStyle = '#6ff0ff'; g.fillRect(.42, -.36, .06, .06) }
+  g.fillStyle = col; g.fillRect(-.12, -.37, .1, .06);
+  g.restore();
+}
+function drawPlane(g, col, era, flip) {
+  g.save(); if (flip) g.scale(-1, 1);
+  const body = era >= 7 ? '#eef3f8' : '#e8e2d2';
+  if (era >= 7) { // sleek jet
+    g.fillStyle = shade(col, .8); g.beginPath(); g.moveTo(-.1, -.02); g.lineTo(-.34, -.3); g.lineTo(-.22, -.3); g.lineTo(.12, -.02); g.closePath(); g.fill();
+    g.fillStyle = body; g.beginPath(); g.moveTo(-.5, -.04); g.quadraticCurveTo(.1, -.12, .52, -.02); g.quadraticCurveTo(.1, .06, -.5, .02); g.closePath(); g.fill();
+    g.fillStyle = shade(col, .8); g.beginPath(); g.moveTo(-.1, 0); g.lineTo(-.3, .26); g.lineTo(-.18, .26); g.lineTo(.12, 0); g.closePath(); g.fill();
+    g.fillStyle = '#5ad8ff'; g.beginPath(); g.ellipse(.3, -.05, .08, .03, 0, 0, 7); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(-.5, -.04); g.lineTo(-.58, -.2); g.lineTo(-.44, -.05); g.fill();
+  } else { // propeller plane
+    g.fillStyle = shade(col, .85); g.beginPath(); g.roundRect(-.06, -.36, .16, .72, .05); g.fill(); // wings
+    g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, .4, .07, 0, 0, 7); g.fill();
+    g.fillStyle = shade(col, .85); g.beginPath(); g.roundRect(-.38, -.13, .08, .26, .03); g.fill(); // tail
+    g.fillStyle = col; g.fillRect(-.02, -.07, .1, .14);
+    g.fillStyle = '#3a3a40'; g.beginPath(); g.ellipse(.42, 0, .02, .14, 0, 0, 7); g.fill();
+  }
+  g.restore();
+}
+
 // ---------------- animals ----------------
 function drawAnimal(g, a, frame, flip) {
   g.save(); if (flip) g.scale(-1, 1);

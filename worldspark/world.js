@@ -54,7 +54,7 @@ const World = {
     const M = {W, H, N, seed, type,
       h: new Float32Array(N), b: new Uint8Array(N), b0: new Uint8Array(N), tr: new Uint8Array(N), moist: new Float32Array(N), temp: new Float32Array(N),
       riv: new Uint8Array(N), field: new Uint8Array(N), pave: new Uint8Array(N), own: new Int32Array(N).fill(-1), bld: new Int32Array(N).fill(-1),
-      fire: new Uint8Array(N), ash: new Uint16Array(N), land: new Int32Array(N), rivers: []};
+      fire: new Uint8Array(N), ash: new Uint16Array(N), land: new Int32Array(N), road: new Uint8Array(N), wear: new Uint8Array(N), rivers: []};
     const n1 = new Perlin(rng), n2 = new Perlin(rng), n3 = new Perlin(rng);
     // continent blobs
     const blobs = [];
@@ -406,7 +406,41 @@ const Terrain = {
       if (!path.some(i => { const x = i % W, y = (i / W) | 0; return x >= x0 - 2 && x <= x1 + 2 && y >= y0 - 2 && y <= y1 + 2 })) continue;
       this.strokeRiver(g, path, PX);
     }
+    if (M.road) this.strokeRoads(g, PX, x0, y0, x1, y1);
     g.restore();
+  },
+  // roads worn in by traders, soldiers and priests: dirt tracks, then stone, then tarmac
+  strokeRoads(g, PX, x0, y0, x1, y1) {
+    const M = this.M, W = M.W, H = M.H, rd = M.road;
+    const cx = i => (i % W + .5 + (hash2(i, 7, 1) - .5) * .3) * PX, cy = i => (((i / W) | 0) + .5 + (hash2(i, 8, 1) - .5) * .3) * PX;
+    const segs = [[], [], [], []], dots = [];
+    for (let y = Math.max(0, y0 - 1); y <= Math.min(H - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(W - 1, x1 + 1); x++) {
+      const i = y * W + x, a = rd[i]; if (!a) continue;
+      const has = (dx, dy) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < W && Y < H && rd[Y * W + X] > 0 };
+      let n = 0;
+      for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
+        if (!has(dx, dy)) continue;
+        if (dx && dy && (has(dx, 0) || has(0, dy))) continue; // no little triangles
+        const j = (y + dy) * W + x + dx; segs[Math.min(a, rd[j])].push([i, j]); n++;
+      }
+      if (!n && !has(-1, 0) && !has(0, -1) && !has(-1, -1) && !has(1, -1)) dots.push(i);
+    }
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const look = [null, ['rgba(110,84,52,.35)', 'rgba(184,154,108,.9)', .34], ['rgba(70,64,58,.45)', '#b4aa98', .38], ['rgba(40,42,48,.55)', '#6a6e76', .42]];
+    for (let pass = 0; pass < 2; pass++) for (let l = 1; l <= 3; l++) {
+      if (!segs[l].length) continue;
+      const [edge, fill, w] = look[l];
+      g.strokeStyle = pass ? fill : edge; g.lineWidth = PX * (pass ? w : w + .14);
+      g.beginPath();
+      for (const [i, j] of segs[l]) { g.moveTo(cx(i), cy(i)); g.lineTo(cx(j), cy(j)) }
+      g.stroke();
+      if (pass && l === 3 && PX > 14) { // lane marks on tarmac when zoomed in
+        g.strokeStyle = 'rgba(240,236,220,.7)'; g.lineWidth = PX * .04; g.setLineDash([PX * .16, PX * .2]); g.beginPath();
+        for (const [i, j] of segs[l]) { g.moveTo(cx(i), cy(i)); g.lineTo(cx(j), cy(j)) }
+        g.stroke(); g.setLineDash([]);
+      }
+    }
+    for (const i of dots) { g.fillStyle = look[rd[i]][1]; g.beginPath(); g.arc(cx(i), cy(i), PX * .2, 0, 7); g.fill() }
   },
   strokeRiver(g, path, PX) {
     const W = this.M.W, pts = path.map(i => [(i % W + .5 + (hash2(i, 3, 3) - .5) * .4) * PX, (((i / W) | 0) + .5 + (hash2(i, 4, 3) - .5) * .4) * PX]);

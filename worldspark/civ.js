@@ -463,6 +463,7 @@ Object.assign(Sim, {
     const S = this.S, rng = this.rng, M = S.M;
     S.year++;
     if (S.year > S.best) S.best = S.year;
+    { const w = M.wear; if (w) for (let i = 0; i < w.length; i++) if (w[i]) w[i] = (w[i] * .8) | 0 } // unused paths grow back
     // getting older
     const wild = [0, 0, 0, 0];
     for (const u of S.units) {
