@@ -99,6 +99,32 @@ const Port = {
     drawPerson(g, ri, Object.assign({cloth}, o));
     const url = c.toDataURL(); this.cache.set(key, url); return url;
   },
+  // a realm's banner: its colour, a pattern and a sign
+  bannerCanvas(k) {
+    const f = k.flag || (k.flag = {p: k.id % 6, s: SYMBOLS[(k.id * 7 + k.race) % SYMBOLS.length], l: (k.id >> 2) % 2});
+    const key = 'bn' + k.col + f.p + f.s + f.l; let c = this.cache.get(key); if (c) return c;
+    c = mkCanvas(96, 128); const g = c.getContext('2d');
+    const col = k.col, c2 = f.l ? '#f4ead6' : shade(col, .45), sign = f.l ? shade(col, .45) : '#f4ead6';
+    const cloth = () => { g.beginPath(); g.moveTo(14, 16); g.lineTo(82, 16); g.lineTo(82, 118); g.lineTo(48, 98); g.lineTo(14, 118); g.closePath() };
+    g.lineJoin = 'round';
+    g.save(); cloth(); g.clip();
+    g.fillStyle = col; g.fillRect(0, 0, 96, 128);
+    g.fillStyle = c2;
+    if (f.p === 1) g.fillRect(0, 44, 96, 22);
+    else if (f.p === 2) g.fillRect(48, 0, 48, 128);
+    else if (f.p === 3) { g.beginPath(); g.moveTo(14, 70); g.lineTo(48, 50); g.lineTo(82, 70); g.lineTo(82, 86); g.lineTo(48, 66); g.lineTo(14, 86); g.fill() }
+    else if (f.p === 4) { g.beginPath(); g.moveTo(14, 16); g.lineTo(34, 16); g.lineTo(82, 100); g.lineTo(82, 118); g.lineTo(70, 118); g.lineTo(14, 36); g.fill() }
+    else if (f.p === 5) { g.lineWidth = 9; cloth(); g.strokeStyle = c2; g.stroke() }
+    const gr = g.createLinearGradient(14, 0, 82, 0); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)');
+    g.fillStyle = gr; g.fillRect(0, 0, 96, 128);
+    g.restore();
+    drawSymbol(g, f.s, 48, f.p === 1 ? 82 : 56, 17, f.p === 2 ? '#f4ead6' : sign);
+    if (f.p === 2) { g.save(); g.beginPath(); g.rect(14, 0, 34, 128); g.clip(); drawSymbol(g, f.s, 48, 56, 17, c2); g.restore() }
+    cloth(); g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,24,.55)'; g.stroke();
+    g.fillStyle = '#c9a25a'; g.beginPath(); g.roundRect(6, 9, 84, 9, 4); g.fill(); g.fillStyle = '#8a6a32'; g.beginPath(); g.arc(8, 13, 5, 0, 7); g.arc(88, 13, 5, 0, 7); g.fill();
+    this.cache.set(key, c); return c;
+  },
+  banner(k) { const key = 'bnu' + k.col + JSON.stringify(k.flag || 0); let u = this.cache.get(key); if (!u) { u = this.bannerCanvas(k).toDataURL(); this.cache.set('bnu' + k.col + JSON.stringify(k.flag), u) } return u },
   animal(a) {
     const key = 'a' + a; if (this.cache.has(key)) return this.cache.get(key);
     const c = mkCanvas(128, 128), g = c.getContext('2d'); g.translate(64, 100); g.scale(170, 170); drawAnimal(g, a, 0, false);
@@ -433,7 +459,7 @@ const UI = {
     }).join('');
     const works = k.works.slice(-5).reverse().map(w => `<div style="margin:3px 0"><b>“${esc(w.t)}”</b> <span class="muted">${esc(w.f)} by ${esc(w.by)}, year ${w.y}</span></div>`).join('');
     const words = L ? ['sun', 'water', 'fire', 'king', 'god', 'war', 'peace', 'friend', 'home'].map(c => `<div>${esc(L.lex[c])}<small>${c}</small></div>`).join('') : '';
-    const html = `<div class="who"><div style="width:58px;height:58px;border-radius:16px;background:${k.col};flex:none;display:grid;place-items:center;font:400 30px Lilita,system-ui;color:rgba(0,0,0,.35)">${esc(k.base[0])}</div><div><b>${esc(k.name)}</b><span>${RACES[k.race].name} · founded year ${k.founded}${k.rebel ? ' · born from rebellion' : ''}</span><span>${ruler ? `${Sim.rulerTitle(k)} <b style="display:inline;font:inherit;color:#fff" data-u="${ruler.id}">${esc(ruler.name)}</b>, age ${Math.floor(ruler.age)}` : 'no ruler right now'}</span></div></div>
+    const html = `<div class="who"><img src="${Port.banner(k)}" alt="" style="width:60px;height:80px;border-radius:0;background:none"><div><b>${esc(k.name)}</b><span>${RACES[k.race].name} · founded year ${k.founded}${k.rebel ? ' · born from rebellion' : ''}</span><span>${ruler ? `${Sim.rulerTitle(k)} <b style="display:inline;font:inherit;color:#fff" data-u="${ruler.id}">${esc(ruler.name)}</b>, age ${Math.floor(ruler.age)}` : 'no ruler right now'}</span></div></div>
       <div class="card"><h3>${ERAS[k.era].name}</h3>${next ? this.bar('Learning', k.know, need, ERAS[k.era].col, Math.min(99, Math.floor(k.know / need * 100)) + '%') + `<div class="muted" style="margin-top:2px;font-size:13px">Next idea: <b style="color:#fff">${next[0]}</b></div>` : '<div class="muted">Knows everything there is to know.</div>'}<div class="techs" style="margin-top:8px">${techs}</div>${k.ascended ? `<p style="color:#c4a2ff;font-weight:700">🚀 Launched the Star Ark in year ${k.ascended}!</p>` : ''}</div>
       <div class="card"><dl class="kv">
         <dt>People</dt><dd>${k.pop}</dd><dt>Towns</dt><dd>${k.nset}</dd><dt>Army</dt><dd>${army} soldiers</dd>
@@ -456,8 +482,29 @@ const UI = {
     const S = Sim.S;
     if (!S.kings.length) return '<p class="muted">No realms yet. Pick a people in the Life tab and drop a few of them on some nice green land.</p>';
     const ks = S.kings.slice().sort((a, b) => b.pop - a.pop);
-    return `<div class="muted" style="margin-bottom:8px">Year ${S.year} · ${S.people} people · ${S.setts.length} towns · ${S.rels.length} faiths · ${S.langs.length} languages · ${S.stats.wars} wars so far</div><div class="list">` +
-      ks.map(k => `<button class="li" data-k="${k.id}"><i class="sw" style="background:${k.col}"></i><span class="t"><b>${esc(k.name)}</b><span>${RACES[k.race].name} · ${ERAS[k.era].name}${k.wars.length ? ' · <span style="color:#ff6a5a">at war</span>' : ''}</span></span><span class="n">${k.pop}<br><small class="muted">${k.nset} town${k.nset === 1 ? '' : 's'}</small></span></button>`).join('') + '</div>';
+    return `<div class="muted" style="margin-bottom:8px">Year ${S.year} · ${S.people} people · ${S.setts.length} towns · ${S.rels.length} faiths · ${S.langs.length} languages · ${S.stats.wars} wars so far</div>${this.popChart()}<div class="list">` +
+      ks.map(k => `<button class="li" data-k="${k.id}"><img src="${Port.banner(k)}" alt="" style="width:24px;height:32px;flex:none"><span class="t"><b>${esc(k.name)}</b><span>${RACES[k.race].name} · ${ERAS[k.era].name}${k.wars.length ? ' · <span style="color:#ff6a5a">at war</span>' : ''}</span></span><span class="n">${k.pop}<br><small class="muted">${k.nset} town${k.nset === 1 ? '' : 's'}</small></span></button>`).join('') + '</div>';
+  },
+  // stacked population of every realm over time
+  popChart() {
+    const S = Sim.S, H = S.hist, KI = S.kinfo || {};
+    if (!H || H.length < 3) return '';
+    const W = 320, Hh = 120, n = H.length, ids = [];
+    for (const e of H) for (let i = 1; i < e.length; i += 2) if (!ids.includes(e[i])) ids.push(e[i]);
+    const tot = H.map(e => { let t = 0; for (let i = 2; i < e.length; i += 2) t += e[i]; return t });
+    const max = Math.max(10, ...tot), X = j => (j / (n - 1) * W).toFixed(1), Y = v => (Hh - v / max * (Hh - 6)).toFixed(1);
+    const base = new Array(n).fill(0); let paths = '';
+    for (const id of ids) {
+      const top = H.map((e, j) => { for (let i = 1; i < e.length; i += 2) if (e[i] === id) return base[j] + e[i + 1]; return base[j] });
+      let d = 'M' + X(0) + ',' + Y(top[0]); for (let j = 1; j < n; j++) d += 'L' + X(j) + ',' + Y(top[j]);
+      for (let j = n - 1; j >= 0; j--) d += 'L' + X(j) + ',' + Y(base[j]);
+      const info = KI[id] || ['#888', '?'];
+      paths += `<path d="${d}Z" fill="${info[0]}" fill-opacity=".85" stroke="rgba(10,14,24,.35)" stroke-width=".6"><title>${esc(info[1])}</title></path>`;
+      for (let j = 0; j < n; j++) base[j] = top[j];
+    }
+    return `<div class="card" style="padding:10px 12px 8px"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:4px"><b style="color:#fff;font-size:13px">People in every realm</b><span>up to ${fmt(max)}</span></div>
+      <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" style="display:block;width:100%;height:120px;border-radius:8px;background:rgba(255,255,255,.04)">${paths}</svg>
+      <div class="row" style="justify-content:space-between;font-size:11px;color:var(--dim);margin-top:3px"><span>year ${H[0][0]}</span><span>year ${H[n - 1][0]}</span></div></div>`;
   },
   alm_peoples() {
     const S = Sim.S, cnt = {};

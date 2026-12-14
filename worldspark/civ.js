@@ -464,6 +464,14 @@ Object.assign(Sim, {
     S.year++;
     if (S.year > S.best) S.best = S.year;
     { const w = M.wear; if (w) for (let i = 0; i < w.length; i++) if (w[i]) w[i] = (w[i] * .8) | 0 } // unused paths grow back
+    // population history for the almanac chart
+    if (S.year % 2 === 0) {
+      const H = S.hist || (S.hist = []), KI = S.kinfo || (S.kinfo = {});
+      H.push([S.year, ...S.kings.filter(k => k.pop > 0).flatMap(k => [k.id, k.pop])]);
+      for (const k of S.kings) KI[k.id] = [k.col, k.name];
+      if (H.length > 250) H.splice(0, H.length - 250);
+      if (S.year % 50 === 0) { const live = new Set(); for (const e of H) for (let i = 1; i < e.length; i += 2) live.add(e[i]); for (const id in KI) if (!live.has(+id)) delete KI[id] }
+    }
     // getting older
     const wild = [0, 0, 0, 0];
     for (const u of S.units) {
