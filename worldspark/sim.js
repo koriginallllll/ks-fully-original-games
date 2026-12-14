@@ -154,7 +154,7 @@ const Sim = {
     const cx0 = Math.max(0, (x - R) >> 2), cx1 = Math.min(gw - 1, (x + R) >> 2), cy0 = Math.max(0, (y - R) >> 2), cy1 = Math.min(gh - 1, (y + R) >> 2);
     for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
       for (let n = this.ghead[cy * gw + cx]; n >= 0; n = this.gnext[n]) {
-        const u = us[n]; if (u.dead) continue;
+        const u = us[n]; if (!u || u.dead) continue;
         const dx = u.x - x, dy = u.y - y, d2 = dx * dx + dy * dy;
         if (d2 <= R2 && fn(u, d2) === false) return;
       }
@@ -254,6 +254,7 @@ const Sim = {
       let w = 0;
       for (let n = 0; n < us.length; n++) { const u = us[n]; if (u.dead) { this.ix.u.delete(u.id) } else us[w++] = u }
       us.length = w;
+      this.buildGrid(); // indices moved, so powers used between ticks see the right people
     }
   },
 

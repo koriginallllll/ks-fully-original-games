@@ -310,13 +310,15 @@ const Ren = {
     }
   },
   drawDots(g, ox, oy, z, dpr, x0, y0, x1, y1) {
-    const r = Math.max(1.2, z * .32) * dpr;
+    const r = Math.max(1.2, z * .32) * dpr, groups = new Map(); // one fill per colour
     for (const u of Sim.S.units) {
-      if (u.x < x0 || u.x > x1 + 1 || u.y < y0 || u.y > y1 + 1) continue;
+      if (u.dead || u.x < x0 || u.x > x1 + 1 || u.y < y0 || u.y > y1 + 1) continue;
       const k = u.k && Sim.K(u.k);
-      g.fillStyle = u.r < 0 ? (ANIMALS[u.a].prey ? '#f4f0e6' : '#6c7680') : k ? k.col : RACES[u.r].col;
-      g.fillRect((u.x * z + ox) * dpr - r / 2, ((u.y - .2) * z + oy) * dpr - r / 2, r, r);
+      const col = u.r < 0 ? (ANIMALS[u.a].prey ? '#f4f0e6' : '#6c7680') : k ? k.col : RACES[u.r].col;
+      let p = groups.get(col); if (!p) { p = new Path2D(); groups.set(col, p) }
+      p.rect((u.x * z + ox) * dpr - r / 2, ((u.y - .2) * z + oy) * dpr - r / 2, r, r);
     }
+    for (const [col, p] of groups) { g.fillStyle = col; g.fill(p) }
   },
   drawFires(g, ox, oy, z, x0, y0, x1, y1) {
     const M = Sim.S.M, t = this.time;
