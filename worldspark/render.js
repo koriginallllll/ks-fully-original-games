@@ -25,21 +25,27 @@ const Ren = {
     this.parts.length = 0;
     this.fit();
     const rng = new RNG(M.seed ^ 77);
-    this.clouds = Array.from({length: Math.round(M.W * M.H / 2200)}, () => ({x: rng.range(0, M.W), y: rng.range(0, M.H), s: rng.range(5, 11), v: rng.range(.15, .35), k: rng.int(0, 2)}));
+    this.clouds = Array.from({length: Math.round(M.W * M.H / 2200)}, () => ({x: rng.range(0, M.W), y: rng.range(0, M.H), s: rng.range(5, 11), v: rng.range(.15, .35), k: rng.int(0, 5)}));
+    if (!this.cloudSprites) this.cloudSprites = this.makeClouds();
   },
+  padT: 56, padB: 0, // screen space taken by the top bar and the dock
+  fitZ() { const M = Sim.S.M; return Math.min(this.w / M.W, (this.h - this.padT - this.padB) / M.H) },
   fit() {
     const M = Sim.S.M;
-    this.minZ = Math.min(this.w / M.W, this.h / M.H) * .92;
-    this.cam.z = this.minZ * 1.05; this.cam.x = M.W / 2; this.cam.y = M.H / 2;
+    this.minZ = this.fitZ() * .96;
+    this.cam.z = this.minZ * 1.04;
     // tall phone screens: fill the height instead of showing a tiny strip of world
-    if (this.h > this.w * 1.15) this.cam.z = Math.max(this.cam.z, this.h * .6 / M.H);
+    if (this.h > this.w * 1.15) this.cam.z = Math.max(this.cam.z, (this.h - this.padT - this.padB) * .8 / M.H);
+    this.cam.x = M.W / 2; this.cam.y = M.H / 2 + (this.padB - this.padT) / 2 / this.cam.z;
+    this.clampCam();
   },
   clampCam() {
     const M = Sim.S.M, c = this.cam;
     c.z = clamp(c.z, this.minZ * .8, 64);
     const hw = this.w / 2 / c.z, hh = this.h / 2 / c.z;
     c.x = hw * 2 >= M.W ? M.W / 2 : clamp(c.x, hw - 2, M.W - hw + 2);
-    c.y = hh * 2 >= M.H ? M.H / 2 : clamp(c.y, hh - 3, M.H - hh + 3);
+    const pt = this.padT / c.z, pb = this.padB / c.z;
+    c.y = hh * 2 - pt - pb >= M.H ? M.H / 2 + (pb - pt) / 2 : clamp(c.y, hh - 2 - pt, M.H - hh + 2 + pb);
   },
   toWorld(sx, sy) { const c = this.cam; return [(sx - this.w / 2) / c.z + c.x, (sy - this.h / 2) / c.z + c.y] },
   toScreen(wx, wy) { const c = this.cam; return [(wx - c.x) * c.z + this.w / 2, (wy - c.y) * c.z + this.h / 2] },
@@ -360,11 +366,36 @@ const Ren = {
     for (const c of this.clouds) {
       c.x += c.v * dt; if (c.x > M.W + 12) c.x = -12;
       const cx = c.x * z + ox, cy = c.y * z + oy, R = c.s * z;
-      g.fillStyle = `rgba(20,30,50,${a * .25})`;
-      for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(cx + (k - 1.5) * R * .4 + R * .5, cy + R * .7 + Math.sin(k * 3 + c.k) * R * .1, R * .32, R * .2, 0, 0, 7); g.fill() }
-      g.fillStyle = `rgba(255,255,255,${a})`;
-      for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(cx + (k - 1.5) * R * .4, cy + Math.sin(k * 3 + c.k) * R * .1, R * .34, R * .22, 0, 0, 7); g.fill() }
+      if (cx < -R * 2 || cx > this.w + R * 2 || cy < -R * 2 || cy > this.h + R * 2) continue;
+      const sp = this.cloudSprites[c.k % this.cloudSprites.length], w = R * 1.9, h = w * sp.h / sp.w;
+      g.globalAlpha = a * .32; g.drawImage(sp.shadow, cx - w / 2 + R * .3, cy - h / 2 + R * .5, w, h);
+      g.globalAlpha = Math.min(1, a * 1.7); g.drawImage(sp.c, cx - w / 2, cy - h / 2, w, h);
     }
+    g.globalAlpha = 1;
+  },
+  // soft puffy clouds, drawn once and reused
+  makeClouds() {
+    const out = [], rng = new RNG(77);
+    for (let v = 0; v < 6; v++) {
+      const W = 220, H = 120, puffs = [];
+      const n = 7 + rng.int(0, 4);
+      for (let k = 0; k < n; k++) {
+        const t = k / (n - 1), x = 40 + t * 140 + rng.range(-8, 8), arch = Math.sin(t * Math.PI);
+        puffs.push([x, 78 - arch * rng.range(18, 34), 16 + arch * rng.range(12, 22)]);
+      }
+      const shape = g => { g.beginPath(); for (const [x, y, r] of puffs) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7) } g.rect(36, 64, 148, 22) };
+      const c = mkCanvas(W, H), g = c.getContext('2d');
+      g.save(); g.beginPath(); g.rect(0, 0, W, 92); g.clip();
+      shape(g); const gr = g.createLinearGradient(0, 20, 0, 92); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#f4f7fb'); gr.addColorStop(1, '#cfd9e6'); g.fillStyle = gr; g.fill();
+      // little highlights on the tops of the puffs
+      g.globalCompositeOperation = 'source-atop';
+      for (const [x, y, r] of puffs) { const hg = g.createRadialGradient(x - r * .3, y - r * .4, 0, x - r * .3, y - r * .4, r); hg.addColorStop(0, 'rgba(255,255,255,.9)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = hg; g.fillRect(x - r, y - r, r * 2, r * 2) }
+      g.restore();
+      const sc = mkCanvas(W, H), sg = sc.getContext('2d');
+      sg.save(); sg.beginPath(); sg.rect(0, 0, W, 92); sg.clip(); shape(sg); sg.fillStyle = 'rgb(16,26,44)'; sg.fill(); sg.restore();
+      out.push({c, shadow: sc, w: W, h: H});
+    }
+    return out;
   },
   // ---------------- particles from sim events ----------------
   pullFx() {
@@ -433,9 +464,9 @@ const Ren = {
   drawLabels(g, ox, oy, z) {
     const S = Sim.S;
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    if (z < 6.5) {
-      const a = clamp((6.5 - z) / 1.5, 0, 1);
-      const placed = [];
+    const placed = [];
+    if (z < 8) {
+      const a = clamp(8 - z, 0, 1);
       for (const k of S.kings.slice().sort((a, b) => b.pop - a.pop)) {
         if (!(k._lx >= 0)) continue;
         const x = k._lx * z + ox, y = k._ly * z + oy - 4;
@@ -452,7 +483,7 @@ const Ren = {
     if (z >= 4.5) {
       const a = clamp((z - 4.5) / 1.5, 0, 1), all = z >= 7.5;
       g.globalAlpha = a;
-      const placed = [], list = S.setts.slice().sort((p, q) => (Sim.K(q.k) && Sim.K(q.k).cap === q.id ? 1e5 : 0) + q.pop - (Sim.K(p.k) && Sim.K(p.k).cap === p.id ? 1e5 : 0) - p.pop);
+      const list = S.setts.slice().sort((p, q) => (Sim.K(q.k) && Sim.K(q.k).cap === q.id ? 1e5 : 0) + q.pop - (Sim.K(p.k) && Sim.K(p.k).cap === p.id ? 1e5 : 0) - p.pop);
       for (const s of list) {
         if (!all && s.pop < 25 && !(Sim.K(s.k) && Sim.K(s.k).cap === s.id)) continue;
         const x = (s.x + .5) * z + ox, y = (s.y - (z > 12 ? 1.9 : 1.3)) * z + oy;

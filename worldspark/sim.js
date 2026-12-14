@@ -638,12 +638,14 @@ const Sim = {
     const pow = .18 * (rel.tenets.includes('zeal') ? 2 : 1) * (this.has(u, 'charming') ? 1.4 : 1);
     if (o.rel === s.rel) { o.faith = Math.min(1, o.faith + pow * .5) }
     else {
-      o.faith = (o.faith || 0) - pow * (o.rel ? 1 : 2);
+      // a town that just changed faith holds on to it for a while
+      const fresh = this.S.year - (o.convAt || -99) < 15;
+      o.faith = Math.max(fresh ? .1 : -1, (o.faith || 0) - pow * (o.rel ? 1 : 2));
       if (o.faith <= 0) {
         const old = o.rel && this.RL(o.rel);
-        o.rel = s.rel; o.faith = .3; this.overlayDirty = true;
+        o.rel = s.rel; o.faith = .5; o.convAt = this.S.year; this.overlayDirty = true;
         this.emit({t: 'convert', x: o.x + .5, y: o.y, life: 1.5, c: rel.col});
-        if (this.rng.f() < .5 || !old) this.log(`${o.name} ${old ? 'turned from ' + old.name + ' to' : 'embraced'} ${rel.name}.`, {ic: 'faith', k: o.k, x: o.x, y: o.y});
+        if (!old || this.S.year - (o.convLog || -99) > 25) o.convLog = this.S.year, this.log(`${o.name} ${old ? 'turned from ' + old.name + ' to' : 'embraced'} ${rel.name}.`, {ic: 'faith', k: o.k, x: o.x, y: o.y});
       }
     }
     this.speak(u, false);
