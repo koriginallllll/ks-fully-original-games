@@ -1,6 +1,6 @@
 // offline copy of k´s-fully-original-games: everything is saved on the device on the first visit,
 // then pages load from the copy (and quietly update it when there's internet)
-const V = 'kgames-3edd557f0f';
+const V = 'kgames-216afba135';
 const FILES = ["./", "blip-hop/", "mote-mixer/", "blip-hop/cover.png", "blip-hop/index.html", "fonts/lilita-one.woff2", "fonts/pixelify-sans.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest", "mote-mixer/cover.png", "mote-mixer/engine.js", "mote-mixer/families.js", "mote-mixer/index.html", "mote-mixer/mats.js", "mote-mixer/ui.js"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
