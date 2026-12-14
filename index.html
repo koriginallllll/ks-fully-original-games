@@ -101,8 +101,17 @@ const games = [
     best: 'kgames.blip-hop.best',
     art: `<img src="blip-hop/cover.png" alt="" width="200" height="125">`
   },
+  {
+    id: 'mote-mixer',
+    name: 'Mote Mixer',
+    tag: '600+ materials. Mix, melt, grow and blow stuff up.',
+    color: '#ffb02e',
+    best: 'kgames.mote-mixer.best',
+    label: 'found',
+    art: `<img src="mote-mixer/cover.png" alt="" width="200" height="125">`
+  },
 ];
-const slots = 2; // empty "coming soon" spots after the real games
+const slots = 1; // empty "coming soon" spots after the real games
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const readBest = k => { try { return parseInt(localStorage.getItem(k) || '0', 10) || 0 } catch (e) { return 0 } };
@@ -114,7 +123,7 @@ function render() {
     const b = readBest(g.best);
     return `<a class="tile" href="${esc(g.id)}/" data-id="${esc(g.id)}" style="--c:${esc(g.color)}">
       <div class="art">${g.art}</div>
-      <div class="best">${b ? 'best ' + b : ''}</div>
+      <div class="best">${b ? (g.label || 'best') + ' ' + b : ''}</div>
       <div class="info"><div><b>${esc(g.name)}</b><span>${esc(g.tag)}</span></div><div class="play">${playIcon}</div></div>
     </a>`;
   });
