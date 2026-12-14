@@ -527,10 +527,11 @@ const Ren = {
         const x = k._lx * z + ox, y = k._ly * z + oy - 4;
         const fs = clamp(9 + Math.sqrt(k.pop) * .7, 11, 22);
         g.font = `400 ${fs}px Lilita, system-ui`;
-        const hw = g.measureText(k.name).width / 2 + 4, r = [x - hw, y - fs * .6, x + hw, y + fs * 1.25];
+        const hw = g.measureText(k.name).width / 2 + 4, r = [x - hw - (fs >= 13 ? fs * 1.1 : 0), y - fs * .7, x + hw, y + fs * 1.25];
         if (placed.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) continue;
         placed.push(r);
         g.globalAlpha = a; g.lineWidth = 3.5; g.strokeStyle = 'rgba(12,16,26,.85)'; g.strokeText(k.name, x, y); g.fillStyle = '#fff6e6'; g.fillText(k.name, x, y);
+        if (typeof Port !== 'undefined' && fs >= 13) { const bh = fs * 1.35, bw = bh * .75; g.drawImage(Port.bannerCanvas(k), x - hw - bw - 2, y - bh * .62, bw, bh) }
         g.font = '600 10px system-ui'; const sub = `${ERAS[k.era].short} · ${k.pop}`; g.strokeText(sub, x, y + fs * .8); g.fillStyle = k.col; g.fillText(sub, x, y + fs * .8);
         g.globalAlpha = 1;
       }
