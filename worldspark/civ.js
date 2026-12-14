@@ -271,16 +271,21 @@ Object.assign(Sim, {
     const S = this.S, rng = this.rng, L = this.LG(s.lang);
     const god = Lang.god(L, rng), sym = parent && rng.f() < .5 ? parent.sym : rng.pick(SYMBOLS);
     let name;
-    if (parent) name = rng.pick(['Reformed ', 'New ', 'True ', 'Free ', 'Old ']) + parent.name.replace(/^(Reformed|New|True|Free|Old) /, '');
-    else name = rng.pick(RELIGION_FORMS).replace('#G', god).replace('#S', SYMBOL_WORDS[sym]).replace('#A', rng.pick(ADJ));
-    for (let t = 0; t < 4 && S.rels.some(r => r.name === name); t++) name = rng.pick(RELIGION_FORMS).replace('#G', Lang.god(L, rng)).replace('#S', SYMBOL_WORDS[sym]).replace('#A', rng.pick(ADJ));
+    const base = parent ? (parent.base || parent.name).replace(/^The /, '') : '';
+    if (parent) {
+      const h = this.ST(parent.home); let dir = '';
+      if (h) { const dx = s.x - h.x, dy = s.y - h.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 14) dir = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'Northern' : 'Southern') : (dx < 0 ? 'Western' : 'Eastern') }
+      const pre = (dir ? [dir] : []).concat(rng.shuffle(['Reformed', 'New', 'True', 'Free', 'Pure', 'Living', 'Hidden', 'Second', 'Old']));
+      name = pre.map(p => p + ' ' + base).find(n => !S.rels.some(r => r.name === n)) || 'Last ' + base;
+    } else name = rng.pick(RELIGION_FORMS).replace('#G', god).replace('#S', SYMBOL_WORDS[sym]).replace('#A', rng.pick(ADJ));
+    for (let t = 0; t < 4 && !parent && S.rels.some(r => r.name === name); t++) name = rng.pick(RELIGION_FORMS).replace('#G', Lang.god(L, rng)).replace('#S', SYMBOL_WORDS[sym]).replace('#A', rng.pick(ADJ));
     const pool = RACE_TENETS[RACES[s.race].id].concat(Object.keys(TENETS));
     let tenets = parent ? parent.tenets.slice() : [];
     if (parent) tenets[rng.int(0, tenets.length - 1)] = rng.pick(Object.keys(TENETS));
     while (tenets.length < 2) { const t = rng.pick(tenets.length ? Object.keys(TENETS) : pool); if (!tenets.includes(t) && !(t === 'peace' && tenets.includes('holywar')) && !(t === 'holywar' && tenets.includes('peace'))) tenets.push(t) }
     tenets = [...new Set(tenets)];
     const hue = rng.int(0, 359);
-    const rel = {id: S.nid++, name, god: parent ? parent.god : god, sym, tenets, col: `hsl(${hue},62%,58%)`, hue, founded: S.year, founder: prophet ? prophet.name : '?', k: k.id, home: s.id, parent: parent ? parent.id : 0};
+    const rel = {id: S.nid++, name, base: base || name, god: parent ? parent.god : god, sym, tenets, col: `hsl(${hue},62%,58%)`, hue, founded: S.year, founder: prophet ? prophet.name : '?', k: k.id, home: s.id, parent: parent ? parent.id : 0};
     S.rels.push(rel); this.ix.r.set(rel.id, rel);
     s.rel = rel.id; s.faith = 1;
     if (k.cap === s.id || !k.rel || !this.RL(k.rel)) k.rel = rel.id;
@@ -309,7 +314,7 @@ Object.assign(Sim, {
     for (const s of S.setts) {
       const k = this.K(s.k); if (!k) continue;
       if (!s.rel && k.rel && rng.f() < .25) { s.rel = k.rel; s.faith = .4; this.overlayDirty = true }
-      else if (s.rel && k.rel && s.rel !== k.rel && rng.f() < .04 * (1 - s.faith)) { s.rel = k.rel; s.faith = .3; this.overlayDirty = true }
+      else if (s.rel && k.rel && s.rel !== k.rel && !(S.year - (s.convAt || -99) < 15) && rng.f() < .04 * (1 - s.faith)) { s.rel = k.rel; s.faith = .5; s.convAt = S.year; this.overlayDirty = true }
       if (s.rel && !this.RL(s.rel)) s.rel = 0;
     }
     // big faiths split

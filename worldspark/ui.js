@@ -117,7 +117,7 @@ const UI = {
     this.bindTop();
     this.bindInput();
     this.bindStart();
-    addEventListener('resize', () => { Ren.resize(); if (Sim.S) { const z = Ren.cam.z; Ren.minZ = Math.min(Ren.w / Sim.S.M.W, Ren.h / Sim.S.M.H) * .92; Ren.cam.z = Math.max(z, Ren.minZ * .8) } this.placeHint() });
+    addEventListener('resize', () => { Ren.resize(); this.placeHint(); if (Sim.S) { const z = Ren.cam.z; Ren.minZ = Ren.fitZ() * .96; Ren.cam.z = Math.max(z, Ren.minZ * .8) } });
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.save() });
     addEventListener('pagehide', () => this.save());
     requestAnimationFrame(t => { this.lastT = t; this.loop(t) });
@@ -168,7 +168,7 @@ const UI = {
     const h = $('hint'); h.innerHTML = html; h.style.opacity = 1; this.placeHint();
     clearTimeout(this._ht); this._ht = setTimeout(() => h.style.opacity = 0, 3200);
   },
-  placeHint() { const d = $('dock').getBoundingClientRect(); $('hint').style.bottom = (innerHeight - d.top + 8) + 'px' },
+  placeHint() { const d = $('dock').getBoundingClientRect(); $('hint').style.bottom = (innerHeight - d.top + 8) + 'px'; if (d.height) Ren.padB = innerHeight - d.top + 4; const t = document.querySelector('.top').getBoundingClientRect(); if (t.height) Ren.padT = t.bottom + 4 },
   // ---------------- top bar ----------------
   bindTop() {
     $('bBack').onclick = () => this.leave();
@@ -177,6 +177,7 @@ const UI = {
     $('bHist').onclick = () => this.openAlmanac('history');
     $('bMap').onclick = e => this.popover(e.currentTarget, [['realm', 'Realms'], ['faith', 'Faiths'], ['tongue', 'Languages'], ['people', 'Peoples'], ['era', 'Ages'], ['none', 'Plain map']].map(([m, n]) => ({t: n, on: Ren.mode === m, dot: {realm: '#e2453c', faith: '#ffd34a', tongue: '#6ff0d6', people: '#c79bff', era: '#e0964a', none: '#7a8a9a'}[m], fn: () => { Ren.mode = m; Sim.overlayDirty = true; this.hint(`Map shows <b>${n.toLowerCase()}</b>`) }})));
     $('bMenu').onclick = e => this.popover(e.currentTarget, [
+      {t: this.watch ? '🎬 Stop watch mode' : '🎬 Watch mode (camera follows the action)', fn: () => this.toggleWatch(!this.watch)},
       {t: '✨ New world', fn: () => this.showStart(true)},
       {t: '⏩ Skip 25 years', fn: () => this.skip(25)},
       {t: '⏭ Skip 100 years', fn: () => this.skip(100)},
@@ -186,6 +187,7 @@ const UI = {
       {t: '💾 Save now', fn: () => { this.save(); this.toast({ic: 'star', t: 'World saved on this device.'}) }},
     ]);
     $('shClose').onclick = () => this.closeSheet();
+    $('watchPill').onclick = () => { this.toggleWatch(false); this.fly = null };
   },
   setSpeed(s) { this.speed = s; document.querySelectorAll('#speed button').forEach(b => b.classList.toggle('on', +b.dataset.s === s)) },
   popover(anchor, items) {
@@ -206,6 +208,7 @@ const UI = {
     const pos = e => [e.clientX, e.clientY];
     cv.addEventListener('pointerdown', e => {
       $('pop').hidden = true;
+      if (this.watch) { this.toggleWatch(false); this.fly = null; this.hint('Watch mode off. You have the camera.') }
       cv.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, pos(e));
       if (pts.size === 1) {
@@ -254,7 +257,11 @@ const UI = {
           if (!this.power) this.inspectAt(wx, wy);
           else if (this.power.how === 'tap') { const msg = Powers.use(this.power, wx, wy, true); if (msg) this.hint(esc(msg)) }
         }
-        if (this.painting) { this.painting = null; Ren.brush = null; Powers.settle() }
+        if (this.painting) {
+          const P = this.painting; // a very quick tap can end before the next frame: still do it once
+          if (P.first) { const msg = Powers.use(P.p, P.x, P.y, true); if (msg) this.hint(esc(msg)) }
+          this.painting = null; Ren.brush = null; Powers.settle();
+        }
         pan = null; pinch = null; downAt = null;
       } else if (pts.size === 1 && pinch) { pinch = null; const p = [...pts.values()][0]; pan = {p, cam: {...Ren.cam}}; vel[0] = vel[1] = 0 }
     };
@@ -295,7 +302,7 @@ const UI = {
     const sh = this.sheet; if (!sh) return;
     const body = $('shBody'), st = reset ? 0 : body.scrollTop;
     let title = '', html = '', tabs = '';
-    if (sh.kind === 'unit') { const u = Sim.U(sh.id); if (!u) { html = '<p class="muted">They are gone now.</p>'; title = 'Gone' } else { html = this.unitHTML(u)[1]; title = u.r < 0 ? 'Creature' : u.hero ? 'Legend' : 'Person' } }
+    if (sh.kind === 'unit') { const u = Sim.U(sh.id); if (!u || u.dead) { html = `<p class="muted" style="font-size:15px;line-height:1.5">${sh.name ? `<b style="color:#fff">${esc(sh.name)}</b> is gone now${sh.age ? `, at age ${sh.age}` : ''}. Their story lives on in the history book.` : 'They are gone now.'}</p>`; title = 'Gone' } else { sh.name = u.name; sh.age = Math.floor(u.age); html = this.unitHTML(u)[1]; title = u.r < 0 ? 'Creature' : u.hero ? 'Legend' : 'Person' } }
     else if (sh.kind === 'sett') { const s = Sim.ST(sh.id); if (!s) { html = '<p class="muted">This town is no more.</p>'; title = 'Ruins' } else { html = this.settHTML(s)[1]; title = this.settLevel(s.pop) } }
     else if (sh.kind === 'king') { const k = Sim.K(sh.id); if (!k) { html = '<p class="muted">This realm has fallen.</p>'; title = 'Fallen' } else { html = this.kingHTML(k)[1]; title = 'Realm' } }
     else {
@@ -329,6 +336,28 @@ const UI = {
     if (a && at) { const msg = Powers.use(POWER[a], at[0], at[1] - (u ? -.3 : 0), true); if (msg) this.hint(esc(msg)); this.renderSheet() }
   },
   flyTo(x, y, z) { this.fly = {x, y, z: Math.max(Ren.cam.z, z || Ren.cam.z)} },
+  // watch mode: the camera drifts to wherever the story is happening
+  toggleWatch(on) {
+    this.watch = on ? {hold: 0, next: 0} : null;
+    $('watchPill').hidden = !on; document.body.classList.toggle('watching', !!on);
+    if (on) { this.closeSheet(); this.setPower(null); if (!this.speed) this.setSpeed(1); this.hint('🎬 <b>Watch mode</b> · the camera follows wars, wonders and disasters. Tap the map to take over.') }
+  },
+  watchPick() {
+    const S = Sim.S, rng = Math.random;
+    if (rng() < .45) { // a fight, if there is one
+      const f = S.units.filter(u => !u.dead && u.r >= 0 && u.st === 'fight');
+      if (f.length) { const u = f[(rng() * f.length) | 0]; return [u.x, u.y, 22 + rng() * 8] }
+    }
+    const ss = S.setts.filter(s => s.pop > 5); if (!ss.length) return null;
+    let tot = 0; for (const s of ss) tot += Math.sqrt(s.pop);
+    let r = rng() * tot; for (const s of ss) { r -= Math.sqrt(s.pop); if (r <= 0) return [s.x + .5, s.y + .5, 12 + rng() * 10] }
+    return null;
+  },
+  watchTick(T) {
+    const w = this.watch; if (!w || this.fly || T < w.next) return;
+    const p = this.watchPick(); w.next = T + 9;
+    if (p) this.fly = {x: p[0], y: p[1], z: p[2], slow: 1};
+  },
   bar(label, v, max, col, txt) { return `<div class="stat"><span>${label}</span><div class="bar"><i style="width:${clamp(v / max * 100, 2, 100)}%;background:${col}"></i></div><em>${txt}</em></div>` },
   kchip(k) { return k ? `<span class="kchip" data-k="${k.id}"><i style="background:${k.col}"></i>${esc(k.name)}</span>` : '' },
   schip(s) { return s ? `<span class="kchip" data-s="${s.id}"><i style="background:#cdb68c;border-radius:50%"></i>${esc(s.name)}</span>` : '' },
@@ -485,6 +514,7 @@ const UI = {
   pullEvents() {
     const evs = Sim.events; if (!evs.length) return;
     for (const e of evs) {
+      if (e.big && this.watch && e.x >= 0 && this.T >= this.watch.hold) { this.fly = {x: e.x + .5, y: e.yy + .5, z: e.ic === 'era' || e.ic === 'crown' ? 14 : 18, slow: 1}; this.watch.hold = this.T + 6; this.watch.next = this.T + 8 }
       if (e.big) { this.toast(e); if (EV_SND[e.ic]) Snd.play(EV_SND[e.ic]); if (e.x >= 0 && e.ic === 'era') Ren.parts.push({t: 'text', txt: e.t.replace(/^The .* entered the /, '').replace('!', ''), x: e.x + .5, y: e.yy - 1.5, life: 3, max: 3, size: 18, c: '#ffe7b0'}) }
       this.unseen++;
     }
@@ -494,7 +524,8 @@ const UI = {
   },
   // ---------------- main loop ----------------
   loop(t) {
-    const dt = Math.min(.1, (t - this.lastT) / 1000); this.lastT = t;
+    const dt = Math.min(.1, (t - this.lastT) / 1000); this.lastT = t; this.T = t / 1000;
+    if (this.watch && this.started && Sim.S) this.watchTick(this.T);
     if (Sim.S && !this.busy) {
       if (this.speed > 0) {
         this.acc = (this.acc || 0) + dt * this.speed / DT;
@@ -510,8 +541,11 @@ const UI = {
       }
       // map glide
       if (this.fly) {
-        const c = Ren.cam, f = this.fly; c.x += (f.x - c.x) * .14; c.y += (f.y - c.y) * .14; c.z += (f.z - c.z) * .12;
-        if (Math.abs(f.x - c.x) < .05 && Math.abs(f.y - c.y) < .05 && Math.abs(f.z - c.z) < .1) this.fly = null;
+        const c = Ren.cam, f = this.fly, kp = f.slow ? 1 - Math.pow(.05, dt) : .14, kz = f.slow ? 1 - Math.pow(.08, dt) : .12;
+        c.x += (f.x - c.x) * kp; c.y += (f.y - c.y) * kp; c.z += (f.z - c.z) * kz;
+        f.age = (f.age || 0) + dt;
+        // done when there, or when the map edge stops us getting closer
+        if ((Math.abs(f.x - c.x) < .05 && Math.abs(f.y - c.y) < .05 && Math.abs(f.z - c.z) < .1) || f.age > 5) this.fly = null;
         Ren.clampCam();
       } else if (!this.painting && (Math.abs(this.vel[0]) > .001 || Math.abs(this.vel[1]) > .001)) {
         Ren.cam.x -= this.vel[0]; Ren.cam.y -= this.vel[1]; this.vel[0] *= .9; this.vel[1] *= .9; Ren.clampCam();
@@ -563,7 +597,7 @@ const UI = {
     this.showStart(false);
   },
   showStart(fromMenu) {
-    this.started = false;
+    this.started = false; if (this.watch) this.toggleWatch(false);
     if (fromMenu) this.save();
     this.closeSheet();
     const saved = this.savedInfo();
@@ -577,6 +611,7 @@ const UI = {
   },
   begin() {
     $('start').hidden = true; this.started = true; this.setSpeed(1);
+    this.placeHint(); Ren.fit();
     Sim.events.length = 0; this.unseen = 0; $('histBadge').textContent = '';
     this.lastSave = performance.now();
     this.hint('Pinch to zoom · drag to move · tap anyone to see their story');
