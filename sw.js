@@ -1,7 +1,7 @@
 // offline copy of k´s-fully-original-games: everything is saved on the device on the first visit,
 // then pages load from the copy (and quietly update it when there's internet)
-const V = 'kgames-01273312fe';
-const FILES = ["./", "blip-hop/", "blip-hop/index.html", "fonts/lilita-one.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"];
+const V = 'kgames-14c2ca4244';
+const FILES = ["./", "blip-hop/", "blip-hop/cover.png", "blip-hop/index.html", "fonts/lilita-one.woff2", "fonts/pixelify-sans.woff2", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.webmanifest"];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

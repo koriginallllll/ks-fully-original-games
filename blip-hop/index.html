@@ -7,58 +7,59 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#121640">
+<meta name="theme-color" content="#100f24">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" href="../icon-192.png">
 <style>
-@font-face{font-family:Lilita;src:url(../fonts/lilita-one.woff2) format("woff2");font-display:swap}
-html,body{margin:0;height:100%;background:#121640;overflow:hidden;overscroll-behavior:none}
+@font-face{font-family:Pix;src:url(../fonts/pixelify-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--ink:#0a0a14;--panel:#24204a;--panel2:#2f2a5c;--cream:#fff4d0;--sun:#ffd34a;--rust:#e2763b;--rust2:#9c4320}
+html,body{margin:0;height:100%;background:#100f24;overflow:hidden;overscroll-behavior:none}
 body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
-  color:#fff6e0;font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  color:var(--cream);font:18px/1.35 Pix,ui-monospace,monospace}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .hud{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);
-  display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+  display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 button{font:inherit;color:inherit;cursor:pointer}
-.btn{pointer-events:auto;flex:none;width:50px;height:50px;border-radius:17px;border:0;background:rgba(255,255,255,.1);display:grid;place-items:center;
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.btn:active{transform:scale(.92)}
-.btn svg{width:24px;height:24px}
-.mid{flex:1;text-align:center}
-#score{font:400 48px/1 Lilita,system-ui,sans-serif;text-shadow:0 3px 0 rgba(0,0,0,.3),0 0 14px rgba(10,12,40,.95)}
-#bestline{font-size:13px;opacity:.7;margin-top:2px}
-.over{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:24px;background:rgba(10,12,40,.45);transition:opacity .25s}
+.btn{pointer-events:auto;width:50px;height:50px;border:3px solid var(--ink);background:var(--panel);box-shadow:inset 0 3px 0 var(--panel2),0 4px 0 var(--ink);
+  display:grid;place-items:center;padding:0}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 3px 0 var(--panel2),0 1px 0 var(--ink)}
+.btn svg{width:24px;height:24px;shape-rendering:crispEdges}
+#bestline{position:fixed;z-index:2;left:0;right:0;text-align:center;top:calc(env(safe-area-inset-top) + 60px);font-size:15px;color:#a9a3d6;text-shadow:2px 2px 0 var(--ink);pointer-events:none}
+.over{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:24px;background:rgba(8,8,20,.55)}
 .over[hidden]{display:none}
-.card{max-width:360px;width:100%;text-align:center;padding:26px 22px 22px;border-radius:30px;background:#1d2360;box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.08)}
-.card h1{font:400 46px/1 Lilita,system-ui,sans-serif;margin:0 0 8px;color:#ffe38a}
-.card p{margin:0 0 6px;opacity:.85}
-.big{font:400 64px/1 Lilita,system-ui,sans-serif;margin:6px 0 2px}
-.newbest{display:inline-block;margin:4px 0 8px;padding:4px 12px;border-radius:99px;background:#ffe38a;color:#2a1d00;font-weight:700;font-size:14px}
-.go{margin-top:16px;width:100%;height:58px;border:0;border-radius:20px;background:#ff9a4a;color:#2a1300;font:400 26px/1 Lilita,system-ui,sans-serif;box-shadow:0 6px 0 #c4621d}
-.go:active{transform:translateY(4px);box-shadow:0 2px 0 #c4621d}
-.home{margin-top:12px;width:100%;height:48px;border:0;border-radius:16px;background:rgba(255,255,255,.08);font-weight:600}
-.how{display:flex;gap:12px;align-items:center;text-align:left;margin:14px 0 4px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.06);font-size:15px}
-.how svg{flex:none;width:54px;height:54px}
-@media (prefers-reduced-motion:reduce){.over{transition:none}}
+.card{max-width:340px;width:100%;text-align:center;padding:22px 20px 20px;background:var(--panel);border:4px solid var(--ink);
+  box-shadow:inset 0 4px 0 var(--panel2),0 8px 0 var(--ink)}
+.card h1{font-weight:700;font-size:48px;line-height:1;margin:0 0 10px;color:var(--sun);text-shadow:4px 4px 0 var(--ink)}
+.card p{margin:0 0 6px}
+.how{display:flex;gap:12px;align-items:center;text-align:left;margin:14px 0 6px;padding:10px 12px;background:#1a1738;border:3px solid var(--ink);font-size:16px}
+.how canvas{flex:none;width:72px;height:72px;image-rendering:pixelated;image-rendering:crisp-edges}
+.big{font-weight:700;font-size:72px;line-height:1;margin:4px 0;color:var(--cream);text-shadow:4px 4px 0 var(--ink)}
+.newbest{display:inline-block;margin:2px 0 8px;padding:2px 10px;background:var(--sun);color:var(--ink);border:3px solid var(--ink);font-weight:700}
+.go{margin-top:14px;width:100%;height:58px;border:4px solid var(--ink);background:var(--rust);color:var(--ink);font-weight:700;font-size:28px;
+  box-shadow:inset 0 4px 0 #f5a65b,inset 0 -5px 0 var(--rust2),0 6px 0 var(--ink)}
+.go:active{transform:translateY(4px);box-shadow:inset 0 4px 0 #f5a65b,inset 0 -5px 0 var(--rust2),0 2px 0 var(--ink)}
+.home{margin-top:14px;width:100%;height:48px;border:3px solid var(--ink);background:var(--panel2);font-size:18px;box-shadow:0 4px 0 var(--ink)}
+.home:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 
 <div class="hud">
-  <button class="btn" id="back" aria-label="back to games"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <div class="mid"><div id="score">0</div><div id="bestline"></div></div>
+  <button class="btn" id="back" aria-label="back to games"><svg viewBox="0 0 12 12"><path d="M6 2h2v2H6zM4 4h2v2H4zM2 6h2v0zM4 6h2v2H4zM6 8h2v2H6zM3 5h2v2H3z" fill="currentColor"/></svg></button>
   <button class="btn" id="mute" aria-label="sound on or off"></button>
 </div>
+<div id="bestline"></div>
 
 <div class="over" id="start">
   <div class="card">
     <h1>Blip Hop</h1>
-    <p>Blip the comet is spinning around a planet.</p>
+    <p>Blip the little comet is stuck spinning around a planet.</p>
     <div class="how">
-      <svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="20" cy="34" r="16" fill="none" stroke="#ffb27a" stroke-width="2" stroke-dasharray="3 4"/><circle cx="20" cy="34" r="8" fill="#ff8a3d"/><circle cx="34" cy="22" r="5" fill="#fff6d2"/><path d="M38 18l10-10" stroke="#fff6d2" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/></svg>
-      <div><b>Tap</b> to let go. Blip flies straight. Land inside the next planet's ring to hop on. Miss and Blip is lost in space.</div>
+      <canvas id="howc" width="36" height="36"></canvas>
+      <div><b>Tap</b> to let go. Blip flies straight. Land inside the next ring of dots. Miss and Blip is lost in space.</div>
     </div>
-    <button class="go" id="play">Play</button>
+    <button class="go" id="play">PLAY</button>
   </div>
 </div>
 
@@ -69,8 +70,8 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="big" id="final">0</div>
     <div id="nb"></div>
     <p id="endbest"></p>
-    <button class="go" id="again">Again!</button>
-    <button class="home" id="home">Back to games</button>
+    <button class="go" id="again">AGAIN!</button>
+    <button class="home" id="home">back to games</button>
   </div>
 </div>
 
@@ -81,64 +82,143 @@ const store = {
   get(k) { try { return localStorage.getItem(k) } catch (e) { return null } },
   set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} }
 };
-
-const cv = document.getElementById('c'), g = cv.getContext('2d');
 const $ = id => document.getElementById(id);
-const WORLD = 400;               // world is 400 units wide, the camera scrolls up
-const rand = (a, b) => a + Math.random() * (b - a);
+const cv = $('c');
+let g = cv.getContext('2d');
+const COVER = location.search.includes('cover');   // renders a still picture for the games list tile
+const WORLD = 400;
 const TAU = Math.PI * 2;
-const PALS = [
-  ['#ff8a3d', '#d9601f', '#ffa967'], ['#45d6b4', '#25a98b', '#8ff5dc'], ['#ffd25a', '#d39f22', '#ffe9a3'],
-  ['#ff6f91', '#d2496c', '#ffa6bb'], ['#7cb8ff', '#4f87d8', '#bcdcff'], ['#b6e35a', '#86b532', '#dcf6a3']
-];
+const rand = (a, b) => a + Math.random() * (b - a);
+const R0 = Math.round;
 
-let W = 0, H = 0, dpr = 1, scale = 1, viewW = WORLD, viewH = 560;
-let stars = [];
+// ---------- palette (hand-picked, every color in the game comes from here) ----------
+const INK = '#0a0a14', SKY = ['#100f24', '#17153a', '#211c4a', '#2c2257'];
+const STAR = ['#f4e9c8', '#a9a3d6', '#5d5891'];
+const FIRE = ['#fff4d0', '#ffd34a', '#ff9a2e', '#e2563b', '#8c2f3c', '#3d1a35'];
+const PLANETS = [ // light, base, dark + surface type
+  {c: ['#f5a65b', '#e2763b', '#9c4320'], kind: 'craters'},
+  {c: ['#b4e07a', '#6fae5a', '#35683a'], kind: 'spots'},
+  {c: ['#f6e29a', '#e8c15a', '#a9792a'], kind: 'bands'},
+  {c: ['#f39ab4', '#d9577a', '#8f2f55'], kind: 'craters'},
+  {c: ['#cfe7fb', '#7fb4e8', '#3f66a8'], kind: 'bands'},
+  {c: ['#e9c7f2', '#b07ac8', '#6a3f8c'], kind: 'spots'}
+];
+const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+const dith = (x, y) => (BAYER[y & 3][x & 3] + .5) / 16;
+function hash(x, y, sd) { let h = (x * 374761393 + y * 668265263 + sd * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+function noise(x, y, sd) { // smooth value noise
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi, sd), b = hash(xi + 1, yi, sd), c = hash(xi, yi + 1, sd), d = hash(xi + 1, yi + 1, sd);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+// ---------- screen: everything is drawn on a small canvas and blown up with hard pixels ----------
+let W = 0, H = 0, P = 3, cw = 200, ch = 300, s = .5, viewW = WORLD, viewH = 600, x0 = 0, satTop = 0;
+let stars = [], skyCanvas = null;
+const spriteCache = new Map();
+{ const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:env(safe-area-inset-top);height:0'; document.body.appendChild(d);
+  satTop = d.getBoundingClientRect().top; d.remove() }
 function resize() {
-  dpr = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-  scale = Math.min(W / WORLD, H / 560);
-  viewW = W / scale; viewH = H / scale;
-  stars = Array.from({length: Math.round(W * H / 5000)}, () => ({u: Math.random(), v: Math.random(), d: rand(.08, .45), s: rand(.6, 1.8), tw: rand(0, TAU)}));
+  if (COVER) { cw = 200; ch = 125; s = .5 }
+  else {
+    W = innerWidth; H = innerHeight;
+    P = Math.max(2, Math.round(Math.min(W, H) / 240));
+    cw = Math.ceil(W / P); ch = Math.ceil(H / P);
+    s = Math.min(W / WORLD, H / 560) / P;
+    $('bestline').style.top = (satTop + 28 * P) + 'px';
+  }
+  cv.width = cw; cv.height = ch;
+  viewW = cw / s; viewH = ch / s; x0 = WORLD / 2 - viewW / 2;
+  // sky: dithered bands, drawn once
+  skyCanvas = document.createElement('canvas'); skyCanvas.width = cw; skyCanvas.height = ch;
+  const sc = skyCanvas.getContext('2d'), img = sc.createImageData(cw, ch), d = img.data;
+  const rgb = SKY.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  for (let y = 0; y < ch; y++) {
+    const t = y / ch * (SKY.length - 1), i = Math.min(SKY.length - 2, Math.floor(t)), f = t - i;
+    for (let x = 0; x < cw; x++) {
+      const c = rgb[f > dith(x, y) ? i + 1 : i], o = (y * cw + x) * 4;
+      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
+    }
+  }
+  sc.putImageData(img, 0, 0);
+  stars = Array.from({length: Math.round(cw * ch / 90)}, () => ({u: Math.random(), v: Math.random(), d: [.06, .15, .3][Math.floor(Math.random() * 3)], big: Math.random() < .08, tw: rand(0, TAU)}));
+  spriteCache.clear();
 }
 addEventListener('resize', resize);
-resize();
 
-// glow sprite for Blip (drawn once)
-const glow = document.createElement('canvas');
-glow.width = glow.height = 128;
-{
-  const c = glow.getContext('2d'), rg = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  rg.addColorStop(0, 'rgba(255,240,170,.9)'); rg.addColorStop(.35, 'rgba(255,214,110,.35)'); rg.addColorStop(1, 'rgba(255,200,90,0)');
-  c.fillStyle = rg; c.fillRect(0, 0, 128, 128);
+// ---------- planet sprites (pixel by pixel, cached) ----------
+function planetSprite(p) {
+  const r = Math.max(4, R0(p.r * s)), key = p.id + ':' + r;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const [light, base, dark] = p.pal.c, ringR = p.ring ? R0(r * 1.75) : 0;
+  const half = Math.max(r + 2, ringR + 2), size = half * 2 + 1;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const q = c.getContext('2d'), dot = (x, y, col) => { q.fillStyle = col; q.fillRect(half + x, half + y, 1, 1) };
+  const ring = (front) => {
+    for (let i = 0; i < 200; i++) {
+      const a = i / 200 * TAU, sy = Math.sin(a);
+      if ((sy > 0) !== front) continue;
+      const x = R0(Math.cos(a) * ringR), y = R0(sy * ringR * .28);
+      if (front || x * x + y * y > (r + 1) * (r + 1)) { dot(x, y + 1, dark); dot(x, y, light) }
+    }
+  };
+  if (p.ring) ring(false);
+  const L = [-.55, -.6, .58];
+  for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
+    const d = Math.hypot(x, y);
+    if (d > r + .5) { if (d <= r + 1.5) dot(x, y, INK); continue }
+    const nx = x / r, ny = y / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    let v = nx * L[0] + ny * L[1] + nz * L[2];
+    const k = p.pal.kind;
+    if (k === 'bands') v += Math.sin((ny + noise(nx * 2, ny * 2, p.id) * .3) * 9) > .3 ? -.2 : .05;
+    if (k === 'spots') v += noise(nx * 3 + 9, ny * 3, p.id) > .6 ? .3 : 0;
+    const t = v - (dith(x, y) - .5) * .3;
+    let col = t > .62 ? light : t > .12 ? base : dark;
+    if (k === 'craters') for (const [cx, cy, cr] of p.craters) {
+      const dd = Math.hypot(nx - cx, ny - cy);
+      if (dd < cr) col = (nx - cx) + (ny - cy) > cr * .45 ? light : dark;
+    }
+    dot(x, y, col);
+  }
+  if (p.ring) ring(true);
+  const out = {c, half};
+  spriteCache.set(key, out);
+  return out;
 }
 
-// ---------- sound (tiny synth blips, no files) ----------
-let ac = null, muted = store.get(MUTE_KEY) === '1';
+// ---------- sound: tiny chiptune blips ----------
+let ac = null, muted = store.get(MUTE_KEY) === '1', noiseBuf = null;
 function audioOn() {
   if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { ac = null } }
   if (ac && ac.state === 'suspended') ac.resume();
 }
-function tone(f0, f1, dur, type, vol) {
+function beep(f0, f1, dur, vol, at = 0) {
   if (!ac || muted) return;
-  const t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain();
+  o.type = 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0008, t + dur);
   o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + dur + .03);
 }
+function crunch() {
+  if (!ac || muted) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) }
+  const n = ac.createBufferSource(), v = ac.createGain(); n.buffer = noiseBuf; v.gain.value = .12;
+  n.connect(v); v.connect(ac.destination); n.start();
+}
+const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319];
 const sfx = {
-  go: () => tone(260, 560, .13, 'triangle', .09),
-  hop: n => { const f = 440 * Math.pow(2, (n % 12) / 12); tone(f, f * 1.5, .18, 'sine', .2); tone(f * 2, f * 3, .1, 'sine', .05) },
-  boom: () => { tone(420, 70, .55, 'sawtooth', .07); tone(200, 40, .6, 'sine', .12) }
+  go: () => beep(330, 660, .07, .05),
+  hop: n => { const f = NOTES[n % NOTES.length]; beep(f, f * 1.01, .06, .07); beep(f * 1.5, f * 1.5, .08, .06, .06) },
+  boom: () => { crunch(); beep(300, 50, .5, .08) }
 };
+const icon = d => `<svg viewBox="0 0 12 12"><path d="${d}" fill="currentColor"/></svg>`;
 const muteIcon = () => muted
-  ? '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
-  : '<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  ? icon('M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z')
+  : icon('M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM7 5h1v2H7zM9 3h1v6H9zM8 4h1v1H8zM8 7h1v1H8z');
 $('mute').innerHTML = muteIcon();
 
 // ---------- game state ----------
-let planets, blip, parts, trail, score, camY, camT, state = 'start', time = 0, shake = 0, deadAt = 0;
+let planets, blip, parts = [], rings = [], score = 0, camY = 0, camT = 0, state = 'start', time = 0, shake = 0, deadAt = 0, nextId = 1, shoot = null;
 let best = parseInt(store.get(BEST_KEY) || '0', 10) || 0;
 
 function newPlanet(x, y, n) {
@@ -147,9 +227,9 @@ function newPlanet(x, y, n) {
   const lo = R + 24 + move, hi = WORLD - R - 24 - move;
   if (x == null) x = rand(lo, Math.max(lo, hi));
   return {
-    x, bx: x, y, R, r: R * rand(.42, .52), pal: PALS[n % PALS.length], move, ph: rand(0, TAU), sp: rand(.6, 1.1),
-    ring: Math.random() < .35, tilt: rand(-.5, .5), visited: false, happy: 0,
-    craters: Array.from({length: 3}, () => [rand(-.5, .4), rand(-.5, .4), rand(.1, .2)])
+    id: nextId++, x, bx: x, y, R, r: R * rand(.44, .54), pal: PLANETS[(n + 2) % PLANETS.length], move, ph: rand(0, TAU), sp: rand(.6, 1.1),
+    ring: Math.random() < .3, visited: false,
+    craters: Array.from({length: 4}, () => [rand(-.6, .5), rand(-.6, .5), rand(.14, .26)])
   };
 }
 function addPlanet() {
@@ -161,12 +241,10 @@ function reset() {
   planets[0].visited = true;
   while (planets.length < 6) addPlanet();
   blip = {mode: 'orbit', p: planets[0], a: Math.PI * .75, dir: 1, rad: planets[0].R, x: 0, y: 0, vx: 0, vy: 0, t: 0, from: null};
-  parts = []; trail = []; score = 0; shake = 0;
+  parts = []; rings = []; score = 0; shake = 0;
   camY = camT = planets[0].y - viewH * .62;
-  $('score').textContent = '0';
-  $('bestline').textContent = best ? 'best ' + best : '';
+  $('bestline').textContent = best ? 'BEST ' + best : '';
 }
-reset();
 
 const speed = () => Math.min(175 + score * 5, 300);
 
@@ -178,36 +256,32 @@ function launch() {
   blip.mode = 'fly'; blip.t = 0; blip.from = blip.p;
   sfx.go();
 }
-
-function burst(x, y, col, n, sp) {
+function burst(x, y, cols, n, sp, life) {
   for (let i = 0; i < n; i++) {
-    const a = rand(0, TAU), s = rand(sp * .3, sp);
-    parts.push({x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rand(.4, .9), col, size: rand(1.5, 4)});
+    const a = rand(0, TAU), v = rand(sp * .3, sp);
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(life * .5, life), cols, big: Math.random() < .4});
   }
 }
-
 function die() {
-  blip.mode = 'dead'; state = 'dying'; deadAt = time; shake = 10;
-  burst(blip.x, blip.y, '#fff1b0', 40, 240);
+  blip.mode = 'dead'; state = 'dying'; deadAt = time; shake = 4;
+  burst(blip.x, blip.y, FIRE, 46, 260, 1.1);
+  rings.push({x: blip.x, y: blip.y, t: 0, col: FIRE[0], max: 60});
   sfx.boom();
   const isNew = score > best;
   if (isNew) { best = score; store.set(BEST_KEY, String(best)) }
   setTimeout(() => {
     state = 'over';
     $('final').textContent = score;
-    $('endtitle').textContent = score >= 20 ? 'Space legend!' : score >= 10 ? 'So close to the stars!' : 'Lost in space!';
+    $('endtitle').textContent = score >= 20 ? 'Space legend!' : score >= 10 ? 'So close!' : 'Lost in space!';
     $('nb').innerHTML = isNew && score > 0 ? '<span class="newbest">NEW BEST!</span>' : '';
     $('endbest').textContent = 'best: ' + best;
     $('end').hidden = false;
-  }, 750);
+  }, 800);
 }
 
 function update(dt) {
   time += dt;
-  for (const p of planets) {
-    if (p.move) p.x = p.bx + Math.sin(time * p.sp + p.ph) * p.move;
-    p.happy = Math.max(0, p.happy - dt);
-  }
+  for (const p of planets) if (p.move) p.x = p.bx + Math.sin(time * p.sp + p.ph) * p.move;
   const b = blip;
   if (b.mode === 'orbit') {
     b.rad += (b.p.R - b.rad) * Math.min(1, dt * 6);
@@ -223,135 +297,126 @@ function update(dt) {
       if (d < p.R) {
         b.dir = dx * b.vy - dy * b.vx > 0 ? 1 : -1;
         b.mode = 'orbit'; b.p = p; b.a = Math.atan2(dy, dx); b.rad = d;
-        p.happy = 1.2;
-        burst(b.x, b.y, p.pal[2], 16, 120);
-        if (!p.visited) {
-          p.visited = true; score++;
-          $('score').textContent = score;
-          sfx.hop(score);
-        } else sfx.hop(0);
+        rings.push({t: 0, col: p.pal.c[0], max: p.R * 1.6, p});
+        burst(b.x, b.y, [p.pal.c[0], p.pal.c[1], FIRE[0]], 14, 110, .6);
+        if (!p.visited) { p.visited = true; score++; sfx.hop(score) } else sfx.hop(0);
         break;
       }
     }
-    const left = WORLD / 2 - viewW / 2 - 30, right = WORLD / 2 + viewW / 2 + 30;
-    if (b.mode === 'fly' && (b.x < left || b.x > right || b.y < camY - 40 || b.y > camY + viewH + 40 || b.t > 6)) die();
+    if (b.mode === 'fly' && (b.x < x0 - 30 || b.x > x0 + viewW + 30 || b.y < camY - 40 || b.y > camY + viewH + 40 || b.t > 6)) die();
   }
+  // fire trail
   if (b.mode !== 'dead') {
-    trail.push([b.x, b.y]);
-    if (trail.length > 16) trail.shift();
-  } else if (trail.length) trail.shift();
-
+    const n = b.mode === 'fly' ? 3 : 1;
+    for (let i = 0; i < n; i++) {
+      const sp = rand(10, 40), a = rand(0, TAU);
+      parts.push({x: b.x + rand(-2, 2), y: b.y + rand(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(.25, .55), cols: FIRE, big: i === 0});
+    }
+  }
   camY += (camT - camY) * Math.min(1, dt * 3.5);
   while (planets[planets.length - 1].y > camY - viewH) addPlanet();
   planets = planets.filter(p => p === b.p || p.y < camY + viewH + 300);
-
-  for (const q of parts) { q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .97; q.vy *= .97 }
+  for (const q of parts) { q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .96; q.vy *= .96 }
   parts = parts.filter(q => q.life < q.max);
-  shake = Math.max(0, shake - dt * 30);
+  for (const r of rings) r.t += dt;
+  rings = rings.filter(r => r.t < .45);
+  shake = Math.max(0, shake - dt * 12);
+  if (!shoot && Math.random() < dt / 7) shoot = {x: rand(0, cw), y: rand(0, ch * .5), t: 0};
+  if (shoot) { shoot.t += dt; if (shoot.t > .5) shoot = null }
 }
 
 // ---------- drawing ----------
-function drawPlanet(p) {
-  const [col, dark, light] = p.pal;
-  // orbit ring: the next planet glows so you know where to aim
-  const target = !p.visited;
-  g.save();
-  g.setLineDash([6, 9]);
-  g.lineDashOffset = -time * 20;
-  g.lineWidth = target ? 2.6 : 2;
-  g.strokeStyle = light;
-  g.globalAlpha = target ? .55 + Math.sin(time * 5) * .2 : .25;
-  g.beginPath(); g.arc(p.x, p.y, p.R, 0, TAU); g.stroke();
-  g.restore();
+let ox = 0, oy = 0;
+const px = x => R0((x - x0) * s) + ox, py = y => R0((y - camY) * s) + oy;
+function rect(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h) }
 
-  if (p.ring) { // back half of the planet ring
-    g.save(); g.translate(p.x, p.y); g.rotate(p.tilt);
-    g.strokeStyle = light; g.globalAlpha = .55; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(0, 0, p.r * 1.7, p.r * .35, 0, Math.PI, TAU); g.stroke();
-    g.restore();
-  }
-  g.save();
-  g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fillStyle = dark; g.fill();
-  g.clip();
-  g.beginPath(); g.arc(p.x - p.r * .18, p.y - p.r * .18, p.r * .95, 0, TAU); g.fillStyle = col; g.fill();
-  g.fillStyle = light;
-  for (const [cx, cy, cr] of p.craters) { g.beginPath(); g.arc(p.x + cx * p.r, p.y + cy * p.r + p.r * .25, cr * p.r, 0, TAU); g.fill() }
-  g.restore();
-  // face: eyes look at Blip, smile when Blip lands
-  const ex = blip.x - p.x, ey = blip.y - p.y, el = Math.hypot(ex, ey) || 1, lx = ex / el * p.r * .07, ly = ey / el * p.r * .07;
-  const blink = (Math.sin(time * 1.3 + p.ph * 3) > .985) ? .25 : 1;
-  g.fillStyle = '#1b1a3a';
-  for (const s of [-1, 1]) {
-    g.beginPath(); g.ellipse(p.x + s * p.r * .3 + lx, p.y - p.r * .12 + ly, p.r * .09, p.r * .13 * blink, 0, 0, TAU); g.fill();
-  }
-  if (p.happy > 0) {
-    g.strokeStyle = '#1b1a3a'; g.lineWidth = Math.max(1.5, p.r * .07); g.lineCap = 'round';
-    g.beginPath(); g.arc(p.x + lx, p.y + p.r * .12 + ly, p.r * .22, .2 * Math.PI, .8 * Math.PI); g.stroke();
-  }
-  if (p.ring) { // front half
-    g.save(); g.translate(p.x, p.y); g.rotate(p.tilt);
-    g.strokeStyle = light; g.globalAlpha = .9; g.lineWidth = 3;
-    g.beginPath(); g.ellipse(0, 0, p.r * 1.7, p.r * .35, 0, 0, Math.PI); g.stroke();
-    g.restore();
+function drawOrbit(p) {
+  const target = !p.visited, rr = p.R * s, n = Math.max(10, R0(rr * TAU / (target ? 5 : 7)));
+  const cx = (p.x - x0) * s + ox, cy = (p.y - camY) * s + oy, spin = time * (target ? .5 : .2);
+  for (let i = 0; i < n; i++) {
+    const a = i / n * TAU + spin, x = R0(cx + Math.cos(a) * rr), y = R0(cy + Math.sin(a) * rr);
+    if (target) rect(x, y, 2, 2, (i + Math.floor(time * 10)) % 6 < 2 ? STAR[0] : p.pal.c[1]);
+    else rect(x, y, 1, 1, STAR[2]);
   }
 }
-
+function drawPlanet(p) {
+  const sp = planetSprite(p);
+  g.drawImage(sp.c, px(p.x) - sp.half, py(p.y) - sp.half);
+}
 function drawBlip() {
   const b = blip;
-  // trail
-  for (let i = 0; i < trail.length; i++) {
-    const k = i / trail.length;
-    g.globalAlpha = k * .5;
-    g.fillStyle = '#ffe38a';
-    g.beginPath(); g.arc(trail[i][0], trail[i][1], 2 + k * 7, 0, TAU); g.fill();
-  }
-  g.globalAlpha = 1;
   if (b.mode === 'dead') return;
-  g.drawImage(glow, b.x - 34, b.y - 34, 68, 68);
-  g.fillStyle = '#fff6d2';
-  g.beginPath(); g.arc(b.x, b.y, 10, 0, TAU); g.fill();
+  const x = px(b.x), y = py(b.y);
+  // round 7x7 body with a dark outline
+  rect(x - 2, y - 4, 5, 1, INK); rect(x - 2, y + 4, 5, 1, INK); rect(x - 4, y - 2, 1, 5, INK); rect(x + 4, y - 2, 1, 5, INK);
+  rect(x - 3, y - 3, 1, 1, INK); rect(x + 3, y - 3, 1, 1, INK); rect(x - 3, y + 3, 1, 1, INK); rect(x + 3, y + 3, 1, 1, INK);
+  rect(x - 2, y - 3, 5, 7, FIRE[1]); rect(x - 3, y - 2, 7, 5, FIRE[1]);
+  rect(x - 2, y - 3, 3, 1, FIRE[0]); rect(x - 3, y - 2, 2, 2, FIRE[0]);
+  rect(x + 2, y + 1, 1, 2, FIRE[2]); rect(x, y + 3, 2, 1, FIRE[2]);
   // eyes look where Blip is going
   let vx, vy;
   if (b.mode === 'orbit') { vx = -Math.sin(b.a) * b.dir; vy = Math.cos(b.a) * b.dir } else { const l = Math.hypot(b.vx, b.vy) || 1; vx = b.vx / l; vy = b.vy / l }
-  const blink = Math.sin(time * 1.7) > .97 ? .2 : 1;
-  g.fillStyle = '#1b1a3a';
-  for (const s of [-1, 1]) {
-    g.beginPath(); g.ellipse(b.x + vx * 3 - vy * s * 3.6, b.y + vy * 3 + vx * s * 3.6, 1.9, 2.4 * blink, Math.atan2(vy, vx), 0, TAU); g.fill();
-  }
+  const ex = R0(vx * 1.2), ey = R0(vy * 1.2), blink = Math.sin(time * 1.7) > .97;
+  const side = [R0(-vy * 1.6), R0(vx * 1.6)];
+  for (const k of [1, -1]) rect(x + ex + side[0] * k, y + ey + side[1] * k, 1, blink ? 1 : 2, INK);
 }
-
-function drawGuide() {
-  // training wheels: show where Blip would fly, only for the first few hops
+function drawGuide() { // dotted "you'd fly here" line, only for the first few hops
   if (state !== 'play' || blip.mode !== 'orbit' || score >= 3) return;
   const vx = -Math.sin(blip.a) * blip.dir, vy = Math.cos(blip.a) * blip.dir;
-  g.save();
-  g.setLineDash([2, 10]); g.lineCap = 'round'; g.lineWidth = 2.5;
-  g.strokeStyle = '#fff3c4'; g.globalAlpha = .35 * (1 - score / 3) + .1;
-  g.beginPath(); g.moveTo(blip.x + vx * 16, blip.y + vy * 16); g.lineTo(blip.x + vx * 260, blip.y + vy * 260); g.stroke();
-  g.restore();
+  for (let d = 24; d < 260; d += 12) rect(px(blip.x + vx * d), py(blip.y + vy * d), 1, 1, STAR[0]);
+}
+const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001011001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
+function drawDigits(n, cx, y, sz) { // chunky 3x5 bitmap digits with a dark outline
+  const str = String(n), w = str.length * 4 * sz - sz, left = R0(cx - w / 2);
+  for (const pass of [0, 1]) for (let k = 0; k < str.length; k++) {
+    const f = DIGITS[+str[k]];
+    for (let i = 0; i < 15; i++) if (f[i] === '1') {
+      const X = left + k * 4 * sz + (i % 3) * sz, Y = y + Math.floor(i / 3) * sz;
+      if (pass === 0) rect(X - 1, Y - 1, sz + 2, sz + 2, INK); else rect(X, Y, sz, sz, FIRE[0]);
+    }
+  }
 }
 
 function draw() {
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#121640'; g.fillRect(0, 0, W, H);
-  // parallax stars
-  g.fillStyle = '#ffffff';
-  for (const s of stars) {
-    const y = ((s.v * H - camY * scale * s.d) % H + H) % H;
-    g.globalAlpha = .35 + .35 * Math.sin(time * 2 + s.tw);
-    g.fillRect(s.u * W, y, s.s, s.s);
+  ox = shake ? R0(rand(-shake, shake)) : 0; oy = shake ? R0(rand(-shake, shake)) : 0;
+  g.drawImage(skyCanvas, 0, 0);
+  const camPx = camY * s;
+  for (const st of stars) {
+    const x = R0(st.u * cw), y = R0(((st.v * ch - camPx * st.d) % ch + ch) % ch);
+    if (st.big) {
+      const on = Math.sin(time * 2 + st.tw) > -.4;
+      rect(x, y, 1, 1, on ? STAR[0] : STAR[1]);
+      if (on) { rect(x - 1, y, 1, 1, STAR[2]); rect(x + 1, y, 1, 1, STAR[2]); rect(x, y - 1, 1, 1, STAR[2]); rect(x, y + 1, 1, 1, STAR[2]) }
+    } else rect(x, y, 1, 1, st.d > .2 ? STAR[1] : STAR[2]);
   }
-  g.globalAlpha = 1;
-  const sx = shake ? rand(-shake, shake) : 0, sy = shake ? rand(-shake, shake) : 0;
-  g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * (W / 2 - WORLD / 2 * scale + sx), dpr * (-camY * scale + sy));
+  if (shoot) for (let i = 0; i < 8; i++) rect(R0(shoot.x + shoot.t * 160 - i * 2), R0(shoot.y + shoot.t * 80 - i), 1, 1, i < 2 ? STAR[0] : STAR[2]);
+  for (const p of planets) drawOrbit(p);
   for (const p of planets) drawPlanet(p);
-  drawGuide();
-  drawBlip();
-  for (const q of parts) {
-    g.globalAlpha = 1 - q.life / q.max; g.fillStyle = q.col;
-    g.beginPath(); g.arc(q.x, q.y, q.size, 0, TAU); g.fill();
+  for (const r of rings) { // pop ring when Blip lands or blows up
+    const rr = r.max * s * (r.t / .45), cx = r.p ? px(r.p.x) : px(r.x), cy = r.p ? py(r.p.y) : py(r.y), n = Math.max(12, R0(rr * 1.2));
+    for (let i = 0; i < n; i++) { const a = i / n * TAU; rect(R0(cx + Math.cos(a) * rr), R0(cy + Math.sin(a) * rr), 1, 1, r.col) }
   }
-  g.globalAlpha = 1;
+  drawGuide();
+  for (const q of parts) {
+    const k = q.life / q.max, col = q.cols[Math.min(q.cols.length - 1, Math.floor(k * q.cols.length))];
+    const sz = q.big && k < .5 ? 2 : 1;
+    rect(px(q.x), py(q.y), sz, sz, col);
+  }
+  drawBlip();
+  if (!COVER && state !== 'start') drawDigits(score, cw / 2, R0(satTop / P) + 7, 3);
+}
+
+// small demo picture in the "how to play" box
+function drawHow() {
+  const save = [g, s, x0, camY, ox, oy, blip];
+  g = $('howc').getContext('2d'); s = .5; x0 = 0; camY = 0; ox = 0; oy = 0;
+  rect(0, 0, 36, 36, SKY[1]);
+  const p = {id: 999, x: 26, y: 48, r: 15, R: 27, pal: PLANETS[0], ring: false, visited: false, craters: [[-.2, .1, .22], [.35, -.3, .16]]};
+  drawOrbit(p); drawPlanet(p);
+  for (let d = 0; d < 6; d++) rect(20 + d * 2, 9 - d, 1, 1, STAR[0]);
+  blip = {mode: 'fly', x: 30, y: 26, vx: 1, vy: -.5};
+  drawBlip();
+  [g, s, x0, camY, ox, oy, blip] = save;
 }
 
 let last = performance.now();
@@ -362,7 +427,6 @@ function frame(now) {
   draw();
   requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
 
 // ---------- input ----------
 function start() {
@@ -394,6 +458,24 @@ $('mute').addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', () => { last = performance.now() });
 if (location.search.includes('debug')) window.blipDebug = {get: () => ({blip, planets, score, state}), launch};
+
+resize();
+drawHow();
+reset();
+if (COVER) { // a still scene for the games list tile
+  document.querySelectorAll('.hud,.over,#bestline').forEach(e => e.remove());
+  planets = [Object.assign(newPlanet(110, 175, 0), {pal: PLANETS[0], ring: false, visited: true, R: 52, r: 32}),
+             Object.assign(newPlanet(310, 70, 2), {pal: PLANETS[1], ring: true, visited: false, R: 46, r: 22}),
+             Object.assign(newPlanet(50, 25, 3), {pal: PLANETS[4], ring: false, visited: false, R: 26, r: 11})];
+  camY = 0; state = 'cover'; time = 1.3;
+  blip = {mode: 'fly', x: 200, y: 122, vx: 160, vy: -64, t: 0, from: null, p: planets[0]};
+  for (let k = 0; k < 26; k++) {
+    const back = k * 3.2;
+    parts.push({x: blip.x - blip.vx / 172 * back + rand(-2.5, 2.5), y: blip.y - blip.vy / 172 * back + rand(-2.5, 2.5), vx: 0, vy: 0, life: k / 26 * .5, max: .5, cols: FIRE, big: k % 2 === 0});
+  }
+  shoot = null; draw();
+  window.coverPNG = cv.toDataURL('image/png');
+} else requestAnimationFrame(frame);
 }
 </script>
 </body>
