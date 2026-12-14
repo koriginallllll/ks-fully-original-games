@@ -38,11 +38,21 @@ Object.assign(Sim, {
       this.foundKingdom(r, best[0], best[1], group);
     }
   },
-  pickColour() {
-    const used = new Set(this.S.kings.map(k => k.col));
-    const free = KCOLS.filter(c => !used.has(c));
-    if (free.length) return this.rng.pick(free);
-    return `hsl(${this.rng.int(0, 359)},${this.rng.int(55, 75)}%,${this.rng.int(45, 60)}%)`;
+  // a colour that stands out from the realms around (x, y), so wars are easy to follow
+  pickColour(x, y) {
+    const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255] };
+    const dist = (a, b) => { const r = (a[0] + b[0]) / 2, dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2]; return Math.sqrt((2 + r / 256) * dr * dr + 4 * dg * dg + (2 + (255 - r) / 256) * db * db) };
+    const others = this.S.kings.filter(k => k.col && k.col[0] === '#').map(k => { const c = this.ST(k.cap); return {c: hex(k.col), d: c && x != null ? Math.hypot(c.x - x, c.y - y) : 60} });
+    let cands = KCOLS.filter(c => !this.S.kings.some(k => k.col === c));
+    if (!cands.length) cands = Array.from({length: 12}, () => { const h = this.rng.int(0, 359) / 360, s = .62, l = .52, f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))) }; return '#' + [f(0), f(8), f(4)].map(v => v.toString(16).padStart(2, '0')).join('') });
+    let best = cands[0], bs = -1;
+    for (const c of cands) {
+      const rgb = hex(c); let sc = 1e9;
+      for (const o of others) sc = Math.min(sc, dist(rgb, o.c) * (1 + o.d / 40));
+      sc += this.rng.f() * 40;
+      if (sc > bs) { bs = sc; best = c }
+    }
+    return best;
   },
   foundKingdom(r, x, y, members) {
     const S = this.S, rng = this.rng, R = RACES[r];
@@ -54,7 +64,7 @@ Object.assign(Sim, {
     if (S.langs.some(o => o !== L && o.name === L.name)) L.name = 'New ' + L.name;
     const pool = RACE_CULTURE[R.id], culture = [rng.pick(pool)];
     const c2 = rng.f() < .6 ? rng.pick(pool) : rng.pick(Object.keys(CULTURE)); if (!culture.includes(c2)) culture.push(c2);
-    const k = {id: S.nid++, name: '', base, adj: Lang.adjective(base), race: r, col: this.pickColour(), cap: 0, ruler: 0, lang: L.id, rel: 0,
+    const k = {id: S.nid++, name: '', base, adj: Lang.adjective(base), race: r, col: this.pickColour(x, y), cap: 0, ruler: 0, lang: L.id, rel: 0,
       know: 0, tech: 0, era: 0, flags: {}, bonus: {}, culture, founded: S.year, wars: [], allies: [], gold: 0, wonders: [], works: [],
       modern: rng.pick(MODERN_TITLES), lost: 0, slain: 0, tier: 0, pop: 0, nset: 0, warsWon: 0};
     S.kings.push(k); this.ix.k.set(k.id, k);
@@ -428,7 +438,7 @@ Object.assign(Sim, {
     const S = this.S, rng = this.rng, old = this.K(s.k); if (!old) return;
     if (old.cap === s.id) return false;
     const L = this.newLang(this.LG(s.lang), s.name);
-    const k = {id: S.nid++, name: '', base: s.name, adj: Lang.adjective(s.name), race: s.race, col: this.pickColour(), cap: s.id, ruler: 0, lang: L.id, rel: s.rel || old.rel,
+    const k = {id: S.nid++, name: '', base: s.name, adj: Lang.adjective(s.name), race: s.race, col: this.pickColour(s.x, s.y), cap: s.id, ruler: 0, lang: L.id, rel: s.rel || old.rel,
       know: old.know * .5, tech: old.tech, era: old.era, flags: Object.assign({}, old.flags), bonus: Object.assign({}, old.bonus), culture: old.culture.slice(), founded: S.year,
       wars: [], allies: [], gold: 0, wonders: [], works: [], modern: rng.pick(MODERN_TITLES), lost: 0, slain: 0, tier: 0, rebel: 1, pop: 0, nset: 1, warsWon: 0};
     const c = rng.pick(Object.keys(CULTURE)); if (!k.culture.includes(c)) { if (k.culture.length >= 3) k.culture.shift(); k.culture.push(c) }

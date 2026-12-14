@@ -1,4 +1,12 @@
 'use strict';
+// older iPads (before iPadOS 16) have no roundRect on canvas
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.max(0, Math.min(Array.isArray(r) ? r[0] || 0 : r || 0, Math.abs(w) / 2, Math.abs(h) / 2));
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
+  };
+}
 // ===== Worldspark world: random numbers, noise, map making and terrain painting =====
 
 class RNG {
@@ -362,7 +370,10 @@ const Terrain = {
             const k = smooth(.4, .75, pv), lvl = Math.max(pave[a], pave[b], pave[c], pave[e]);
             let pr = 172, pg = 148, pb = 112;
             if (lvl >= 2) { const st = hash2((tfx * 4) | 0, (tfy * 5) | 0, 9) * 16; pr = 160 + st; pg = 152 + st; pb = 140 + st }
-            if (lvl >= 3) { pr = 98; pg = 102; pb = 110 }
+            if (lvl >= 3) { // modern paving: smooth light slabs with thin seams
+              const ux = (tfx * 2) % 1, uy = (tfy * 2) % 1, seam = (ux < .05 || uy < .05) ? -14 : 0, st = hash2((tfx * 2) | 0, (tfy * 2) | 0, 5) * 8;
+              pr = 146 + st + seam; pg = 148 + st + seam; pb = 154 + st + seam;
+            }
             r = lerp(r, pr + det * 20, k); g = lerp(g, pg + det * 20, k); bl = lerp(bl, pb + det * 20, k);
           }
           // light from the top-left
