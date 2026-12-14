@@ -682,7 +682,7 @@ const UI = {
       const raw = localStorage.getItem(this.KEY); if (!raw) return false;
       const d = JSON.parse(raw), m = d.M; if (d.ver !== 2) return false;
       const M = {W: m.W, H: m.H, N: m.N, seed: m.seed, type: m.type, rivers: m.rivers, landSize: m.landSize};
-      for (const [k, T] of Object.entries(MAP_ARRAYS)) M[k] = this.unpack(this.unb64(m[k]), T, m.N);
+      for (const [k, T] of Object.entries(MAP_ARRAYS)) M[k] = m[k] ? this.unpack(this.unb64(m[k]), T, m.N) : new T(m.N);
       const ks = d.ukeys; delete d.ukeys;
       d.M = M; d.units = d.units.map(a => { const u = Sim.blank(); for (let i = 0; i < ks.length; i++) u[ks[i]] = a[i]; return u });
       Sim.rng = new RNG(d.rng); delete d.rng;
@@ -693,7 +693,7 @@ const UI = {
   },
   leave() { this.save(); if (window.parent !== window) parent.postMessage('kgames:close', '*'); else location.href = '../' },
 };
-const MAP_ARRAYS = {h: Float32Array, b: Uint8Array, b0: Uint8Array, tr: Uint8Array, moist: Float32Array, temp: Float32Array, riv: Uint8Array, field: Uint8Array, pave: Uint8Array, own: Int32Array, bld: Int32Array, fire: Uint8Array, ash: Uint16Array, land: Int32Array};
+const MAP_ARRAYS = {h: Float32Array, b: Uint8Array, b0: Uint8Array, tr: Uint8Array, moist: Float32Array, temp: Float32Array, riv: Uint8Array, field: Uint8Array, pave: Uint8Array, own: Int32Array, bld: Int32Array, fire: Uint8Array, ash: Uint16Array, land: Int32Array, road: Uint8Array, wear: Uint8Array};
 
 UI.init();
 if (/[?&]debug/.test(location.search)) window.ws = {Sim, Ren, UI, Powers, Terrain};

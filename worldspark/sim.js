@@ -217,11 +217,21 @@ const Sim = {
     const tx = ti % M.W + .5 + (last ? u.ox * .6 : u.ox * .4), ty = ((ti / M.W) | 0) + .5 + (last ? u.oy * .6 : u.oy * .4);
     const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);
     const ci = (u.y | 0) * M.W + (u.x | 0);
-    const step = this.speed(u) / this.stepCost(u, ci) * dt;
+    const step = this.speed(u) / this.stepCost(u, ci) * dt * (M.road[ci] ? 1.3 : 1);
     if (d <= step) { u.x = tx; u.y = ty; u.pi++ } else { u.x += dx / d * step; u.y += dy / d * step }
+    if (u.r >= 0) { const ni = (u.y | 0) * M.W + (u.x | 0); if (ni !== ci) this.wearAt(u, ni) }
     if (Math.abs(dx) > .02) u.dir = dx > 0 ? 1 : -1;
     u.mv = 1;
     if (u.pi >= p.length) { u.path = null; this.arrive(u) }
+  },
+  // feet wear paths into roads between towns
+  wearAt(u, i) {
+    const j = u.job; if (j !== 'trader' && j !== 'warrior' && j !== 'priest' && j !== 'wanderer') return;
+    const M = this.S.M; if (M.b[i] <= 2 || M.bld[i] >= 0 || M.field[i] || M.pave[i] >= 2) return;
+    const w = M.wear[i]; if (w < 255) M.wear[i] = w + 1;
+    if (w + 1 < 18) return;
+    const k = u.k && this.K(u.k), era = k ? k.era : 0, lvl = era < 2 ? 1 : era < 5 ? 2 : 3;
+    if (M.road[i] < lvl) { M.road[i] = lvl; M.tr[i] = 0; this.markDirty(i) }
   },
   stepToward(u, tx, ty, dt) { // direct steering (for chasing)
     const M = this.S.M, dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy);

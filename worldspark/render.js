@@ -1,5 +1,6 @@
 'use strict';
 // ===== Worldspark renderer: camera, map layers, people, effects, labels =====
+const TECH_ENGINES = TECHS.findIndex(t => t[0] === 'Engines') + 1, TECH_FLIGHT = TECHS.findIndex(t => t[0] === 'Flight') + 1;
 const Ren = {
   cv: null, g: null, dpr: 1, w: 0, h: 0,
   cam: {x: 0, y: 0, z: 6}, mode: 'realm', parts: [], clouds: [], time: 0,
@@ -21,7 +22,7 @@ const Ren = {
     const M = Sim.S.M;
     this.ov.width = M.W; this.ov.height = M.H;
     this.ovImg = this.ovg.createImageData(M.W, M.H);
-    this.borders = new Map(); Sim.overlayDirty = true; this.hi.clear();
+    this.borders = new Map(); Sim.overlayDirty = true; this.hi.clear(); this.planes = [];
     this.parts.length = 0;
     this.fit();
     const rng = new RNG(M.seed ^ 77);
@@ -204,10 +205,56 @@ const Ren = {
     this.drawFires(g, ox, oy, z, x0, y0, x1, y1);
     this.drawWeather(g, ox, oy, z);
     this.drawParts(g, ox, oy, z, dt);
+    this.drawPlanes(g, ox, oy, z, dt);
     if (z < 9) this.drawClouds(g, ox, oy, z, dt);
     if (this.showLabels) this.drawLabels(g, ox, oy, z);
     if (z >= 11) this.drawBubbles(g, ox, oy, z);
     this.drawSel(g, ox, oy, z);
+  },
+  // planes over realms that learned to fly (just for show)
+  planes: [],
+  drawPlanes(g, ox, oy, z, dt) {
+    const S = Sim.S, P = this.planes, sp = typeof UI !== 'undefined' ? Math.min(UI.speed, 2) : 1;
+    if ((this._plT = (this._plT || 0) - dt) <= 0) {
+      this._plT = 2;
+      for (let n = P.length - 1; n >= 0; n--) { const k = Sim.K(P[n].k); if (!k || k.tech < TECH_FLIGHT) P.splice(n, 1) }
+      for (const k of S.kings) {
+        if (k.tech < TECH_FLIGHT) continue;
+        const have = P.filter(p => p.k === k.id).length, want = Math.min(4, 1 + Math.floor(k.nset / 3));
+        if (have < want) { const ss = S.setts.filter(s => s.k === k.id); if (ss.length) { const s = ss[(Math.random() * ss.length) | 0]; P.push({k: k.id, x: s.x + .5, y: s.y + .5, tx: s.x + .5, ty: s.y + .5, trail: []}) } }
+      }
+    }
+    if (!P.length) return;
+    for (const p of P) {
+      const k = Sim.K(p.k); if (!k) continue;
+      let dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy);
+      if (d < .5) { // pick the next town to fly to
+        const ss = S.setts.filter(s => s.k === k.id && Math.hypot(s.x - p.x, s.y - p.y) > 8);
+        if (ss.length && Math.random() < .8) { const s = ss[(Math.random() * ss.length) | 0]; p.tx = s.x + .5; p.ty = s.y + .5 }
+        else { p.tx = clamp(p.x + (Math.random() - .5) * 60, 2, S.M.W - 2); p.ty = clamp(p.y + (Math.random() - .5) * 40, 2, S.M.H - 2) }
+        dx = p.tx - p.x; dy = p.ty - p.y; d = Math.hypot(dx, dy) || 1;
+      }
+      const v = (k.era >= 7 ? 9 : 5.5) * sp * dt;
+      p.a = Math.atan2(dy, dx); p.x += dx / d * Math.min(v, d); p.y += dy / d * Math.min(v, d);
+      const tl = p.trail.length;
+      if (!tl || Math.hypot(p.x - p.trail[tl - 2], p.y - p.trail[tl - 1]) > .35) { p.trail.push(p.x, p.y); if (p.trail.length > 20) p.trail.splice(0, 2) }
+      const X = p.x * z + ox, Y = p.y * z + oy, sz = Math.max(z * 1.7, 36);
+      if (X < -60 || Y < -60 || X > this.w + 60 || Y > this.h + 60) continue;
+      // trail
+      if (p.trail.length > 4) {
+        g.lineCap = 'round'; g.lineWidth = Math.max(1.5, sz * .07);
+        const tr = p.trail, n2 = tr.length / 2;
+        for (let n = 1; n < n2; n++) { // fading contrail
+          g.strokeStyle = `rgba(255,255,255,${(n / n2) * (k.era >= 7 ? .6 : .35)})`; g.beginPath();
+          g.moveTo(tr[n * 2 - 2] * z + ox - Math.cos(p.a) * sz * .4, tr[n * 2 - 1] * z + oy - Math.sin(p.a) * sz * .4);
+          g.lineTo(tr[n * 2] * z + ox - Math.cos(p.a) * sz * .4, tr[n * 2 + 1] * z + oy - Math.sin(p.a) * sz * .4); g.stroke();
+        }
+      }
+      // shadow on the ground, then the plane
+      g.save(); g.translate(X + sz * .5, Y + sz * 1.1); g.rotate(p.a); g.scale(sz, sz * .9); g.globalAlpha = .22; g.fillStyle = '#0a1020';
+      g.beginPath(); g.ellipse(0, 0, .42, .07, 0, 0, 7); g.fill(); g.fillRect(-.06, -.34, .14, .68); g.restore();
+      g.save(); g.translate(X, Y); g.rotate(p.a); g.scale(sz, sz); drawPlane(g, k.col, k.era, false); g.restore();
+    }
   },
   drawWater(g, x0, y0, x1, y1, z) {
     if (z < 7) return;
@@ -282,6 +329,12 @@ const Ren = {
       const helm = !child && (u.job === 'warrior') && k ? k.era : null;
       const boat = Sim.onWater(u) && !RACES[u.r].swim;
       const crown = u.job === 'leader';
+      if (!boat && helm != null && k.tech >= TECH_ENGINES && u.id % 3 === 0 && !Sim.onWater(u)) {
+        const et = Spr.get('tank' + k.col + Math.min(k.era, 7) + flip + frame, [-.5, -.5, 1, .6], gg => drawTank(gg, k.col, k.era, flip, frame));
+        if (u.hurt > 0) g.globalAlpha = .6;
+        g.drawImage(et.c, Math.round(X - et.ax), Math.round(Y - et.ay)); g.globalAlpha = 1;
+        return;
+      }
       const key = 'p' + u.r + cloth + item + (child ? 1 : 0) + frame + flip + helm + (boat ? 1 : 0) + (crown ? 1 : 0) + (u.hero ? 1 : 0);
       e = Spr.get(key, [-.4, -.95, .8, 1.05], gg => drawPerson(gg, u.r, {cloth, item, child, frame, flip, helm, boat, crown, hero: u.hero}));
       if (boat) {

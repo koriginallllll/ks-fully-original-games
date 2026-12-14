@@ -203,7 +203,7 @@ const Powers = {
     if (water) {
       const nb = h < SEA - .13 ? B.DEEP : h < SEA - .035 ? B.OCEAN : B.SHALLOW;
       if (M.bld[j] >= 0) { const b = Sim.BL(M.bld[j]); if (b) Sim.removeBuilding(b, true) }
-      M.tr[j] = 0; M.field[j] = 0; M.pave[j] = 0; M.riv[j] = 0;
+      M.tr[j] = 0; M.field[j] = 0; M.pave[j] = 0; M.riv[j] = 0; if (M.road) M.road[j] = 0;
       if (nb < B.SHALLOW) M.own[j] = -1;
       World.setBiome(M, j, nb);
     } else {
