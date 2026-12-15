@@ -78,7 +78,9 @@ const ANIMALS = [
   {id:'antler', name:'Antlerbuck', col:'#b07a4c', hp:40, spd:1.4, prey:true, food:8, likes:[B.FOREST, B.TAIGA, B.GRASS], desc:'Fast forest deer with big antlers.'},
   {id:'prowler', name:'Prowler', col:'#6c7680', hp:70, spd:1.35, prey:false, str:12, likes:[B.FOREST, B.TAIGA, B.TUNDRA, B.HILLS], desc:'Grey pack hunters. Eat woollies, sometimes people.'},
   {id:'crab', name:'Shellcrab', col:'#e0663e', hp:25, spd:.7, prey:true, food:4, likes:[B.BEACH], desc:'Beach crabs. Tidefolk snack.'},
+  {id:'titan', name:'Crag Titan', col:'#857868', hp:6500, spd:.6, prey:false, str:55, boss:true, likes:[], desc:'A walking mountain with magma veins. It stomps towns flat until an army brings it down.'},
 ];
+const TITAN = ANIMALS.findIndex(A => A.boss);
 
 // ---- eras and technology ----
 const ERAS = [

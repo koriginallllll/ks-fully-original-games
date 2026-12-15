@@ -245,8 +245,47 @@ function drawAnimal(g, a, frame, flip) {
       g.beginPath(); g.arc(-.13, -.14, .04, 0, 7); g.arc(.13, -.14, .04, 0, 7); g.fill();
       g.fillStyle = '#222'; g.beginPath(); g.arc(-.03, -.14, .015, 0, 7); g.arc(.03, -.14, .015, 0, 7); g.fill();
       break;
+    case 'titan': drawTitan(g, frame); break;
   }
   g.restore();
+}
+
+// a walking mountain, about two tiles tall, facing right
+function drawTitan(g, frame) {
+  const rock = '#857868', dark = '#5e5448', lite = '#a59a88', moss = '#6f9a4a', vein = '#ffb347';
+  const blob = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill() };
+  const lump = (pts, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill() };
+  const glow = (path, w) => { g.strokeStyle = 'rgba(255,110,40,.35)'; g.lineWidth = w * 2.6; g.stroke(path); g.strokeStyle = vein; g.lineWidth = w; g.stroke(path) };
+  blob(0, 0, .95, .22, 'rgba(20,16,12,.3)');
+  const lift = frame ? .08 : 0;
+  // back arm and leg (darker)
+  lump([-.62, -1.45, -.38, -1.3, -.62, -.72, -.86, -.8], dark);
+  blob(-.78, -.62, .24, .2, dark);
+  lump([-.48, -.78, -.16, -.78, -.12, -lift, -.52, -lift], dark);
+  // body
+  lump([-.72, -1.05, -.6, -1.62, -.22, -1.92, .34, -1.86, .7, -1.5, .74, -.98, .46, -.66, -.42, -.64], rock);
+  lump([-.72, -1.05, -.42, -.64, .46, -.66, .74, -.98, .3, -.9, -.3, -.92], dark);
+  lump([-.6, -1.62, -.22, -1.92, .1, -1.88, -.2, -1.62, -.46, -1.3], lite);
+  // front leg
+  lump([.0, -.76, .36, -.76, .4, -.08 + lift, -.04, -.08 + lift], rock);
+  lump([-.04, -.08 + lift, .4, -.08 + lift, .46, lift * .3, -.08, lift * .3], dark);
+  // head
+  lump([.18, -1.84, .3, -2.22, .62, -2.26, .78, -2.0, .7, -1.74, .36, -1.7], rock);
+  lump([.3, -2.22, .62, -2.26, .54, -2.12, .36, -2.08], lite);
+  blob(.6, -2.0, .055, .04, '#ffe08a'); blob(.43, -2.0, .045, .035, '#ffe08a');
+  g.fillStyle = 'rgba(255,200,90,.35)'; g.beginPath(); g.arc(.6, -2.0, .11, 0, 7); g.arc(.43, -2.0, .09, 0, 7); g.fill();
+  // moss on the shoulders
+  blob(-.3, -1.82, .2, .07, moss); blob(.02, -1.9, .14, .055, '#86b45a'); blob(-.52, -1.58, .1, .06, moss);
+  // magma veins
+  const v = new Path2D(); v.moveTo(-.2, -1.6); v.lineTo(-.05, -1.38); v.lineTo(-.18, -1.18); v.lineTo(.02, -.98);
+  v.moveTo(.36, -1.6); v.lineTo(.26, -1.32); v.lineTo(.42, -1.12);
+  v.moveTo(.1, -.7); v.lineTo(.16, -.42); v.lineTo(.1, -.2);
+  glow(v, .045);
+  // front arm, swinging
+  const sw = frame ? .12 : -.06;
+  lump([.48, -1.52, .74, -1.4, .9 + sw, -.82, .66 + sw, -.76], rock);
+  blob(.82 + sw, -.7, .27, .23, rock); blob(.76 + sw, -.62, .2, .12, dark);
+  const v2 = new Path2D(); v2.moveTo(.62, -1.36); v2.lineTo(.74 + sw * .6, -1.06); v2.lineTo(.7 + sw, -.86); glow(v2, .035);
 }
 
 // ---------------- buildings ----------------

@@ -5,7 +5,7 @@ const CATS = [
 ];
 const POWERS = [
   ...RACES.map((R, i) => ({id: 'r' + i, cat: 'life', name: R.name, race: i, how: 'drag', every: .2, tip: R.desc})),
-  ...ANIMALS.map((A, i) => ({id: 'a' + i, cat: 'life', name: A.name, animal: i, how: 'drag', every: .25, tip: A.desc})),
+  ...ANIMALS.map((A, i) => ({id: 'a' + i, cat: 'life', name: A.name, animal: i, how: 'drag', every: .25, tip: A.desc})).filter(p => !ANIMALS[p.animal].boss),
   {id: 'raise', cat: 'land', name: 'Raise', how: 'brush', every: .05, tip: 'Push the ground up. Make islands and hills.'},
   {id: 'lower', cat: 'land', name: 'Sink', how: 'brush', every: .05, tip: 'Push the ground down. Make lakes and seas.'},
   {id: 'meadow', cat: 'land', name: 'Meadow', how: 'brush', every: .07, tip: 'Green grass, the best land for towns.'},
@@ -22,6 +22,7 @@ const POWERS = [
   {id: 'tornado', cat: 'sky', name: 'Tornado', how: 'tap', tip: 'A spinning storm that throws people around.'},
   {id: 'volcano', cat: 'sky', name: 'Volcano', how: 'tap', tip: 'Raises a fire mountain that rains lava.'},
   {id: 'plague', cat: 'sky', name: 'Plague', how: 'tap', tip: 'A sickness that jumps between people. Vaccines help.'},
+  {id: 'titan', cat: 'fate', name: 'Titan', animal: TITAN, how: 'tap', tip: 'Wake a Crag Titan. It stomps towns until an army brings it down.'},
   {id: 'bless', cat: 'fate', name: 'Bless', how: 'brush', every: .2, tip: 'Stronger, tougher, smarter. Golden glow.'},
   {id: 'curse', cat: 'fate', name: 'Curse', how: 'brush', every: .2, tip: 'Weaker and slower.'},
   {id: 'heal', cat: 'fate', name: 'Heal', how: 'brush', every: .2, tip: 'Full health, no sickness.'},
@@ -71,6 +72,15 @@ const Powers = {
       const n = first ? 3 : 1;
       for (let k = 0; k < n; k++) { const u = Sim.mkUnit(p.race, x, y, {age: rng.range(16, 28)}); u.x += rng.range(-.4, .4); u.y += rng.range(-.3, .3); Sim.emit({t: 'spark', x: u.x, y: u.y - .5, life: .7, c: '#fff'}) }
       Snd.play('pop');
+      return null;
+    }
+    if (p.animal != null && ANIMALS[p.animal].boss) {
+      if (BIOMES[M.b[i]].cost === 0) return 'Titans need land to stand on.';
+      const t = Sim.mkAnimal(p.animal, x, y); Snd.play('quake'); Ren.shake = .8;
+      const era = S.kings.reduce((m, k) => Math.max(m, k.era || 0), 0); // tougher titans for stronger worlds
+      t.mhp = t.hp = Math.round(t.mhp * (1 + era * .9)); t.str *= 1 + era * .3;
+      Sim.emit({t: 'boom', x: t.x, y: t.y, life: 1.2}); for (let k = 0; k < 10; k++) Sim.emit({t: 'dust', x: t.x + rng.range(-1, 1), y: t.y + rng.range(-.4, .4), life: 1.4});
+      Sim.log(`A Crag Titan woke up${this.whereTxt(wx, wy)}!`, {ic: 'quake', x, y, big: true});
       return null;
     }
     if (p.animal != null) {

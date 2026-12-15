@@ -127,7 +127,7 @@ const Port = {
   banner(k) { const key = 'bnu' + k.col + JSON.stringify(k.flag || 0); let u = this.cache.get(key); if (!u) { u = this.bannerCanvas(k).toDataURL(); this.cache.set('bnu' + k.col + JSON.stringify(k.flag), u) } return u },
   animal(a) {
     const key = 'a' + a; if (this.cache.has(key)) return this.cache.get(key);
-    const c = mkCanvas(128, 128), g = c.getContext('2d'); g.translate(64, 100); g.scale(170, 170); drawAnimal(g, a, 0, false);
+    const c = mkCanvas(128, 128), g = c.getContext('2d'), big = ANIMALS[a].boss; g.translate(big ? 60 : 64, big ? 120 : 100); g.scale(big ? 48 : 170, big ? 48 : 170); drawAnimal(g, a, 0, false);
     const url = c.toDataURL(); this.cache.set(key, url); return url;
   },
 };
@@ -743,4 +743,4 @@ const UI = {
 const MAP_ARRAYS = {h: Float32Array, b: Uint8Array, b0: Uint8Array, tr: Uint8Array, moist: Float32Array, temp: Float32Array, riv: Uint8Array, field: Uint8Array, pave: Uint8Array, own: Int32Array, bld: Int32Array, fire: Uint8Array, ash: Uint16Array, land: Int32Array, road: Uint8Array, wear: Uint8Array};
 
 UI.init();
-if (/[?&]debug/.test(location.search)) window.ws = {Sim, Ren, UI, Powers, Terrain};
+if (/[?&]debug/.test(location.search)) window.ws = {Sim, Ren, UI, Powers, Terrain, POWER, TITAN};
