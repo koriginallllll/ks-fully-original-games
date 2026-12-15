@@ -282,6 +282,7 @@ const Terrain = {
   init(M, px) {
     this.PX = px; this.M = M;
     const W = M.W * px, H = M.H * px;
+    if (this.ground) { this.ground.width = 0; this.trees.width = 0 } // free the old world's canvases now (iOS counts canvas memory)
     this.ground = mkCanvas(W, H); this.trees = mkCanvas(W, H);
     this.gctx = this.ground.getContext('2d'); this.tctx = this.trees.getContext('2d');
     // fine detail noise (tileable)

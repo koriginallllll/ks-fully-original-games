@@ -22,7 +22,7 @@ const Ren = {
     const M = Sim.S.M;
     this.ov.width = M.W; this.ov.height = M.H;
     this.ovImg = this.ovg.createImageData(M.W, M.H);
-    this.borders = new Map(); Sim.overlayDirty = true; this.hi.clear(); this.planes = [];
+    this.borders = new Map(); Sim.overlayDirty = true; for (const e of this.hi.values()) e.c.width = 0; this.hi.clear(); this.planes = [];
     this.parts.length = 0;
     this.fit();
     const rng = new RNG(M.seed ^ 77);
@@ -144,7 +144,7 @@ const Ren = {
     const keep = Math.max(40, (c1 - c0 + 1) * (r1 - r0 + 1) + 12);
     if (this.hi.size > keep) { // forget the ones we haven't looked at for a while
       const old = [...this.hi.entries()].sort((a, b) => a[1].t - b[1].t);
-      for (let k = 0; k < old.length - keep + 8; k++) if (old[k][1].t < this.time) this.hi.delete(old[k][0]);
+      for (let k = 0; k < old.length - keep + 8; k++) if (old[k][1].t < this.time) { old[k][1].c.width = 0; this.hi.delete(old[k][0]) } // width 0 frees it right away on iOS
     }
   },
 
@@ -190,11 +190,11 @@ const Ren = {
     const sb = Spr.setScale(z * dpr);
     g.setTransform(1, 0, 0, 1, 0, 0);
     const rows = this.rows;
-    for (let y = y0; y <= y1 + 1; y++) (rows[y] || (rows[y] = [])).length = 0;
+    for (let y = y0; y <= y1 + 3; y++) (rows[y] || (rows[y] = [])).length = 0;
     for (const b of S.blds) if (b.x >= x0 - 1 && b.x <= x1 + 1 && b.y >= y0 && b.y <= y1 + 2) rows[b.y] && rows[b.y].push(b);
     const dots = z < 6.5;
-    if (!dots) for (const u of S.units) { const ry = u.y | 0; if (u.x >= x0 - 1 && u.x <= x1 + 2 && ry >= y0 && ry <= y1 + 1) rows[ry].push(u) }
-    for (let y = y0; y <= y1 + 1; y++) {
+    if (!dots) for (const u of S.units) { const ry = u.y | 0; if (u.x >= x0 - 2 && u.x <= x1 + 2 && ry >= y0 && ry <= y1 + 3) (rows[ry] || (rows[ry] = [])).push(u) }
+    for (let y = y0; y <= y1 + 3; y++) {
       if (liveTrees && y <= y1) this.drawTreeRow(g, y, x0, x1, ox, oy, z, dpr);
       const r = rows[y]; if (!r || !r.length) continue;
       for (const o of r) { if (o.type) this.drawBuilding(g, o, ox, oy, z, dpr); else this.drawUnit(g, o, ox, oy, z, dpr) }
@@ -208,6 +208,11 @@ const Ren = {
     this.drawPlanes(g, ox, oy, z, dt);
     if (z < 9) this.drawClouds(g, ox, oy, z, dt);
     if (this.showLabels) this.drawLabels(g, ox, oy, z);
+    if (dots) { // titans stand above the labels when zoomed out, so they're easy to find
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      for (const u of S.units) if (u.r < 0 && u.a === TITAN && !u.dead && u.x >= x0 - 2 && u.x <= x1 + 2 && u.y >= y0 && u.y <= y1 + 3) this.drawUnit(g, u, ox, oy, z, dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     if (z >= 11) this.drawBubbles(g, ox, oy, z);
     this.drawSel(g, ox, oy, z);
   },
@@ -322,6 +327,7 @@ const Ren = {
     if (u.st === 'work' && (u.wk === 'chop' || u.wk === 'mine' || u.wk === 'build')) { frame = ((this.time * 4 + u.id) % 2) < 1 ? 0 : 1 }
     let e, X = (u.x * z + ox) * dpr, Y = ((u.y - bob - (u.fly ? Math.sin(u.fly * 3.4) * .8 : 0)) * z + oy) * dpr;
     if (u.r < 0) {
+      if (u.a === TITAN) return this.drawTitan(g, u, X, Y, z, dpr, frame, flip);
       e = Spr.get('a' + u.a + frame + flip, [-.35, -.65, .7, .75], gg => drawAnimal(gg, u.a, frame, flip));
     } else {
       const k = u.k && Sim.K(u.k), child = u.age < u.adult;
@@ -362,10 +368,21 @@ const Ren = {
       g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(X - w / 2, yy, w, h); g.fillStyle = u.hp / u.mhp > .5 ? '#6fe08a' : '#ff6a4a'; g.fillRect(X - w / 2, yy, w * Math.max(0, u.hp / u.mhp), h);
     }
   },
+  drawTitan(g, u, X, Y, z, dpr, frame, flip) {
+    const s = Math.max(z, 9) * dpr; // stays big enough to spot when zoomed out
+    if (z >= 9) { const e = Spr.get('ti' + frame + flip, [-1.3, -2.35, 2.6, 2.6], gg => drawAnimal(gg, u.a, frame, flip)); g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay)) }
+    else { g.save(); g.translate(X, Y); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; drawAnimal(g, u.a, frame, flip); g.restore() }
+    if (u.hurt > 0) { g.fillStyle = 'rgba(255,80,60,.3)'; g.beginPath(); g.ellipse(X, Y - s * 1.2, s * .9, s * 1.1, 0, 0, 7); g.fill() }
+    if (u.hp < u.mhp) {
+      const w = Math.max(40 * dpr, s * 1.6), h = Math.max(4 * dpr, s * .12), yy = Y - s * 2.38 - h;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(X - w / 2 - dpr, yy - dpr, w + 2 * dpr, h + 2 * dpr);
+      g.fillStyle = '#ff6a4a'; g.fillRect(X - w / 2, yy, w * Math.max(0, u.hp / u.mhp), h);
+    }
+  },
   drawDots(g, ox, oy, z, dpr, x0, y0, x1, y1) {
     const r = Math.max(1.2, z * .32) * dpr, groups = new Map(); // one fill per colour
     for (const u of Sim.S.units) {
-      if (u.dead || u.x < x0 || u.x > x1 + 1 || u.y < y0 || u.y > y1 + 1) continue;
+      if (u.dead || u.x < x0 || u.x > x1 + 1 || u.y < y0 || u.y > y1 + 1 || (u.r < 0 && u.a === TITAN)) continue;
       const k = u.k && Sim.K(u.k);
       const col = u.r < 0 ? (ANIMALS[u.a].prey ? '#f4f0e6' : '#6c7680') : k ? k.col : RACES[u.r].col;
       let p = groups.get(col); if (!p) { p = new Path2D(); groups.set(col, p) }

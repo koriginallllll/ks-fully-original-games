@@ -487,7 +487,7 @@ Object.assign(Sim, {
     }
     // animals have babies
     for (const u of S.units.slice()) {
-      if (u.dead || u.r >= 0 || u.age < 2) continue;
+      if (u.dead || u.r >= 0 || u.age < 2 || ANIMALS[u.a].boss) continue;
       const A = ANIMALS[u.a], cap = Math.round(M.N / (A.prey ? 420 : 1400));
       if (wild[u.a] < cap && rng.f() < (A.prey ? .22 : .1)) { this.mkAnimal(u.a, u.x | 0, u.y | 0, 0); wild[u.a]++ }
     }

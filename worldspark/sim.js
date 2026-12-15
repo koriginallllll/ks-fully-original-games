@@ -104,7 +104,7 @@ const Sim = {
   },
   mkAnimal(a, x, y, age) {
     const S = this.S, A = ANIMALS[a], rng = this.rng;
-    const u = Object.assign(this.blank(), {id: S.nid++, r: -1, a, x: x + .5, y: y + .5, name: A.name, age: age ?? rng.range(1, 6), life: rng.range(10, 18),
+    const u = Object.assign(this.blank(), {id: S.nid++, r: -1, a, x: x + .5, y: y + .5, name: A.name, age: age ?? rng.range(1, 6), life: A.boss ? 999 : rng.range(10, 18),
       mhp: A.hp, hp: A.hp, str: A.str || 2, spd: A.spd * (.9 + rng.f() * .2), int: 0, tr: [], job: 'animal', think: rng.f(),
       born: S.year, ox: (rng.f() - .5) * .5, oy: (rng.f() - .5) * .4, adult: 1});
     S.units.push(u); this.ix.u.set(u.id, u);
@@ -280,6 +280,7 @@ const Sim = {
       if (u.fly <= 0) { u.fly = 0; if (PF.cost(M, (u.y | 0) * M.W + (u.x | 0), 1) === 0) this.kill(u, null, 'storm') }
       return;
     }
+    if (u.r < 0 && u.a === TITAN && (this.S.tick + u.id) % 5 === 0) this.titanStomp(u);
     // look around for danger every half second
     if (u.st !== 'fight' && (this.S.tick + u.id) % (u.job === 'warrior' || u.r < 0 ? 5 : 10) === 0) this.scan(u);
     if (u.st === 'fight') return this.fight(u, dt);
@@ -312,13 +313,14 @@ const Sim = {
     let best = null, bd = 1e9;
     this.near(u.x, u.y, R, (o, d2) => {
       if (o === u || !this.hostile(u, o)) return;
-      if (u.r < 0 && o.r >= 0 && o.job === 'warrior' && this.rng.f() < .5) return; // prowlers avoid soldiers
-      if (u.r < 0 && o.r >= 0 && o.s && this.rng.f() < .7) return; // and mostly towns
+      if (u.r < 0 && u.a === TITAN) { if (o.r < 0) return } // titans only care about people
+      else if (u.r < 0 && o.r >= 0 && o.job === 'warrior' && this.rng.f() < .5) return; // prowlers avoid soldiers
+      else if (u.r < 0 && o.r >= 0 && o.s && this.rng.f() < .7) return; // and mostly towns
       if (d2 < bd) { bd = d2; best = o }
     });
     if (!best) return;
     if (!fighter && u.r >= 0) {
-      if (this.has(u, 'coward') || u.job === 'leader' || u.job === 'child' || bd > 2.2) { this.flee(u, best); return }
+      if (this.has(u, 'coward') || u.job === 'leader' || u.job === 'child' || bd > 2.2 || best.a === TITAN && best.r < 0) { this.flee(u, best); return }
     }
     u.tgt = best.id; u.st = 'fight'; u.path = null;
     if (u.r >= 0 && this.rng.f() < .04 && u.k) this.speak(u, true);
@@ -329,7 +331,7 @@ const Sim = {
     else { const dx = u.x - from.x, dy = u.y - from.y, d = Math.hypot(dx, dy) || 1; this.goTo(u, u.x + dx / d * 5, u.y + dy / d * 5, 'idle') }
   },
   range(u) {
-    if (u.r < 0) return .7;
+    if (u.r < 0) return u.a === TITAN ? 1.4 : .7;
     const k = u.k && this.K(u.k), era = k ? k.era : 0, E = ERAS[era];
     if (u.job === 'warrior' || u.hero) {
       const ranged = E.ranged && (era >= 4 || u.id % 3 === 0);
@@ -355,7 +357,7 @@ const Sim = {
     return d * (.8 + this.rng.f() * .4);
   },
   armor(t) {
-    if (t.r < 0) return 1;
+    if (t.r < 0) return t.a === TITAN ? .55 : 1;
     const k = t.k && this.K(t.k), E = ERAS[k ? k.era : 0];
     const a = E.armor * (t.job === 'warrior' || t.hero ? 1 : .4) + (k && k.flags.armor ? 3 : 0);
     let m = 1 - a / (a + 22);
@@ -388,6 +390,10 @@ const Sim = {
     let dmg = this.damage(u) * (ranged ? .8 : 1) * this.armor(t);
     if (t.r < 0 && u.r >= 0) dmg *= 1.4;
     t.hp -= dmg; t.hurt = .22;
+    if (u.r < 0 && u.a === TITAN) { // a titan's fist hits everyone around
+      this.emit({t: 'dust', x: t.x, y: t.y, life: 1});
+      this.near(t.x, t.y, 1.3, o => { if (o !== t && o !== u && o.r >= 0 && !o.dead) { o.hp -= dmg * .5; o.hurt = .22; if (o.hp <= 0) this.kill(o, u, 'beast') } });
+    }
     if (t.hp <= 0) { this.kill(t, u, u.r < 0 ? 'beast' : 'battle'); if (u.job === 'hunter' && t.r < 0 && ANIMALS[t.a].prey) { u.carry = ANIMALS[t.a].food * 1.5; u.ct = 'food'; u.tgt = 0; u.st = 'idle'; this.goHome(u) } return }
     // hit back or run
     if (t.st !== 'fight' && !t.fly) {
@@ -400,12 +406,18 @@ const Sim = {
     if (t.dead) return;
     t.dead = true; t.hp = 0; t.cause = cause;
     const S = this.S;
+    if (t.r < 0 && t.a === TITAN) {
+      const bk = by && by.k && this.K(by.k);
+      this.log(`The Crag Titan crashed down${by && by.r >= 0 ? `, brought low by ${by.name}${bk ? ' of the ' + bk.name : ''}` : ''}!`, {ic: 'star', k: bk ? bk.id : 0, x: t.x, y: t.y, big: true});
+      for (let k = 0; k < 14; k++) this.emit({t: 'dust', x: t.x + this.rng.range(-1.2, 1.2), y: t.y + this.rng.range(-.5, .5), life: 1.6});
+      if (by && by.r >= 0 && !by.dead && !by.hero) { by.kills = Math.max(by.kills, 8); this.makeHero(by) }
+    }
     if (t.r >= 0) S.stats.died++;
     this.emit({t: 'die', x: t.x, y: t.y, life: 1.2, r: t.r, a: t.a});
     if (t.bld) { const b = this.BL(t.bld); if (b) b.busy = 0 }
     if (by && !by.dead) {
       by.kills++; by.xp += 10 + t.lvl * 4;
-      while (by.xp >= by.lvl * by.lvl * 12 && by.lvl < 12) { by.lvl++; by.mhp *= 1.07; by.hp = Math.min(by.mhp, by.hp + by.mhp * .3); this.emit({t: 'lvl', x: by.x, y: by.y - .8, life: 1}) }
+      while (by.xp >= by.lvl * by.lvl * 12 && by.lvl < 12 && by.a !== TITAN) { by.lvl++; by.mhp *= 1.07; by.hp = Math.min(by.mhp, by.hp + by.mhp * .3); this.emit({t: 'lvl', x: by.x, y: by.y - .8, life: 1}) }
       if (by.r >= 0 && by.kills >= 8 && !by.hero) this.makeHero(by);
     }
     if (t.r >= 0 && t.k) {
@@ -743,8 +755,27 @@ const Sim = {
     }
     return true;
   },
+  // the Crag Titan walks to the nearest big town and smashes things on the way
+  titanStomp(u) {
+    const M = this.S.M, rng = this.rng, x0 = u.x | 0, y0 = u.y | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= M.W || y >= M.H) continue;
+      const i = y * M.W + x;
+      if (M.bld[i] >= 0 && rng.f() < .3) { const b = this.BL(M.bld[i]); if (b) { this.removeBuilding(b, true); this.emit({t: 'boom', x: x + .5, y: y + .5, life: .9}); this.emit({t: 'dust', x: x + .5, y: y + .5, life: 1.2}) } }
+      if (M.tr[i] && rng.f() < .5) { M.tr[i] = 0; this.markDirty(i) }
+      if (M.field[i] && rng.f() < .3) { M.field[i] = 0; this.markDirty(i) }
+    }
+  },
+  thinkTitan(u) {
+    const rng = this.rng; u.think = .8;
+    let best = null, bs = 1e9;
+    for (const s of this.S.setts) { const d = Math.hypot(s.x - u.x, s.y - u.y), sc = d - Math.sqrt(s.pop) * 2; if (d > 3 && d < 60 && sc < bs) { bs = sc; best = s } }
+    if (best && rng.f() < .85) this.goTo(u, best.x + rng.int(-2, 2), best.y + rng.int(-2, 2), 'idle', true);
+    else this.wander(u, 8);
+  },
   thinkAnimal(u) {
     const A = ANIMALS[u.a], rng = this.rng;
+    if (A.boss) return this.thinkTitan(u);
     if (!A.prey) {
       if (rng.f() < .25) { let tgt = null; this.near(u.x, u.y, 8, (o) => { if (o.r < 0 && ANIMALS[o.a].prey) { tgt = o; return false } }); if (tgt) { u.tgt = tgt.id; u.st = 'fight'; return } }
     }
