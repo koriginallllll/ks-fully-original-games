@@ -85,7 +85,7 @@ const IC = {
   harmony: '<svg viewBox="0 0 40 40"><path d="M6 22c4-10 14-12 22-8l6-4-2 7c2 8-6 16-16 14-4-1-8-4-10-9z" fill="#f2f6fa"/><path d="M14 22c4 2 9 2 13-1" stroke="#b8c4d0" stroke-width="2" fill="none"/><circle cx="29" cy="15" r="1.4" fill="#2a2a30"/><path d="M8 30c-2 3-2 5 0 6" stroke="#7ab052" stroke-width="2.4" fill="none"/></svg>',
   rebel: '<svg viewBox="0 0 40 40"><path d="M10 36V5" stroke="#d8c8a8" stroke-width="3" stroke-linecap="round"/><path d="M11 6h20l-4 6 4 6H11z" fill="#e2453c"/><path d="M17 12l3-3 3 3-3 3z" fill="#ffd34a"/></svg>',
 };
-const EV_IC = {spark: '✨', crown: '👑', war: '⚔️', peace: '🕊️', ally: '🤝', sword: '🗡️', tech: '💡', era: '🌟', faith: '🙏', art: '🎨', culture: '🎭', lang: '💬', rebel: '✊', ruin: '🏚️', skull: '💀', star: '⭐', flag: '🚩', wonder: '🏛️', rocket: '🚀', quake: '〰️', volcano: '🌋', meteor: '☄️', plague: '🦠', dot: '•'};
+const EV_IC = {spark: '✨', crown: '👑', war: '⚔️', peace: '🕊️', ally: '🤝', sword: '🗡️', tech: '💡', era: '🌟', faith: '🙏', art: '🎨', culture: '🎭', lang: '💬', rebel: '✊', ruin: '🏚️', skull: '💀', star: '⭐', flag: '🚩', wonder: '🏛️', rocket: '🚀', quake: '〰️', volcano: '🌋', meteor: '☄️', plague: '🦠', fire: '🔥', dot: '•'};
 const EV_SND = {war: 'horn', peace: 'bell', era: 'era', faith: 'chime', rebel: 'horn', crown: 'crown', wonder: 'era', rocket: 'era'};
 
 // portraits (drawn once with the vector art)
@@ -127,7 +127,7 @@ const Port = {
   banner(k) { const key = 'bnu' + k.col + JSON.stringify(k.flag || 0); let u = this.cache.get(key); if (!u) { u = this.bannerCanvas(k).toDataURL(); this.cache.set('bnu' + k.col + JSON.stringify(k.flag), u) } return u },
   animal(a) {
     const key = 'a' + a; if (this.cache.has(key)) return this.cache.get(key);
-    const c = mkCanvas(128, 128), g = c.getContext('2d'), big = ANIMALS[a].boss; g.translate(big ? 60 : 64, big ? 120 : 100); g.scale(big ? 48 : 170, big ? 48 : 170); drawAnimal(g, a, 0, false);
+    const c = mkCanvas(128, 128), g = c.getContext('2d'), big = ANIMALS[a].boss; const fl = ANIMALS[a].flier; g.translate(big ? (fl ? 62 : 60) : 64, big ? (fl ? 76 : 120) : 100); g.scale(big ? (fl ? 37 : 48) : 170, big ? (fl ? 37 : 48) : 170); drawAnimal(g, a, 0, false);
     const url = c.toDataURL(); this.cache.set(key, url); return url;
   },
 };
@@ -743,4 +743,4 @@ const UI = {
 const MAP_ARRAYS = {h: Float32Array, b: Uint8Array, b0: Uint8Array, tr: Uint8Array, moist: Float32Array, temp: Float32Array, riv: Uint8Array, field: Uint8Array, pave: Uint8Array, own: Int32Array, bld: Int32Array, fire: Uint8Array, ash: Uint16Array, land: Int32Array, road: Uint8Array, wear: Uint8Array};
 
 UI.init();
-if (/[?&]debug/.test(location.search)) window.ws = {Sim, Ren, UI, Powers, Terrain, POWER, TITAN};
+if (/[?&]debug/.test(location.search)) window.ws = {Sim, Ren, UI, Powers, Terrain, POWER, TITAN, DRAKE};

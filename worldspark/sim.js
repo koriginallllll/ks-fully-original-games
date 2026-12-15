@@ -280,6 +280,7 @@ const Sim = {
       if (u.fly <= 0) { u.fly = 0; if (PF.cost(M, (u.y | 0) * M.W + (u.x | 0), 1) === 0) this.kill(u, null, 'storm') }
       return;
     }
+    if (u.r < 0 && u.a === DRAKE) return this.updDrake(u, dt);
     if (u.r < 0 && u.a === TITAN && (this.S.tick + u.id) % 5 === 0) this.titanStomp(u);
     // look around for danger every half second
     if (u.st !== 'fight' && (this.S.tick + u.id) % (u.job === 'warrior' || u.r < 0 ? 5 : 10) === 0) this.scan(u);
@@ -320,7 +321,7 @@ const Sim = {
     });
     if (!best) return;
     if (!fighter && u.r >= 0) {
-      if (this.has(u, 'coward') || u.job === 'leader' || u.job === 'child' || bd > 2.2 || best.a === TITAN && best.r < 0) { this.flee(u, best); return }
+      if (this.has(u, 'coward') || u.job === 'leader' || u.job === 'child' || bd > 2.2 || best.r < 0 && ANIMALS[best.a].boss) { this.flee(u, best); return }
     }
     u.tgt = best.id; u.st = 'fight'; u.path = null;
     if (u.r >= 0 && this.rng.f() < .04 && u.k) this.speak(u, true);
@@ -331,7 +332,7 @@ const Sim = {
     else { const dx = u.x - from.x, dy = u.y - from.y, d = Math.hypot(dx, dy) || 1; this.goTo(u, u.x + dx / d * 5, u.y + dy / d * 5, 'idle') }
   },
   range(u) {
-    if (u.r < 0) return u.a === TITAN ? 1.4 : .7;
+    if (u.r < 0) return u.a === TITAN ? 1.4 : u.a === DRAKE ? 4 : .7;
     const k = u.k && this.K(u.k), era = k ? k.era : 0, E = ERAS[era];
     if (u.job === 'warrior' || u.hero) {
       const ranged = E.ranged && (era >= 4 || u.id % 3 === 0);
@@ -357,7 +358,7 @@ const Sim = {
     return d * (.8 + this.rng.f() * .4);
   },
   armor(t) {
-    if (t.r < 0) return t.a === TITAN ? .55 : 1;
+    if (t.r < 0) return t.a === TITAN ? .55 : t.a === DRAKE ? .75 : 1;
     const k = t.k && this.K(t.k), E = ERAS[k ? k.era : 0];
     const a = E.armor * (t.job === 'warrior' || t.hero ? 1 : .4) + (k && k.flags.armor ? 3 : 0);
     let m = 1 - a / (a + 22);
@@ -383,12 +384,13 @@ const Sim = {
     const rng = this.rng;
     u.cd = (ranged ? 1.6 : 1.1) / Math.max(.6, Math.min(1.5, u.spd));
     const wp = this.weapon(u);
-    if (ranged) this.emit({t: 'shot', x0: u.x, y0: u.y - .3, x1: t.x, y1: t.y - .25, w: wp ? (WEAPONS[wp].shot || 'arrow') : 'arrow', life: .35});
-    else this.emit({t: 'hit', x: t.x, y: t.y - .3, life: .3, c: u.r < 0 ? '#fff' : '#ffe9b0'});
+    const high = t.r < 0 && t.a === DRAKE; // drakes fly, so shots go up to them
+    if (ranged) this.emit({t: 'shot', x0: u.x, y0: u.y - .3, x1: t.x, y1: t.y - (high ? 2.1 : .25), w: wp ? (WEAPONS[wp].shot || 'arrow') : 'arrow', life: .35});
+    else this.emit({t: 'hit', x: t.x, y: t.y - (high ? 1.5 : .3), life: .3, c: u.r < 0 ? '#fff' : '#ffe9b0'});
     if (wp === 'musket' || wp === 'rifle') this.emit({t: 'smoke', x: u.x + u.dir * .3, y: u.y - .35, life: .9});
     if (this.has(t, 'lucky') && rng.f() < .2) return;
     let dmg = this.damage(u) * (ranged ? .8 : 1) * this.armor(t);
-    if (t.r < 0 && u.r >= 0) dmg *= 1.4;
+    if (t.r < 0 && u.r >= 0) dmg *= high && !ranged ? .5 : 1.4; // swords barely reach a drake
     t.hp -= dmg; t.hurt = .22;
     if (u.r < 0 && u.a === TITAN) { // a titan's fist hits everyone around
       this.emit({t: 'dust', x: t.x, y: t.y, life: 1});
@@ -406,9 +408,10 @@ const Sim = {
     if (t.dead) return;
     t.dead = true; t.hp = 0; t.cause = cause;
     const S = this.S;
-    if (t.r < 0 && t.a === TITAN) {
-      const bk = by && by.k && this.K(by.k);
-      this.log(`The Crag Titan crashed down${by && by.r >= 0 ? `, brought low by ${by.name}${bk ? ' of the ' + bk.name : ''}` : ''}!`, {ic: 'star', k: bk ? bk.id : 0, x: t.x, y: t.y, big: true});
+    if (t.r < 0 && ANIMALS[t.a].boss) {
+      const bk = by && by.k && this.K(by.k), dr = t.a === DRAKE;
+      const who = by && by.r >= 0 ? `, ${dr ? 'shot down' : 'brought low'} by ${by.name}${bk ? ' of the ' + bk.name : ''}` : '';
+      this.log(dr ? `The Ember Drake fell from the sky${who}!` : `The Crag Titan crashed down${who}!`, {ic: 'star', k: bk ? bk.id : 0, x: t.x, y: t.y, big: true});
       for (let k = 0; k < 14; k++) this.emit({t: 'dust', x: t.x + this.rng.range(-1.2, 1.2), y: t.y + this.rng.range(-.5, .5), life: 1.6});
       if (by && by.r >= 0 && !by.dead && !by.hero) { by.kills = Math.max(by.kills, 8); this.makeHero(by) }
     }
@@ -417,7 +420,7 @@ const Sim = {
     if (t.bld) { const b = this.BL(t.bld); if (b) b.busy = 0 }
     if (by && !by.dead) {
       by.kills++; by.xp += 10 + t.lvl * 4;
-      while (by.xp >= by.lvl * by.lvl * 12 && by.lvl < 12 && by.a !== TITAN) { by.lvl++; by.mhp *= 1.07; by.hp = Math.min(by.mhp, by.hp + by.mhp * .3); this.emit({t: 'lvl', x: by.x, y: by.y - .8, life: 1}) }
+      while (by.xp >= by.lvl * by.lvl * 12 && by.lvl < 12 && !(by.r < 0 && ANIMALS[by.a].boss)) { by.lvl++; by.mhp *= 1.07; by.hp = Math.min(by.mhp, by.hp + by.mhp * .3); this.emit({t: 'lvl', x: by.x, y: by.y - .8, life: 1}) }
       if (by.r >= 0 && by.kills >= 8 && !by.hero) this.makeHero(by);
     }
     if (t.r >= 0 && t.k) {
@@ -765,6 +768,31 @@ const Sim = {
       if (M.tr[i] && rng.f() < .5) { M.tr[i] = 0; this.markDirty(i) }
       if (M.field[i] && rng.f() < .3) { M.field[i] = 0; this.markDirty(i) }
     }
+  },
+  // the Ember Drake circles a town in the sky and breathes fire on it
+  updDrake(u, dt) {
+    const S = this.S, M = S.M, rng = this.rng;
+    u.mv = 1; u.think -= dt;
+    let s = u.s2 && this.ST(u.s2);
+    if (!s || u.think <= 0) { // pick a town to burn: big and close ones first
+      u.think = 18 + rng.f() * 18;
+      const c = S.setts.filter(o => Math.hypot(o.x - u.x, o.y - u.y) < 90).map(o => [o, Math.hypot(o.x - u.x, o.y - u.y) - Math.sqrt(o.pop) * 3]).sort((a, b) => a[1] - b[1]);
+      s = c.length ? c[Math.min(c.length - 1, rng.int(0, 2))][0] : null; u.s2 = s ? s.id : 0;
+    }
+    let tx, ty;
+    if (s) { u.ang = (u.ang || 0) + dt * .5; const r = Math.min(6, s.rad || 4); tx = s.x + .5 + Math.cos(u.ang) * r; ty = s.y + .5 + Math.sin(u.ang) * r * .7 }
+    else { if (!u.wx || Math.hypot(u.wx - u.x, u.wy - u.y) < 1) { u.wx = rng.range(5, M.W - 5); u.wy = rng.range(5, M.H - 5) } tx = u.wx; ty = u.wy }
+    const dx = tx - u.x, dy = ty - u.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, u.spd * 2.4 * dt);
+    u.x = clamp(u.x + dx / d * sp, .5, M.W - .5); u.y = clamp(u.y + dy / d * sp, .5, M.H - .5);
+    if (Math.abs(dx) > .05) u.dir = dx > 0 ? 1 : -1;
+    if (u.cd > 0 || !s || Math.hypot(s.x - u.x, s.y - u.y) > 9) return;
+    // breathe fire on someone below, or just on the roofs
+    u.cd = 1.5 + rng.f() * 1.2;
+    let tgt = null; this.near(u.x, u.y, 4, o => { if (o.r >= 0 && !o.dead) { tgt = o; return false } });
+    const fx = clamp(tgt ? tgt.x : u.x + u.dir * 1.5 + rng.range(-1, 1), .5, M.W - .5), fy = clamp(tgt ? tgt.y : u.y + rng.range(-1, 1.5), .5, M.H - .5);
+    this.emit({t: 'breath', x0: u.x + u.dir * 1.45, y0: u.y - 2.55, x1: fx, y1: fy, life: .7});
+    this.ignite((fy | 0) * M.W + (fx | 0));
+    this.near(fx, fy, 1.1, o => { if (o.r >= 0 && !o.dead) { o.hp -= u.str * (.7 + rng.f() * .5) * this.armor(o); o.hurt = .25; if (o.hp <= 0) this.kill(o, u, 'fire') } });
   },
   thinkTitan(u) {
     const rng = this.rng; u.think = .8;
