@@ -586,7 +586,7 @@ Object.assign(Sim, {
       t.t -= 1;
       t.a += rng.range(-.8, .8);
       t.x = clamp(t.x + Math.cos(t.a) * 1.6, 2, M.W - 3); t.y = clamp(t.y + Math.sin(t.a) * 1.6, 2, M.H - 3);
-      this.near(t.x, t.y, 2.2, u => { if (u.fly) return; u.fly = .9; const a = rng.f() * 7; u.vx = Math.cos(a) * 4; u.vy = Math.sin(a) * 4 - 1; u.hp -= 14; u.hurt = .3; u.st = 'idle'; u.path = null; if (u.hp <= 0) this.kill(u, null, 'storm') });
+      this.near(t.x, t.y, 2.2, u => { if (u.fly || u.r < 0 && ANIMALS[u.a].boss) return; u.fly = .9; const a = rng.f() * 7; u.vx = Math.cos(a) * 4; u.vy = Math.sin(a) * 4 - 1; u.hp -= 14; u.hurt = .3; u.st = 'idle'; u.path = null; if (u.hp <= 0) this.kill(u, null, 'storm') });
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
         const x = (t.x | 0) + dx, y = (t.y | 0) + dy, i = y * M.W + x;
         if (M.tr[i]) { M.tr[i] = 0; this.markDirty(i) }

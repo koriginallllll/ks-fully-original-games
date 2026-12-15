@@ -215,7 +215,7 @@ function drawPlane(g, col, era, flip) {
 // ---------------- animals ----------------
 function drawAnimal(g, a, frame, flip) {
   g.save(); if (flip) g.scale(-1, 1);
-  g.fillStyle = 'rgba(20,20,30,.25)'; g.beginPath(); g.ellipse(0, 0, .2, .06, 0, 0, 7); g.fill();
+  if (!ANIMALS[a].boss) { g.fillStyle = 'rgba(20,20,30,.25)'; g.beginPath(); g.ellipse(0, 0, .2, .06, 0, 0, 7); g.fill() }
   const leg = (x, c) => { g.fillStyle = c; g.fillRect(x, -.12, .04, .12) };
   switch (ANIMALS[a].id) {
     case 'woolly':
@@ -246,8 +246,41 @@ function drawAnimal(g, a, frame, flip) {
       g.fillStyle = '#222'; g.beginPath(); g.arc(-.03, -.14, .015, 0, 7); g.arc(.03, -.14, .015, 0, 7); g.fill();
       break;
     case 'titan': drawTitan(g, frame); break;
+    case 'drake': g.scale(1.45, 1.45); drawDrake(g, frame); break;
   }
   g.restore();
+}
+
+// a winged fire-lizard, centred on its body, facing right; frame 0 = wings up, 1 = wings down
+function drawDrake(g, frame) {
+  const red = '#c8452e', dark = '#86281f', belly = '#f2b45a', mem = '#a8352a', memIn = '#e06a44';
+  const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill() };
+  const wing = (dx, c1, c2) => {
+    const up = !frame, P = up ? [.2 + dx, -.1, .1 + dx, -.98, -.12 + dx, -.72, -.32 + dx, -.78, -.42 + dx, -.5, -.22 + dx, -.06] : [.2 + dx, -.06, .12 + dx, .6, -.08 + dx, .38, -.28 + dx, .48, -.4 + dx, .2, -.22 + dx, -.04];
+    poly(P, c1);
+    g.fillStyle = c2; g.beginPath(); g.moveTo(P[0], P[1]); g.lineTo(P[2] * .7 + P[0] * .3, P[3] * .7 + P[1] * .3); g.lineTo(P[6] * .6 + P[0] * .4, P[7] * .6 + P[1] * .4); g.lineTo(P[10], P[11]); g.closePath(); g.fill();
+    g.strokeStyle = dark; g.lineWidth = .035; g.beginPath(); for (let i = 2; i <= 8; i += 2) { g.moveTo(P[0], P[1]); g.lineTo(P[i], P[i + 1]) } g.stroke();
+  };
+  wing(-.12, dark, '#9a3024'); // far wing
+  // tail
+  g.strokeStyle = red; g.lineWidth = .13; g.beginPath(); g.moveTo(-.3, 0); g.quadraticCurveTo(-.72, .26, -1.0, .02); g.stroke();
+  poly([-.96, -.1, -1.14, .04, -.94, .14], dark);
+  // legs
+  g.strokeStyle = dark; g.lineWidth = .07; g.beginPath(); g.moveTo(-.16, .1); g.lineTo(-.22, .3); g.moveTo(.16, .1); g.lineTo(.12, .3); g.stroke();
+  // body and belly
+  g.fillStyle = red; g.beginPath(); g.ellipse(0, 0, .42, .2, -.08, 0, 7); g.fill();
+  g.fillStyle = belly; g.beginPath(); g.ellipse(.03, .08, .3, .09, -.08, 0, 7); g.fill();
+  // spines on the back
+  g.fillStyle = dark; for (let k = 0; k < 4; k++) { const x = -.3 + k * .17; poly([x - .05, -.15 + k * .01, x, -.27 + k * .01, x + .05, -.16 + k * .01], dark) }
+  // neck and head
+  g.strokeStyle = red; g.lineWidth = .15; g.beginPath(); g.moveTo(.28, -.06); g.quadraticCurveTo(.56, -.12, .68, -.32); g.stroke();
+  g.fillStyle = red; g.beginPath(); g.ellipse(.78, -.35, .16, .1, .12, 0, 7); g.fill();
+  poly([.86, -.4, 1.02, -.32, .88, -.27], red);
+  g.fillStyle = belly; g.beginPath(); g.ellipse(.84, -.29, .1, .035, .15, 0, 7); g.fill();
+  g.strokeStyle = '#f0e0c0'; g.lineWidth = .04; g.beginPath(); g.moveTo(.7, -.42); g.lineTo(.58, -.56); g.moveTo(.76, -.44); g.lineTo(.7, -.6); g.stroke();
+  g.fillStyle = '#ffe14a'; g.beginPath(); g.arc(.8, -.38, .03, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,170,60,.7)'; g.beginPath(); g.arc(1.02, -.33, .035, 0, 7); g.fill();
+  wing(0, mem, memIn); // near wing
 }
 
 // a walking mountain, about two tiles tall, facing right

@@ -23,6 +23,7 @@ const POWERS = [
   {id: 'volcano', cat: 'sky', name: 'Volcano', how: 'tap', tip: 'Raises a fire mountain that rains lava.'},
   {id: 'plague', cat: 'sky', name: 'Plague', how: 'tap', tip: 'A sickness that jumps between people. Vaccines help.'},
   {id: 'titan', cat: 'fate', name: 'Titan', animal: TITAN, how: 'tap', tip: 'Wake a Crag Titan. It stomps towns until an army brings it down.'},
+  {id: 'drake', cat: 'fate', name: 'Drake', animal: DRAKE, how: 'tap', tip: 'Set loose an Ember Drake. It burns towns from the sky until archers shoot it down.'},
   {id: 'bless', cat: 'fate', name: 'Bless', how: 'brush', every: .2, tip: 'Stronger, tougher, smarter. Golden glow.'},
   {id: 'curse', cat: 'fate', name: 'Curse', how: 'brush', every: .2, tip: 'Weaker and slower.'},
   {id: 'heal', cat: 'fate', name: 'Heal', how: 'brush', every: .2, tip: 'Full health, no sickness.'},
@@ -75,12 +76,13 @@ const Powers = {
       return null;
     }
     if (p.animal != null && ANIMALS[p.animal].boss) {
-      if (BIOMES[M.b[i]].cost === 0) return 'Titans need land to stand on.';
-      const t = Sim.mkAnimal(p.animal, x, y); Snd.play('quake'); Ren.shake = .8;
+      const A = ANIMALS[p.animal];
+      if (BIOMES[M.b[i]].cost === 0 && !A.flier) return 'Titans need land to stand on.';
+      const t = Sim.mkAnimal(p.animal, x, y); Snd.play(A.flier ? 'fire' : 'quake'); Ren.shake = A.flier ? .3 : .8;
       const era = S.kings.reduce((m, k) => Math.max(m, k.era || 0), 0); // tougher titans for stronger worlds
       t.mhp = t.hp = Math.round(t.mhp * (1 + era * .9)); t.str *= 1 + era * .3;
       Sim.emit({t: 'boom', x: t.x, y: t.y, life: 1.2}); for (let k = 0; k < 10; k++) Sim.emit({t: 'dust', x: t.x + rng.range(-1, 1), y: t.y + rng.range(-.4, .4), life: 1.4});
-      Sim.log(`A Crag Titan woke up${this.whereTxt(wx, wy)}!`, {ic: 'quake', x, y, big: true});
+      Sim.log(A.flier ? `An Ember Drake took to the skies${this.whereTxt(wx, wy)}!` : `A Crag Titan woke up${this.whereTxt(wx, wy)}!`, {ic: A.flier ? 'fire' : 'quake', x, y, big: true});
       return null;
     }
     if (p.animal != null) {

@@ -193,7 +193,7 @@ const Ren = {
     for (let y = y0; y <= y1 + 3; y++) (rows[y] || (rows[y] = [])).length = 0;
     for (const b of S.blds) if (b.x >= x0 - 1 && b.x <= x1 + 1 && b.y >= y0 && b.y <= y1 + 2) rows[b.y] && rows[b.y].push(b);
     const dots = z < 6.5;
-    if (!dots) for (const u of S.units) { const ry = u.y | 0; if (u.x >= x0 - 2 && u.x <= x1 + 2 && ry >= y0 && ry <= y1 + 3) (rows[ry] || (rows[ry] = [])).push(u) }
+    if (!dots) for (const u of S.units) { if (u.a === DRAKE && u.r < 0) continue; const ry = u.y | 0; if (u.x >= x0 - 2 && u.x <= x1 + 2 && ry >= y0 && ry <= y1 + 3) (rows[ry] || (rows[ry] = [])).push(u) }
     for (let y = y0; y <= y1 + 3; y++) {
       if (liveTrees && y <= y1) this.drawTreeRow(g, y, x0, x1, ox, oy, z, dpr);
       const r = rows[y]; if (!r || !r.length) continue;
@@ -206,13 +206,10 @@ const Ren = {
     this.drawWeather(g, ox, oy, z);
     this.drawParts(g, ox, oy, z, dt);
     this.drawPlanes(g, ox, oy, z, dt);
+    if (!dots) this.drawBosses(g, ox, oy, z, dpr, x0, y0, x1, y1, true);
     if (z < 9) this.drawClouds(g, ox, oy, z, dt);
     if (this.showLabels) this.drawLabels(g, ox, oy, z);
-    if (dots) { // titans stand above the labels when zoomed out, so they're easy to find
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      for (const u of S.units) if (u.r < 0 && u.a === TITAN && !u.dead && u.x >= x0 - 2 && u.x <= x1 + 2 && u.y >= y0 && u.y <= y1 + 3) this.drawUnit(g, u, ox, oy, z, dpr);
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+    if (dots) this.drawBosses(g, ox, oy, z, dpr, x0, y0, x1, y1, false); // above the labels when zoomed out, so they're easy to find
     if (z >= 11) this.drawBubbles(g, ox, oy, z);
     this.drawSel(g, ox, oy, z);
   },
@@ -328,6 +325,7 @@ const Ren = {
     let e, X = (u.x * z + ox) * dpr, Y = ((u.y - bob - (u.fly ? Math.sin(u.fly * 3.4) * .8 : 0)) * z + oy) * dpr;
     if (u.r < 0) {
       if (u.a === TITAN) return this.drawTitan(g, u, X, Y, z, dpr, frame, flip);
+      if (u.a === DRAKE) return this.drawDrake(g, u, (u.x * z + ox) * dpr, (u.y * z + oy) * dpr, z, dpr);
       e = Spr.get('a' + u.a + frame + flip, [-.35, -.65, .7, .75], gg => drawAnimal(gg, u.a, frame, flip));
     } else {
       const k = u.k && Sim.K(u.k), child = u.age < u.adult;
@@ -368,6 +366,23 @@ const Ren = {
       g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(X - w / 2, yy, w, h); g.fillStyle = u.hp / u.mhp > .5 ? '#6fe08a' : '#ff6a4a'; g.fillRect(X - w / 2, yy, w * Math.max(0, u.hp / u.mhp), h);
     }
   },
+  drawBosses(g, ox, oy, z, dpr, x0, y0, x1, y1, fliersOnly) {
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    for (const u of Sim.S.units) if (u.r < 0 && !u.dead && ANIMALS[u.a].boss && (!fliersOnly || ANIMALS[u.a].flier) && u.x >= x0 - 3 && u.x <= x1 + 3 && u.y >= y0 && u.y <= y1 + 4) this.drawUnit(g, u, ox, oy, z, dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  },
+  drawDrake(g, u, X, Y, z, dpr) {
+    const s = Math.max(z, 9) * dpr, fl = (this.time * 4 + u.id * .37) % 2 < 1 ? 0 : 1, flip = u.dir < 0, H = (2.1 + Math.sin(this.time * 2.2 + u.id) * .12) * s;
+    g.fillStyle = 'rgba(20,16,12,.22)'; g.beginPath(); g.ellipse(X, Y, s * .8, s * .18, 0, 0, 7); g.fill();
+    if (z >= 9) { const e = Spr.get('dr' + fl + flip, [-1.75, -1.5, 3.5, 2.45], gg => drawAnimal(gg, u.a, fl, flip)); g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - H - e.ay)) }
+    else { g.save(); g.translate(X, Y - H); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; drawAnimal(g, u.a, fl, flip); g.restore() }
+    if (u.hurt > 0) { g.fillStyle = 'rgba(255,80,60,.18)'; g.beginPath(); g.ellipse(X, Y - H, s * 1.1, s * .7, 0, 0, 7); g.fill() }
+    if (u.hp < u.mhp) {
+      const w = Math.max(40 * dpr, s * 1.6), h = Math.max(4 * dpr, s * .12), yy = Y - H - s * 1.5 - h;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(X - w / 2 - dpr, yy - dpr, w + 2 * dpr, h + 2 * dpr);
+      g.fillStyle = '#ff6a4a'; g.fillRect(X - w / 2, yy, w * Math.max(0, u.hp / u.mhp), h);
+    }
+  },
   drawTitan(g, u, X, Y, z, dpr, frame, flip) {
     const s = Math.max(z, 9) * dpr; // stays big enough to spot when zoomed out
     if (z >= 9) { const e = Spr.get('ti' + frame + flip, [-1.3, -2.35, 2.6, 2.6], gg => drawAnimal(gg, u.a, frame, flip)); g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay)) }
@@ -382,7 +397,7 @@ const Ren = {
   drawDots(g, ox, oy, z, dpr, x0, y0, x1, y1) {
     const r = Math.max(1.2, z * .32) * dpr, groups = new Map(); // one fill per colour
     for (const u of Sim.S.units) {
-      if (u.dead || u.x < x0 || u.x > x1 + 1 || u.y < y0 || u.y > y1 + 1 || (u.r < 0 && u.a === TITAN)) continue;
+      if (u.dead || u.x < x0 || u.x > x1 + 1 || u.y < y0 || u.y > y1 + 1 || (u.r < 0 && ANIMALS[u.a].boss)) continue;
       const k = u.k && Sim.K(u.k);
       const col = u.r < 0 ? (ANIMALS[u.a].prey ? '#f4f0e6' : '#6c7680') : k ? k.col : RACES[u.r].col;
       let p = groups.get(col); if (!p) { p = new Path2D(); groups.set(col, p) }
@@ -489,6 +504,14 @@ const Ren = {
           if (p.w === 'bullet') { g.strokeStyle = '#ffe9a0'; g.lineWidth = Math.max(1, z * .04); g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x - dx / d * .5), Y(y - dy / d * .5)); g.stroke(); break }
           if (p.w === 'ball' || p.w === 'shell') { g.fillStyle = '#2a2a2a'; g.beginPath(); g.arc(X(x), Y(y), Math.max(1.5, z * (p.w === 'shell' ? .1 : .05)), 0, 7); g.fill(); if (p.w === 'shell' && t > .95) this.parts.push({t: 'boom', x: p.x1, y: p.y1, life: .7, max: .7, r: .7}); break }
           g.strokeStyle = '#5a3e28'; g.lineWidth = Math.max(1, z * .035); g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x - dx / d * .35), Y(y - dy / d * .35)); g.stroke();
+          break;
+        }
+        case 'breath': { // a drake's fire, from its mouth down to the ground
+          const k = Math.min(1, t * 3), a = 1 - t;
+          for (let j = 0; j < 10; j++) {
+            const f = j / 9 * k, x = p.x0 + (p.x1 - p.x0) * f, y = p.y0 + (p.y1 - p.y0) * f, r = z * (.07 + .32 * f) * (1 + t * .6);
+            g.fillStyle = j % 3 === 1 ? `rgba(255,226,110,${.85 * a})` : `rgba(255,${100 + j * 9},40,${.6 * a})`; g.beginPath(); g.arc(X(x), Y(y), r, 0, 7); g.fill();
+          }
           break;
         }
         case 'hit': g.fillStyle = `rgba(255,240,200,${1 - t})`; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = (k % 2 ? .08 : .2) * (1 + t) * z; g.lineTo(X(p.x) + Math.cos(a) * r, Y(p.y) + Math.sin(a) * r) } g.fill(); break;
