@@ -110,7 +110,7 @@ const GAME = (() => {
     code = String(code || '').toUpperCase().replace(/[^A-Z]/g, '');
     if (code.length < 4) return 'noRoom';
     G.ui.finding('findRoom');
-    if (!(await waitUp(5000))) return 'noRoom';
+    if (!(await waitUp(5000))) return G.bus.offline ? 'noRoom' : 'noNet';
     const ch = hash(code), t0 = now();
     while (now() - t0 < 3000) {
       const a = [...G.ads.values()].filter(x => x.priv && x.ch === ch && now() - x.at < 60000).sort((x, y) => y.at - x.at)[0];
