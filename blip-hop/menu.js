@@ -1,0 +1,410 @@
+// ===== Blip Hop: menus, the upgrade tree screen, input and the main loop =====
+
+// ---------- pixel icons for the HTML bits ----------
+function pixPath(rows) { let d = ''; rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') d += `M${x} ${y}h1v1h-1z` }); return d }
+function pixSVG(rows, col, shadow) {
+  const w = rows[0].length, h = rows.length, d = pixPath(rows);
+  return `<svg viewBox="0 0 ${w + 1} ${h + 1}" shape-rendering="crispEdges" aria-hidden="true">${shadow ? `<path d="${d}" fill="${shadow}" transform="translate(1 1)"/>` : ''}<path d="${d}" fill="${col}"/></svg>`;
+}
+const DUST_SVG = pixSVG(['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'], FIRE[1], INK);
+const CORE_SVG = pixSVG(['..###..', '.#####.', '##.####', '#######', '.#####.', '..###..', '...#...'], CORE_C[1], INK);
+const fmt = n => Math.floor(n).toLocaleString('en-US');
+const curHTML = (d, c) => `<span class="cur" title="stardust">${DUST_SVG}<b>${fmt(d)}</b></span><span class="cur" title="comet cores">${CORE_SVG}<b>${fmt(c)}</b></span>`;
+function badge(btn) { btn.querySelector('.badge').hidden = !affordable() }
+
+// ---------- start + end cards ----------
+function showStart() {
+  state = 'start';
+  $('end').hidden = true; $('start').hidden = false;
+  $('scur').innerHTML = curHTML(SV.dust, SV.cores);
+  $('sbest').textContent = SV.runs ? 'best: ' + best + ' planets  ·  runs: ' + SV.runs : '';
+  $('wipe').hidden = !SV.runs;
+  badge($('supg'));
+}
+const LOOT = [['head', 'Head start'], ['planets', 'Planets'], ['motes', 'Dust motes'], ['bulls', 'Bullseyes'], ['gold', 'Golden planets'], ['skill', 'Tricks + abilities'], ['piggy', 'Piggy Bank']];
+function showEnd() {
+  $('final').textContent = score;
+  $('endtitle').textContent = score >= 80 ? 'Galaxy hero!' : score >= 40 ? 'Space legend!' : score >= 15 ? 'So close!' : 'Lost in space!';
+  $('nb').innerHTML = run.isNew && score > 0 ? '<span class="newbest">NEW BEST!</span>' : '<span class="dim">best: ' + best + '</span>';
+  let h = '';
+  for (const [k, label] of LOOT) if (run.by[k]) h += `<div><span>${label}</span><span>+${fmt(run.by[k])}</span></div>`;
+  h += `<div class="tot"><span>Stardust</span><span>${DUST_SVG}+${fmt(run.total)}</span></div>`;
+  if (run.cores) h += `<div class="tot core"><span>Comet cores</span><span>${CORE_SVG}+${run.cores}</span></div>`;
+  $('loot').innerHTML = h;
+  badge($('eupg'));
+  $('end').hidden = false;
+}
+function startRun() {
+  audioOn();
+  if (treeOpen) { treeOpen = false; $('tree').hidden = true }
+  $('start').hidden = true; $('end').hidden = true;
+  reset();
+  state = 'play';
+}
+
+// ---------- the upgrade tree ----------
+const TU = 30; // tree units -> tree pixels
+const tcv = $('tc'), tg = tcv.getContext('2d');
+let TP = 0, tcw = 0, tch = 0, tcx = 0, tcy = 0, ttx = null, tty = null, tTime = 0, sel = null, treeOpen = false, treeSeen = false;
+let tparts = [], tbg = null, tstars = [], tpop = {};
+const nodeCache = new Map();
+const TB = (() => { const xs = NODES.map(n => n.x * TU), ys = NODES.map(n => n.y * TU); return {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)} })();
+const hOf = n => n.shape === 'sq' ? 9 : n.shape === 'oct' ? 12 : 15;
+
+function treeResize() {
+  if (!TP) TP = Math.max(2, P);
+  TP = clamp(TP, 1, 6);
+  tcw = Math.ceil(innerWidth / TP); tch = Math.ceil(innerHeight / TP);
+  tcv.width = tcw; tcv.height = tch;
+  tbg = makeSky(tcw, tch, ['#0c0b1c', '#100f24', '#17153a', '#1d1942']);
+  tstars = Array.from({length: Math.round(tcw * tch / 110)}, () => ({u: Math.random(), v: Math.random(), d: [.15, .3, .5][Math.floor(Math.random() * 3)], tw: rand(0, TAU)}));
+  clampCam();
+}
+function clampCam() {
+  const extra = sel && !$('info').hidden ? $('info').offsetHeight / TP : 0;
+  tcx = clamp(tcx, TB.x0, TB.x1); tcy = clamp(tcy, TB.y0, TB.y1 + extra);
+}
+function nstate(n) {
+  const l = lvOf(n.id);
+  if (l >= n.max) return 'max';
+  if (l > 0) return 'own';
+  if (isOpen(n)) return 'open';
+  if (n.from.some(id => isOpen(NODE[id]))) return 'peek'; // next to something you can buy: a "?" shape
+  return n.shape === 'sq' ? 'hide' : 'tease';               // rare ones always show their shape far away
+}
+const NODE_LOOK = { // border, fill, icon color
+  max: C => [FIRE[1], C[1], INK],
+  own: C => [C[0], C[2], C[0]],
+  open: C => ['#fff4d0', '#24204a', C[1]],
+  peek: () => ['#3a3566', '#17153a', '#3a3566'],
+  tease: () => ['#2a2452', '#120f28', '#2a2452']
+};
+function nodeSprite(n, st) {
+  const key = n.id + ':' + st;
+  if (nodeCache.has(key)) return nodeCache.get(key);
+  const h = hOf(n), cut = n.shape === 'sq' ? 1 : n.shape === 'oct' ? 5 : 6, o = h + 2, size = o * 2 + 3;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const q = c.getContext('2d');
+  const shp = (hh, cc, col, dy = 0) => { q.fillStyle = col; for (let y = -hh; y <= hh; y++) { const k = Math.max(0, cc - (hh - Math.abs(y))); q.fillRect(o - hh + k, o + y + dy, 2 * hh + 1 - 2 * k, 1) } };
+  const [border, fill, icol] = NODE_LOOK[st](CAT[n.cat]);
+  shp(h + 1, cut + 1, INK, 2);       // drop shadow
+  shp(h + 1, cut + 1, INK);          // outline
+  shp(h, cut, border);
+  shp(h - 2, Math.max(0, cut - 1), fill);
+  if (n.shape !== 'sq' && (st === 'max' || st === 'own')) shp(h - 4, Math.max(0, cut - 2), st === 'max' ? CAT[n.cat][0] : fill); // inner glow ring for rare ones
+  if (n.shape !== 'sq' && st === 'max') shp(h - 5, Math.max(0, cut - 3), CAT[n.cat][1]);
+  const icon = st === 'peek' || st === 'tease' ? ICONS.q : ICONS[n.icon], sc = n.shape === 'sq' ? 1 : 2, start = o - Math.floor(9 * sc / 2);
+  q.fillStyle = icol;
+  icon.forEach((row, y) => { for (let x = 0; x < 9; x++) if (row[x] === '#') q.fillRect(start + x * sc, start + y * sc, sc, sc) });
+  const out = {c, o};
+  nodeCache.set(key, out);
+  return out;
+}
+function tRect(x, y, w, h, col) { tg.fillStyle = col; tg.fillRect(x, y, w, h) }
+function tline(x1, y1, x2, y2, col, dotted, phase = 0) {
+  const dx = Math.abs(x2 - x1), dy = -Math.abs(y2 - y1), sx = x1 < x2 ? 1 : -1, sy = y1 < y2 ? 1 : -1;
+  let err = dx + dy, i = 0;
+  tg.fillStyle = col;
+  for (let guard = 0; guard < 2000; guard++) {
+    if (!dotted || (i + phase) % 3 === 0) tg.fillRect(x1, y1, 1, dotted ? 1 : 2);
+    if (x1 === x2 && y1 === y2) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x1 += sx }
+    if (e2 <= dx) { err += dx; y1 += sy }
+    i++;
+  }
+}
+const tsx = n => R0(n.x * TU - tcx + tcw / 2), tsy = n => R0(n.y * TU - tcy + tch / 2);
+function tText(str, x, y, col, sz = 1) { const sg = g; g = tg; drawText(str, x, y, col, sz); g = sg }
+
+function treeFrame(dt) {
+  tTime += dt;
+  if (ttx != null) {
+    const k = Math.min(1, dt * 9);
+    tcx += (ttx - tcx) * k; tcy += (tty - tcy) * k;
+    if (Math.abs(ttx - tcx) < .5 && Math.abs(tty - tcy) < .5) ttx = tty = null;
+  }
+  tg.drawImage(tbg, 0, 0);
+  for (const st of tstars) {
+    const x = R0(((st.u * tcw - tcx * st.d) % tcw + tcw) % tcw), y = R0(((st.v * tch - tcy * st.d) % tch + tch) % tch);
+    tRect(x, y, 1, 1, Math.sin(tTime * 1.5 + st.tw) > .6 ? STAR[1] : STAR[2]);
+  }
+  const SM = {};
+  for (const n of NODES) SM[n.id] = nstate(n);
+  const hidden = st => st === 'hide' || st === 'tease';
+  // lines between nodes
+  const phase = Math.floor(tTime * 5) % 3;
+  for (const n of NODES) {
+    const sc = SM[n.id];
+    if (hidden(sc)) continue;
+    for (const f of n.from) {
+      if (hidden(SM[f])) continue;
+      const a = NODE[f], x1 = tsx(a), y1 = tsy(a), x2 = tsx(n), y2 = tsy(n);
+      if (sc === 'own' || sc === 'max') { tline(x1, y1 + 2, x2, y2 + 2, INK); tline(x1, y1, x2, y2, sc === 'max' ? CAT[n.cat][1] : CAT[n.cat][2]) }
+      else if (sc === 'open') tline(x1, y1, x2, y2, STAR[0], true, 3 - phase);
+      else tline(x1, y1, x2, y2, '#2f2a5c', true);
+    }
+  }
+  // the nodes
+  for (const n of NODES) {
+    const st = SM[n.id];
+    if (st === 'hide') continue;
+    const x = tsx(n), y = tsy(n), h = hOf(n);
+    if (x < -h - 10 || x > tcw + h + 10 || y < -h - 14 || y > tch + h + 14) continue;
+    let pop = 0;
+    if (tpop[n.id] != null) { const k = tTime - tpop[n.id]; if (k < .5) pop = Math.floor(k * 12) % 2; else delete tpop[n.id] }
+    const sp = nodeSprite(n, st);
+    tg.drawImage(sp.c, x - sp.o, y - sp.o - pop);
+    if (n.shape !== 'sq' && st !== 'peek') { // rare ones twinkle
+      for (let i = 0; i < (n.shape === 'leg' ? 3 : 2); i++) {
+        const a = tTime * .9 + i * TAU / (n.shape === 'leg' ? 3 : 2) + n.x, rr = h + 4 + Math.sin(tTime * 2 + i);
+        const sx = R0(x + Math.cos(a) * rr), sy = R0(y + Math.sin(a) * rr), on = Math.sin(tTime * 5 + i * 2 + n.y) > .2;
+        const col = st === 'tease' ? STAR[2] : CAT[n.cat][0];
+        tRect(sx, sy, 1, 1, col);
+        if (on && st !== 'tease') { tRect(sx - 1, sy, 1, 1, CAT[n.cat][1]); tRect(sx + 1, sy, 1, 1, CAT[n.cat][1]); tRect(sx, sy - 1, 1, 1, CAT[n.cat][1]); tRect(sx, sy + 1, 1, 1, CAT[n.cat][1]) }
+      }
+    }
+    if ((st === 'open' || st === 'own') && n.max > 1 || st === 'max' && n.max > 1) { // level pips
+      const l = lvOf(n.id), pw = n.max * 3 - 1, px0 = x - Math.floor(pw / 2), py0 = y + h + 4;
+      tRect(px0 - 1, py0 - 1, pw + 2, 4, INK);
+      for (let i = 0; i < n.max; i++) tRect(px0 + i * 3, py0, 2, 2, i < l ? (st === 'max' ? FIRE[1] : CAT[n.cat][0]) : '#3a3566');
+    }
+    if ((st === 'open' || st === 'own') && canBuy(n)) { const z = TP <= 2 ? 2 : 1; tText('!', x, y - h - 6 - 5 * z - (Math.floor(tTime * 3) % 2), FIRE[1], z) }
+  }
+  // selection corners
+  if (sel) {
+    const x = tsx(sel), y = tsy(sel), r = hOf(sel) + 3 + (Math.floor(tTime * 3) % 2), L = 4;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const cx = x + sx * r, cy = y + sy * r;
+      tRect(Math.min(cx, cx - sx * (L - 1)), cy, L, 1, STAR[0]);
+      tRect(cx, Math.min(cy, cy - sy * (L - 1)), 1, L, STAR[0]);
+    }
+  }
+  // sparkles from buying
+  for (const q of tparts) { q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .93; q.vy *= .93 }
+  tparts = tparts.filter(q => q.life < q.max);
+  for (const q of tparts) {
+    const k = q.life / q.max, col = q.cols[Math.min(q.cols.length - 1, Math.floor(k * q.cols.length))];
+    tRect(R0(q.x - tcx + tcw / 2), R0(q.y - tcy + tch / 2), q.big && k < .5 ? 2 : 1, q.big && k < .5 ? 2 : 1, col);
+  }
+}
+function tburst(x, y, cols, n, sp) {
+  for (let i = 0; i < n; i++) { const a = rand(0, TAU), v = rand(sp * .3, sp); tparts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(.4, .9), cols, big: Math.random() < .5}) }
+}
+
+function openTree() {
+  audioOn();
+  treeOpen = true;
+  $('tree').hidden = false; $('start').hidden = true; $('end').hidden = true;
+  treeResize();
+  if (!treeSeen) { tcx = 0; tcy = -20; treeSeen = true }
+  sel = null; $('info').hidden = true; ttx = tty = null;
+  $('thint').hidden = false;
+  $('tcur').innerHTML = curHTML(SV.dust, SV.cores);
+  last = performance.now();
+}
+function closeTree() {
+  treeOpen = false; $('tree').hidden = true;
+  if (state !== 'start') reset();
+  showStart();
+}
+function nodeAt(cx, cy) {
+  const tx = cx / TP - tcw / 2 + tcx, ty = cy / TP - tch / 2 + tcy;
+  let bestN = null, bd = 1e9;
+  for (const n of NODES) {
+    if (nstate(n) === 'hide') continue;
+    const r = hOf(n) + Math.max(4, 16 / TP), dx = Math.abs(n.x * TU - tx), dy = Math.abs(n.y * TU - ty);
+    if (dx <= r && dy <= r && dx + dy < bd) { bd = dx + dy; bestN = n }
+  }
+  return bestN;
+}
+function select(n) {
+  sel = n;
+  $('thint').hidden = true;
+  showInfo(n);
+  sfx.tick();
+  // slide the camera so the node sits in the open space above the info box
+  const topSpace = 76, bottom = innerHeight - $('info').offsetHeight - 16, mid = (topSpace + bottom) / 2;
+  ttx = clamp(n.x * TU, TB.x0, TB.x1);
+  tty = n.y * TU + tch / 2 - mid / TP;
+}
+function deselect() { sel = null; $('info').hidden = true; $('thint').hidden = true }
+function showInfo(n) {
+  const st = nstate(n), l = lvOf(n.id), C = CAT[n.cat], info = $('info');
+  const kind = n.shape === 'oct' ? 'RARE ABILITY' : n.shape === 'leg' ? 'LEGENDARY ABILITY' : n.id === 'core' ? 'THE HEART' : 'UPGRADE';
+  info.hidden = false; info.dataset.shape = n.shape;
+  const btn = $('buy');
+  if (st === 'peek' || st === 'tease') {
+    $('iicon').innerHTML = pixSVG(ICONS.q, '#5d5891', INK);
+    $('iname').textContent = '???'; $('iname').style.color = '#a9a3d6';
+    $('ilv').textContent = kind;
+    $('idesc').textContent = n.shape === 'sq' ? 'Buy the upgrade next to it to find out what this is.' : 'Something rare is hiding here. Keep upgrading toward it!';
+    $('ifx').innerHTML = '';
+    btn.innerHTML = 'LOCKED'; btn.className = 'go off';
+    return;
+  }
+  $('iicon').innerHTML = pixSVG(ICONS[n.icon], C[1], INK);
+  $('iname').textContent = n.name; $('iname').style.color = C[0];
+  $('ilv').textContent = kind + '  ·  ' + (n.max > 1 ? 'level ' + l + ' of ' + n.max : l ? 'got it!' : 'not yet');
+  $('idesc').textContent = n.desc;
+  const showFx = n.shape === 'sq' || n.max > 1;
+  $('ifx').innerHTML = !showFx ? '' : l >= n.max ? `<div>now: <b>${n.fx(l)}</b>  (maxed)</div>` : l ? `<div>now: <b>${n.fx(l)}</b></div><div>next: <b>${n.fx(l + 1)}</b></div>` : `<div>gives: <b>${n.fx(1)}</b></div>`;
+  if (l >= n.max) { btn.innerHTML = 'MAXED'; btn.className = 'go off maxed'; return }
+  if (st !== 'open' && st !== 'own') { btn.innerHTML = 'LOCKED'; btn.className = 'go off'; return }
+  const dc = dustCost(n), cc = coreCost(n);
+  btn.innerHTML = `BUY <span class="cost">${DUST_SVG}${fmt(dc)}</span>` + (cc ? `<span class="cost">${CORE_SVG}${cc}</span>` : '');
+  btn.className = canBuy(n) ? 'go' : 'go off';
+}
+$('buy').addEventListener('click', () => {
+  if (!sel) return;
+  if (!canBuy(sel)) {
+    sfx.nope();
+    const b = $('buy'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake');
+    return;
+  }
+  const before = new Set(NODES.filter(n => nstate(n) !== 'hide' && nstate(n) !== 'tease' && nstate(n) !== 'peek').map(n => n.id));
+  buy(sel);
+  const x = sel.x * TU, y = sel.y * TU, rare = sel.shape !== 'sq';
+  tburst(x, y, [CAT[sel.cat][0], CAT[sel.cat][1], FIRE[0], STAR[1]], rare ? 60 : 26, rare ? 120 : 70);
+  tpop[sel.id] = tTime;
+  for (const n of NODES) if (!before.has(n.id) && nstate(n) === 'open') { tpop[n.id] = tTime; tburst(n.x * TU, n.y * TU, [STAR[0], STAR[1]], 10, 40) }
+  rare ? sfx.big() : sfx.buy();
+  $('tcur').innerHTML = curHTML(SV.dust, SV.cores);
+  showInfo(sel);
+});
+
+// drag to look around, pinch or +/- to zoom, tap to pick
+{
+  const ptrs = new Map();
+  let drag = null, pinch = null, wheelT = 0;
+  const mid = () => { const [a, b] = [...ptrs.values()]; return {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y)} };
+  tcv.addEventListener('pointerdown', e => {
+    try { tcv.setPointerCapture(e.pointerId) } catch (er) {}
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (ptrs.size === 1) drag = {x: e.clientX, y: e.clientY, cx: tcx, cy: tcy, moved: false};
+    else if (ptrs.size === 2) { pinch = mid(); drag = null }
+  });
+  tcv.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+    if (pinch && ptrs.size === 2) {
+      const m = mid(), r = m.d / pinch.d;
+      if (r > 1.3) { zoomAt(1, m.x, m.y); pinch = mid() } else if (r < .77) { zoomAt(-1, m.x, m.y); pinch = mid() }
+    } else if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) > 7) drag.moved = true;
+      if (drag.moved) { tcx = drag.cx - dx / TP; tcy = drag.cy - dy / TP; ttx = tty = null; clampCam() }
+    }
+  });
+  const up = e => {
+    if (drag && !drag.moved && ptrs.size === 1 && ptrs.has(e.pointerId)) { const n = nodeAt(e.clientX, e.clientY); if (n) select(n); else deselect() }
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (!ptrs.size) drag = null;
+  };
+  tcv.addEventListener('pointerup', up);
+  tcv.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch = null; drag = null });
+  tcv.addEventListener('wheel', e => { e.preventDefault(); if (performance.now() - wheelT < 120) return; wheelT = performance.now(); zoomAt(e.deltaY < 0 ? 1 : -1, e.clientX, e.clientY) }, {passive: false});
+}
+function zoomAt(dir, cx = innerWidth / 2, cy = innerHeight / 2) {
+  const nt = clamp(TP + dir, 1, 6);
+  if (nt === TP) return;
+  const wx = cx / TP - tcw / 2 + tcx, wy = cy / TP - tch / 2 + tcy;
+  TP = nt; treeResize();
+  tcx = wx - (cx / TP - tcw / 2); tcy = wy - (cy / TP - tch / 2);
+  ttx = tty = null; clampCam(); sfx.tick();
+}
+$('zin').addEventListener('click', () => zoomAt(1));
+$('zout').addEventListener('click', () => zoomAt(-1));
+$('tback').addEventListener('click', closeTree);
+$('tplay').addEventListener('click', startRun);
+$('ix').addEventListener('click', deselect);
+
+// ---------- buttons + input ----------
+const MINUS = 'M2 5h8v2H2z', PLUSP = 'M5 2h2v3h3v2H7v3H5V7H2V5h3z';
+$('zin').innerHTML = `<svg viewBox="0 0 12 12"><path d="${PLUSP}" fill="currentColor"/></svg>`;
+$('zout').innerHTML = `<svg viewBox="0 0 12 12"><path d="${MINUS}" fill="currentColor"/></svg>`;
+$('tback').innerHTML = $('back').innerHTML;
+$('mute').innerHTML = muteIcon();
+
+addEventListener('pointerdown', e => {
+  if (state !== 'play' || treeOpen || e.target.closest('button')) return;
+  audioOn();
+  if (blip.mode === 'orbit') launch(); else if (blip.mode === 'fly') nudge();
+});
+addEventListener('keydown', e => {
+  if ((e.code !== 'Space' && e.code !== 'Enter') || treeOpen) return;
+  e.preventDefault();
+  if (state === 'play') { if (blip.mode === 'orbit') launch(); else nudge() }
+  else if (state === 'start' || state === 'over') startRun();
+});
+$('play').addEventListener('click', startRun);
+$('again').addEventListener('click', startRun);
+$('supg').addEventListener('click', openTree);
+$('eupg').addEventListener('click', openTree);
+// inside the games list (opened in a frame) tell it to close us, otherwise just go back to the list
+const leave = () => {
+  if (state === 'play' || state === 'dying') endRun(); // bank the dust first
+  if (window.parent !== window) parent.postMessage('kgames:close', '*'); else location.href = '../';
+};
+$('home').addEventListener('click', leave);
+$('back').addEventListener('click', leave);
+$('mute').addEventListener('click', () => {
+  muted = !muted; store.set(MUTE_KEY, muted ? '1' : '0');
+  $('mute').innerHTML = muteIcon(); audioOn();
+});
+{
+  let armed = 0;
+  $('wipe').addEventListener('click', () => {
+    if (Date.now() - armed < 3000) {
+      Object.assign(SV, {dust: 0, cores: 0, lv: {}, runs: 0, total: 0, pend: null}); saveGame();
+      armed = 0; $('wipe').textContent = 'reset progress'; showStart(); return;
+    }
+    armed = Date.now(); $('wipe').textContent = 'tap again to wipe ALL upgrades';
+    setTimeout(() => { if (Date.now() - armed >= 2900) $('wipe').textContent = 'reset progress' }, 3000);
+  });
+}
+document.addEventListener('visibilitychange', () => { last = performance.now() });
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(1 / 30, (now - last) / 1000);
+  last = now;
+  if (treeOpen) treeFrame(dt);
+  else {
+    if (SPEED > 1) for (let i = 0; i < SPEED; i++) { if (hook) hook(); update(1 / 60) }
+    else { if (hook) hook(); update(dt) }
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+
+if (DEBUG) window.blipDebug = {
+  get: () => ({blip, planets, score, state, run, motes, rocks, gates, wish, ST, camY, viewH, viewW, x0, treeOpen, TP, tcx, tcy}),
+  launch, nudge, startRun, openTree, closeTree, endRun, select: id => select(NODE[id]), zoomAt,
+  SV, NODES, NODE, stats, canBuy, buy, saveGame, affordable,
+  setHook: f => { hook = f },
+  give: (d, c) => { SV.dust += d; SV.cores += c; saveGame() },
+  setLv: o => { Object.assign(SV.lv, o); saveGame() }
+};
+
+resize();
+drawHow();
+reset();
+if (COVER) { // a still scene for the games list tile
+  document.querySelectorAll('.hud,.over,#tree').forEach(e => e.remove());
+  planets = [Object.assign(newPlanet(110, 175, 0), {pal: PLANETS[0], ring: false, visited: true, R: 52, r: 32}),
+             Object.assign(newPlanet(310, 70, 2), {pal: PLANETS[1], ring: true, visited: false, R: 46, r: 22}),
+             Object.assign(newPlanet(50, 25, 3), {pal: PLANETS[4], ring: false, visited: false, R: 26, r: 11})];
+  camY = 0; state = 'cover'; time = 1.3; rocks = []; gates = []; motes = [];
+  blip = {mode: 'fly', x: 200, y: 122, vx: 160, vy: -64, t: 0, from: null, p: planets[0]};
+  for (let k = 0; k < 26; k++) {
+    const back = k * 3.2;
+    parts.push({x: blip.x - blip.vx / 172 * back + rand(-2.5, 2.5), y: blip.y - blip.vy / 172 * back + rand(-2.5, 2.5), vx: 0, vy: 0, life: k / 26 * .5, max: .5, cols: FIRE, big: k % 2 === 0});
+  }
+  shoot = null; draw();
+  window.coverPNG = cv.toDataURL('image/png');
+} else {
+  showStart();
+  requestAnimationFrame(frame);
+}
