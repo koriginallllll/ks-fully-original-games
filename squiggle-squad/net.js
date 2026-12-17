@@ -5,10 +5,19 @@
 'use strict';
 const NET = (() => {
   const enc = new TextEncoder(), dec = new TextDecoder();
+  // The last one uses the normal web port 443, so it also gets through school and hotel Wi-Fi
+  // that only lets normal websites through.
   const DEFAULT_BROKERS = [
     'wss://broker.emqx.io:8084/mqtt',
     'wss://broker.hivemq.com:8884/mqtt',
+    'wss://public:public@public.cloud.shiftr.io',
   ];
+  // "wss://user:pass@host/path" -> the WebSocket address plus the MQTT login
+  function parseUrl(u) {
+    const m = /^(wss?:\/\/)(?:([^:@\/]*):([^@\/]*)@)?(.*)$/.exec(u);
+    if (!m) return { url: u, host: u, user: '', pass: '' };
+    return { url: m[1] + m[4], host: m[4].split(/[:\/]/)[0], user: m[2] ? decodeURIComponent(m[2]) : '', pass: m[3] ? decodeURIComponent(m[3]) : '' };
+  }
 
   function vlen(n) { // MQTT "remaining length" bytes
     const out = [];
@@ -20,21 +29,34 @@ const NET = (() => {
 
   class Mqtt {
     constructor(url, clientId, will, onMsg, onState) {
-      this.url = url; this.cid = clientId; this.will = will; this.onMsg = onMsg; this.onState = onState;
+      const p = parseUrl(url);
+      this.url = p.url; this.host = p.host; this.user = p.user; this.pass = p.pass;
+      this.cid = clientId; this.will = will; this.onMsg = onMsg; this.onState = onState;
       this.subs = new Set(); this.up = false; this.ws = null; this.buf = new Uint8Array(0);
       this.pid = 1; this.tries = 0; this.closed = false; this.lastRx = 0; this.timer = null;
+      // what happened, for the connection check screen
+      this.diag = { state: 'trying', why: '', ms: 0, attempts: 0, everUp: false, at: Date.now() };
       this.connect();
     }
+    note(state, why, t0) { Object.assign(this.diag, { state, why, ms: t0 ? Date.now() - t0 : 0, at: Date.now() }) }
     connect() {
       if (this.closed) return;
       let ws;
-      try { ws = new WebSocket(this.url, ['mqtt']) } catch (e) { this.retry(); return }
+      const t0 = Date.now(); let opened = false, timedOut = false; this.ackFail = false;
+      this.diag.attempts++;
+      if (this.diag.state !== 'up') this.diag.state = 'trying';
+      try { ws = new WebSocket(this.url, ['mqtt']) } catch (e) { this.note('down', 'error', t0); this.retry(); return }
       this.ws = ws; ws.binaryType = 'arraybuffer'; this.buf = new Uint8Array(0);
-      const dead = setTimeout(() => { if (!this.up) try { ws.close() } catch (e) {} }, 8000);
+      const dead = setTimeout(() => { if (!this.up) { timedOut = true; try { ws.close() } catch (e) {} } }, 8000);
       ws.onopen = () => {
+        opened = true;
         let flags = 0x02; // clean session
         const pay = str(this.cid);
-        if (this.will) { flags |= 0x04 | 0x20; pay.push(...str(this.will.topic), 0, 0) } // will: retained, empty = clears the lobby ad
+        // will: retained + empty = clears our lobby ad if we vanish. Skipped on servers that need a login
+        // (not sure they all take it, and stale ads time out on their own anyway).
+        if (this.will && !this.user) { flags |= 0x04 | 0x20; pay.push(...str(this.will.topic), 0, 0) }
+        if (this.user) { flags |= 0x80; pay.push(...str(this.user)) }
+        if (this.user && this.pass) { flags |= 0x40; pay.push(...str(this.pass)) }
         ws.send(packet(0x10, [...str('MQTT'), 4, flags, 0, 40, ...pay]));
       };
       ws.onmessage = e => { this.lastRx = Date.now(); this.feed(new Uint8Array(e.data)) };
@@ -42,7 +64,8 @@ const NET = (() => {
         clearTimeout(dead);
         if (this.ws !== ws) return;
         this.ws = null;
-        if (this.up) { this.up = false; this.onState() }
+        if (this.up) { this.up = false; this.note('down', 'lost', 0); this.onState() }
+        else if (!this.ackFail) this.note('down', opened ? 'noanswer' : timedOut ? 'timeout' : 'blocked', t0);
         this.retry();
       };
     }
@@ -68,8 +91,8 @@ const NET = (() => {
     handle(head, body) {
       const type = head >> 4;
       if (type === 2) { // CONNACK
-        if (body[1] !== 0) { try { this.ws.close() } catch (e) {} return }
-        this.up = true; this.tries = 0;
+        if (body[1] !== 0) { this.ackFail = true; this.note('down', 'refused', 0); try { this.ws.close() } catch (e) {} return }
+        this.up = true; this.tries = 0; this.diag.everUp = true; this.note('up', '', 0);
         for (const t of this.subs) this.sendSub(t, true);
         this.onState();
       } else if (type === 3) { // PUBLISH
@@ -122,9 +145,15 @@ const NET = (() => {
           (t, s, r) => this.rx(t, s, r), () => this.changed()));
       this.wasUp = false; this.upSince = 0;
       this.pinger = setInterval(() => this.conns.forEach(c => c.ping()), 20000);
+      // phones kill sockets in the background: try again right away when we're back
+      addEventListener('online', () => this.kick());
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.kick() });
     }
     get up() { return this.conns.some(c => c.up) }
     get count() { return this.conns.filter(c => c.up).length }
+    diag() { return this.conns.map(c => Object.assign({ host: c.host }, c.diag)) }
+    // try every server again right now (after the Wi-Fi came back, or from the check screen)
+    kick() { this.conns.forEach(c => { if (!c.up && !c.closed) { c.tries = 0; clearTimeout(c.timer); if (!c.ws) c.connect() } }) }
     changed() {
       const up = this.up;
       if (up && !this.wasUp) this.upSince = Date.now();

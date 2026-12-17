@@ -159,6 +159,9 @@
     actx(); SFX.click(); $('err').textContent = ''; busy(true);
     finding('makingRoom');
     await new Promise(r => setTimeout(r, 300));
+    const t0 = Date.now(); // give the servers a moment if we're still connecting
+    while (!G.bus.up && !G.bus.offline && Date.now() - t0 < 5000) await new Promise(r => setTimeout(r, 100));
+    if (!G.bus.up && !G.bus.offline) { show('home'); $('err').textContent = t().needNet; homeStatus(); busy(false); return }
     GAME.createRoom({ priv: true, offline: !G.bus.up }); busy(false);
   });
   async function joinCode() {
@@ -170,15 +173,48 @@
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') joinCode() });
   $('code').addEventListener('input', () => { $('code').value = $('code').value.toUpperCase().replace(/[^A-Z]/g, '') });
 
+  const T0 = Date.now();
   function homeStatus() {
-    const up = G.bus && G.bus.up;
+    const up = G.bus && G.bus.up, off = G.bus && G.bus.offline, slow = !up && !off && Date.now() - T0 > 7000;
     $('netdot').classList.toggle('up', !!up);
-    if (G.bus && G.bus.offline) $('online').textContent = t().offline;
-    else if (!up) $('online').textContent = t().connecting;
+    $('status').classList.toggle('bad', slow);
+    if (off) $('online').textContent = t().offline;
+    else if (!up) $('online').textContent = slow ? t().cantReach : t().connecting;
     else { const n = GAME.onlineCount(lang), r = GAME.liveAds(lang).length; $('online').textContent = t().online(n) + (r ? ' · ' + t().rooms(r) : '') }
     $('gnet').style.opacity = up || G.offline ? 0 : 1;
+    renderDiag();
   }
-  setInterval(homeStatus, 2000);
+  setInterval(homeStatus, 1000);
+
+  // ---------- connection check (tap the status line) ----------
+  function deviceInfo() {
+    const ua = navigator.userAgent, ios = /OS (\d+)_(\d+)/.exec(ua), ver = /Version\/(\d+(\.\d+)?)/.exec(ua);
+    if (ios) return (/iPad/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : 'iOS') + ' ' + ios[1] + '.' + ios[2];
+    if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'iPad (Safari ' + (ver ? ver[1] : '?') + ')';
+    const b = /(OPR|Edg|Chrome|Firefox|Version)\/(\d+)/.exec(ua);
+    return (/Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : 'other') + (b ? ' · ' + b[1].replace('OPR', 'Opera').replace('Version', 'Safari') + ' ' + b[2] : '');
+  }
+  function renderDiag() {
+    if ($('diag').hidden || !G.bus) return;
+    const tx = t(), d = G.bus.diag(), n = d.filter(x => x.state === 'up').length;
+    $('diaglist').innerHTML = d.map(x => {
+      let st = x.state === 'up' ? tx.srvUp : x.why ? (tx.why[x.why] || x.why) + (x.ms ? ' (' + (x.ms / 1000).toFixed(1) + 's)' : '') : tx.srvTrying;
+      if (x.state === 'trying' && x.why) st += ' · ' + tx.srvTrying;
+      return `<li class="${x.state === 'up' ? 'up' : x.why ? 'down' : ''}"><b>${esc(x.host)}</b><span>${esc(st)}</span></li>`;
+    }).join('');
+    let h;
+    if (G.bus.offline) h = `<p>${esc(tx.offline)}</p>`;
+    else if (n) h = `<p>${esc(tx.netSome(n, d.length))}</p>`;
+    else if (!d.some(x => x.why) && Date.now() - T0 < 9000) h = `<p>${esc(tx.netWait)}</p>`;
+    else h = `<p>${esc(tx.netNone)}</p><p>${esc(tx.netAllow)}</p><code>${d.map(x => esc(x.host)).join('<br>')}</code><p>${esc(tx.netOther)}</p>`;
+    $('diaghelp').innerHTML = h;
+    const errs = window.__errs || [];
+    $('diagdev').textContent = tx.device + ': ' + deviceInfo() + (errs.length ? ' · ' + tx.errs + ': ' + errs.join(' | ') : '');
+  }
+  $('status').addEventListener('click', () => { SFX.click(); $('diag').hidden = false; renderDiag() });
+  $('diagok').addEventListener('click', () => { SFX.click(); $('diag').hidden = true });
+  $('diag').addEventListener('click', e => { if (e.target === $('diag')) $('diag').hidden = true });
+  $('diagretry').addEventListener('click', () => { SFX.click(); if (G.bus) G.bus.kick(); renderDiag() });
 
   function finding(key) { $('findmsg').textContent = t()[key] || key; show('finding') }
 
