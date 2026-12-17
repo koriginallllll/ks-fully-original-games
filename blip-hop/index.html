@@ -12,10 +12,13 @@
 <link rel="icon" href="../icon-192.png">
 <style>
 @font-face{font-family:Pix;src:url(../fonts/pixelify-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
-:root{--ink:#0a0a14;--panel:#24204a;--panel2:#2f2a5c;--cream:#fff4d0;--sun:#ffd34a;--rust:#e2763b;--rust2:#9c4320}
+/* Pixelify's own 5 looks just like an S, so a clearer 5 is swapped in (only that one character) */
+@font-face{font-family:PixFive;src:url(../fonts/pixelify-five.woff2) format("woff2");unicode-range:U+0035;font-weight:400;font-display:swap}
+@font-face{font-family:PixFive;src:url(../fonts/pixelify-five-bold.woff2) format("woff2");unicode-range:U+0035;font-weight:700;font-display:swap}
+:root{--ink:#0a0a14;--panel:#24204a;--panel2:#2f2a5c;--cream:#fff4d0;--sun:#ffd34a;--rust:#e2763b;--rust2:#9c4320;--dim:#a9a3d6}
 html,body{margin:0;height:100%;background:#100f24;overflow:hidden;overscroll-behavior:none}
 body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
-  color:var(--cream);font:18px/1.35 Pix,ui-monospace,monospace}
+  color:var(--cream);font:18px/1.35 PixFive,Pix,ui-monospace,monospace}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 .hud{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);
   display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
@@ -24,22 +27,81 @@ button{font:inherit;color:inherit;cursor:pointer}
   display:grid;place-items:center;padding:0}
 .btn:active{transform:translateY(3px);box-shadow:inset 0 3px 0 var(--panel2),0 1px 0 var(--ink)}
 .btn svg{width:24px;height:24px;shape-rendering:crispEdges}
-#bestline{position:fixed;z-index:2;left:0;right:0;text-align:center;top:calc(env(safe-area-inset-top) + 60px);font-size:15px;color:#a9a3d6;text-shadow:2px 2px 0 var(--ink);pointer-events:none}
-.over{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:24px;background:rgba(8,8,20,.55)}
+.over{position:fixed;inset:0;z-index:3;display:grid;place-items:center;padding:16px;background:rgba(8,8,20,.55);overflow:auto}
 .over[hidden]{display:none}
-.card{max-width:340px;width:100%;text-align:center;padding:22px 20px 20px;background:var(--panel);border:4px solid var(--ink);
-  box-shadow:inset 0 4px 0 var(--panel2),0 8px 0 var(--ink)}
-.card h1{font-weight:700;font-size:48px;line-height:1;margin:0 0 10px;color:var(--sun);text-shadow:4px 4px 0 var(--ink)}
+.card{max-width:340px;width:100%;text-align:center;padding:20px 18px 18px;background:var(--panel);border:4px solid var(--ink);
+  box-shadow:inset 0 4px 0 var(--panel2),0 8px 0 var(--ink);box-sizing:border-box}
+.card h1{font-weight:700;font-size:46px;line-height:1;margin:0 0 10px;color:var(--sun);text-shadow:4px 4px 0 var(--ink)}
 .card p{margin:0 0 6px}
-.how{display:flex;gap:12px;align-items:center;text-align:left;margin:14px 0 6px;padding:10px 12px;background:#1a1738;border:3px solid var(--ink);font-size:16px}
+.how{display:flex;gap:12px;align-items:center;text-align:left;margin:12px 0 6px;padding:10px 12px;background:#1a1738;border:3px solid var(--ink);font-size:16px}
 .how canvas{flex:none;width:72px;height:72px;image-rendering:pixelated;image-rendering:crisp-edges}
-.big{font-weight:700;font-size:72px;line-height:1;margin:4px 0;color:var(--cream);text-shadow:4px 4px 0 var(--ink)}
-.newbest{display:inline-block;margin:2px 0 8px;padding:2px 10px;background:var(--sun);color:var(--ink);border:3px solid var(--ink);font-weight:700}
-.go{margin-top:14px;width:100%;height:58px;border:4px solid var(--ink);background:var(--rust);color:var(--ink);font-weight:700;font-size:28px;
-  box-shadow:inset 0 4px 0 #f5a65b,inset 0 -5px 0 var(--rust2),0 6px 0 var(--ink)}
+.big{font-weight:700;font-size:64px;line-height:1;margin:2px 0;color:var(--cream);text-shadow:4px 4px 0 var(--ink)}
+.newbest{display:inline-block;margin:2px 0 4px;padding:2px 10px;background:var(--sun);color:var(--ink);border:3px solid var(--ink);font-weight:700}
+.dim{color:var(--dim);font-size:16px}
+.go{position:relative;margin-top:12px;width:100%;height:56px;border:4px solid var(--ink);background:var(--rust);color:var(--ink);font-weight:700;font-size:26px;
+  box-shadow:inset 0 4px 0 #f5a65b,inset 0 -5px 0 var(--rust2),0 6px 0 var(--ink);display:flex;align-items:center;justify-content:center;gap:10px}
 .go:active{transform:translateY(4px);box-shadow:inset 0 4px 0 #f5a65b,inset 0 -5px 0 var(--rust2),0 2px 0 var(--ink)}
-.home{margin-top:14px;width:100%;height:48px;border:3px solid var(--ink);background:var(--panel2);font-size:18px;box-shadow:0 4px 0 var(--ink)}
+.go.alt{background:#6a5fc4;color:var(--cream);text-shadow:2px 2px 0 var(--ink);box-shadow:inset 0 4px 0 #9a90e8,inset 0 -5px 0 #3f3790,0 6px 0 var(--ink)}
+.go.alt:active{box-shadow:inset 0 4px 0 #9a90e8,inset 0 -5px 0 #3f3790,0 2px 0 var(--ink)}
+.go.off{background:#3a3566;color:#8a84c0;box-shadow:inset 0 4px 0 #4a4580,inset 0 -5px 0 #2a2650,0 6px 0 var(--ink)}
+.go.maxed{background:#5d4a18;color:var(--sun)}
+.row2{display:flex;gap:10px}
+.row2 .go{font-size:21px}
+.badge{position:absolute;top:-13px;right:-9px;width:26px;height:26px;background:var(--sun);color:var(--ink);border:3px solid var(--ink);font-size:18px;
+  display:grid;place-items:center;text-shadow:none;box-sizing:border-box;animation:bob .7s steps(2) infinite}
+.badge[hidden]{display:none}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.home{margin-top:12px;width:100%;height:46px;border:3px solid var(--ink);background:var(--panel2);font-size:18px;box-shadow:0 4px 0 var(--ink)}
 .home:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.cur{display:inline-flex;align-items:center;gap:6px}
+.cur svg{width:18px;height:18px;flex:none}
+.cur b{font-weight:700}
+.curs{display:flex;justify-content:center;gap:22px;margin:12px 0 0;font-size:22px;text-shadow:2px 2px 0 var(--ink)}
+.small{font-size:15px;color:var(--dim);margin-top:10px!important}
+.link{background:none;border:0;color:#5d5891;font-size:14px;margin-top:6px;padding:4px;text-decoration:underline}
+.loot{margin:8px 0 0;padding:8px 10px;background:#1a1738;border:3px solid var(--ink);font-size:16px;text-align:left}
+.loot div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.loot span:last-child{display:inline-flex;align-items:center;gap:4px}
+.loot svg{width:16px;height:16px}
+.loot .tot{border-top:2px dashed #3a3566;margin-top:5px;padding-top:5px;font-weight:700;color:var(--sun);font-size:19px}
+.loot .tot.core{border:0;margin:0;padding-top:0;color:#6fe3f0}
+
+/* ---- the upgrade tree ---- */
+#tree{position:fixed;inset:0;z-index:4;background:#100f24}
+#tree[hidden]{display:none}
+#tc{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none}
+.tbar{position:absolute;z-index:1;top:calc(env(safe-area-inset-top) + 10px);left:calc(env(safe-area-inset-left) + 12px);right:calc(env(safe-area-inset-right) + 12px);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+.tbar>*{pointer-events:auto}
+.tcur{display:flex;gap:14px;align-items:center;height:44px;padding:0 12px;background:var(--panel);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:19px;text-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.mini{height:50px;padding:0 14px;border:3px solid var(--ink);background:var(--rust);color:var(--ink);font-weight:700;font-size:22px;
+  box-shadow:inset 0 3px 0 #f5a65b,inset 0 -4px 0 var(--rust2),0 4px 0 var(--ink)}
+.mini:active{transform:translateY(3px);box-shadow:inset 0 3px 0 #f5a65b,inset 0 -4px 0 var(--rust2),0 1px 0 var(--ink)}
+.zoom{position:absolute;z-index:1;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 76px);display:flex;flex-direction:column;gap:10px}
+.zoom .btn{width:44px;height:44px}
+#thint{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);text-align:center;font-size:16px;color:var(--dim);text-shadow:2px 2px 0 var(--ink);pointer-events:none}
+#thint[hidden]{display:none}
+#info{position:absolute;z-index:1;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);
+  max-width:420px;margin:0 auto;padding:12px 14px 14px;background:var(--panel);border:4px solid var(--ink);box-shadow:inset 0 4px 0 var(--panel2),0 8px 0 var(--ink);box-sizing:border-box}
+#info[hidden]{display:none}
+#info[data-shape=oct]{border-color:#55307a;box-shadow:inset 0 4px 0 #3d2f6e,0 0 0 3px var(--ink),0 8px 0 3px var(--ink)}
+#info[data-shape=leg]{border-color:#b8661f;box-shadow:inset 0 4px 0 #4a3a2a,0 0 0 3px var(--ink),0 8px 0 3px var(--ink)}
+.ihead{display:flex;gap:10px;align-items:center}
+#iicon{flex:none;width:44px;height:44px;background:#17153a;border:3px solid var(--ink);display:grid;place-items:center}
+#iicon svg{width:34px;height:34px}
+.it{flex:1;min-width:0}
+.it b{display:block;font-size:23px;line-height:1.05;text-shadow:2px 2px 0 var(--ink)}
+.it small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.x{flex:none;width:40px;height:40px;border:3px solid var(--ink);background:var(--panel2);font-size:20px;padding:0;box-shadow:0 3px 0 var(--ink)}
+#idesc{margin:8px 0 4px;font-size:16px;line-height:1.3}
+#ifx{font-size:15px;color:var(--dim)}
+#ifx b{color:var(--cream)}
+#buy{height:52px;font-size:22px;margin-top:10px}
+#buy .cost{display:inline-flex;align-items:center;gap:4px}
+#buy svg{width:20px;height:20px}
+.shake{animation:shk .3s steps(3)}
+@keyframes shk{33%{transform:translateX(-6px)}66%{transform:translateX(6px)}}
+@media (max-height:640px){.card h1{font-size:38px}.big{font-size:52px}.how{margin:8px 0 4px}.go{height:50px}}
 </style>
 </head>
 <body>
@@ -49,17 +111,19 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button class="btn" id="back" aria-label="back to games"><svg viewBox="0 0 12 12"><path d="M6 2h2v2H6zM4 4h2v2H4zM2 6h2v0zM4 6h2v2H4zM6 8h2v2H6zM3 5h2v2H3z" fill="currentColor"/></svg></button>
   <button class="btn" id="mute" aria-label="sound on or off"></button>
 </div>
-<div id="bestline"></div>
 
 <div class="over" id="start">
   <div class="card">
     <h1>Blip Hop</h1>
-    <p>Blip the little comet is stuck spinning around a planet.</p>
     <div class="how">
       <canvas id="howc" width="36" height="36"></canvas>
-      <div><b>Tap</b> to let go. Blip flies straight. Land inside the next ring of dots. Miss and Blip is lost in space.</div>
+      <div><b>Tap</b> to let go. Land inside the next ring. Grab stardust, then upgrade Blip and go further!</div>
     </div>
+    <div class="curs" id="scur"></div>
     <button class="go" id="play">PLAY</button>
+    <button class="go alt" id="supg">UPGRADES<span class="badge" hidden>!</span></button>
+    <p class="small" id="sbest"></p>
+    <button class="link" id="wipe" hidden>reset progress</button>
   </div>
 </div>
 
@@ -69,414 +133,38 @@ button{font:inherit;color:inherit;cursor:pointer}
     <p>planets hopped</p>
     <div class="big" id="final">0</div>
     <div id="nb"></div>
-    <p id="endbest"></p>
-    <button class="go" id="again">AGAIN!</button>
+    <div class="loot" id="loot"></div>
+    <div class="row2">
+      <button class="go alt" id="eupg">UPGRADES<span class="badge" hidden>!</span></button>
+      <button class="go" id="again">AGAIN!</button>
+    </div>
     <button class="home" id="home">back to games</button>
   </div>
 </div>
 
-<script>
-{
-const BEST_KEY = 'kgames.blip-hop.best', MUTE_KEY = 'kgames.mute';
-const store = {
-  get(k) { try { return localStorage.getItem(k) } catch (e) { return null } },
-  set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} }
-};
-const $ = id => document.getElementById(id);
-const cv = $('c');
-let g = cv.getContext('2d');
-const COVER = location.search.includes('cover');   // renders a still picture for the games list tile
-const WORLD = 400;
-const TAU = Math.PI * 2;
-const rand = (a, b) => a + Math.random() * (b - a);
-const R0 = Math.round;
+<div id="tree" hidden>
+  <canvas id="tc"></canvas>
+  <div class="tbar">
+    <button class="btn" id="tback" aria-label="back"></button>
+    <div class="tcur" id="tcur"></div>
+    <button class="mini" id="tplay">PLAY</button>
+  </div>
+  <div class="zoom"><button class="btn" id="zin" aria-label="zoom in"></button><button class="btn" id="zout" aria-label="zoom out"></button></div>
+  <div id="thint">Drag to look around. Tap an upgrade to see it.<br>Octagons are rare new abilities!</div>
+  <div id="info" hidden>
+    <div class="ihead">
+      <div id="iicon"></div>
+      <div class="it"><b id="iname"></b><small id="ilv"></small></div>
+      <button class="x" id="ix" aria-label="close">x</button>
+    </div>
+    <p id="idesc"></p>
+    <div id="ifx"></div>
+    <button class="go" id="buy">BUY</button>
+  </div>
+</div>
 
-// ---------- palette (hand-picked, every color in the game comes from here) ----------
-const INK = '#0a0a14', SKY = ['#100f24', '#17153a', '#211c4a', '#2c2257'];
-const STAR = ['#f4e9c8', '#a9a3d6', '#5d5891'];
-const FIRE = ['#fff4d0', '#ffd34a', '#ff9a2e', '#e2563b', '#8c2f3c', '#3d1a35'];
-const PLANETS = [ // light, base, dark + surface type
-  {c: ['#f5a65b', '#e2763b', '#9c4320'], kind: 'craters'},
-  {c: ['#b4e07a', '#6fae5a', '#35683a'], kind: 'spots'},
-  {c: ['#f6e29a', '#e8c15a', '#a9792a'], kind: 'bands'},
-  {c: ['#f39ab4', '#d9577a', '#8f2f55'], kind: 'craters'},
-  {c: ['#cfe7fb', '#7fb4e8', '#3f66a8'], kind: 'bands'},
-  {c: ['#e9c7f2', '#b07ac8', '#6a3f8c'], kind: 'spots'}
-];
-const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-const dith = (x, y) => (BAYER[y & 3][x & 3] + .5) / 16;
-function hash(x, y, sd) { let h = (x * 374761393 + y * 668265263 + sd * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
-function noise(x, y, sd) { // smooth value noise
-  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const a = hash(xi, yi, sd), b = hash(xi + 1, yi, sd), c = hash(xi, yi + 1, sd), d = hash(xi + 1, yi + 1, sd);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-
-// ---------- screen: everything is drawn on a small canvas and blown up with hard pixels ----------
-let W = 0, H = 0, P = 3, cw = 200, ch = 300, s = .5, viewW = WORLD, viewH = 600, x0 = 0, satTop = 0;
-let stars = [], skyCanvas = null;
-const spriteCache = new Map();
-{ const d = document.createElement('div'); d.style.cssText = 'position:fixed;top:env(safe-area-inset-top);height:0'; document.body.appendChild(d);
-  satTop = d.getBoundingClientRect().top; d.remove() }
-function resize() {
-  if (COVER) { cw = 200; ch = 125; s = .5 }
-  else {
-    W = innerWidth; H = innerHeight;
-    P = Math.max(2, Math.round(Math.min(W, H) / 240));
-    cw = Math.ceil(W / P); ch = Math.ceil(H / P);
-    s = Math.min(W / WORLD, H / 560) / P;
-    $('bestline').style.top = (satTop + 28 * P) + 'px';
-  }
-  cv.width = cw; cv.height = ch;
-  viewW = cw / s; viewH = ch / s; x0 = WORLD / 2 - viewW / 2;
-  // sky: dithered bands, drawn once
-  skyCanvas = document.createElement('canvas'); skyCanvas.width = cw; skyCanvas.height = ch;
-  const sc = skyCanvas.getContext('2d'), img = sc.createImageData(cw, ch), d = img.data;
-  const rgb = SKY.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
-  for (let y = 0; y < ch; y++) {
-    const t = y / ch * (SKY.length - 1), i = Math.min(SKY.length - 2, Math.floor(t)), f = t - i;
-    for (let x = 0; x < cw; x++) {
-      const c = rgb[f > dith(x, y) ? i + 1 : i], o = (y * cw + x) * 4;
-      d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = 255;
-    }
-  }
-  sc.putImageData(img, 0, 0);
-  stars = Array.from({length: Math.round(cw * ch / 90)}, () => ({u: Math.random(), v: Math.random(), d: [.06, .15, .3][Math.floor(Math.random() * 3)], big: Math.random() < .08, tw: rand(0, TAU)}));
-  spriteCache.clear();
-}
-addEventListener('resize', resize);
-
-// ---------- planet sprites (pixel by pixel, cached) ----------
-function planetSprite(p) {
-  const r = Math.max(4, R0(p.r * s)), key = p.id + ':' + r;
-  if (spriteCache.has(key)) return spriteCache.get(key);
-  const [light, base, dark] = p.pal.c, ringR = p.ring ? R0(r * 1.75) : 0;
-  const half = Math.max(r + 2, ringR + 2), size = half * 2 + 1;
-  const c = document.createElement('canvas'); c.width = c.height = size;
-  const q = c.getContext('2d'), dot = (x, y, col) => { q.fillStyle = col; q.fillRect(half + x, half + y, 1, 1) };
-  const ring = (front) => {
-    for (let i = 0; i < 200; i++) {
-      const a = i / 200 * TAU, sy = Math.sin(a);
-      if ((sy > 0) !== front) continue;
-      const x = R0(Math.cos(a) * ringR), y = R0(sy * ringR * .28);
-      if (front || x * x + y * y > (r + 1) * (r + 1)) { dot(x, y + 1, dark); dot(x, y, light) }
-    }
-  };
-  if (p.ring) ring(false);
-  const L = [-.55, -.6, .58];
-  for (let y = -r - 1; y <= r + 1; y++) for (let x = -r - 1; x <= r + 1; x++) {
-    const d = Math.hypot(x, y);
-    if (d > r + .5) { if (d <= r + 1.5) dot(x, y, INK); continue }
-    const nx = x / r, ny = y / r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-    let v = nx * L[0] + ny * L[1] + nz * L[2];
-    const k = p.pal.kind;
-    if (k === 'bands') v += Math.sin((ny + noise(nx * 2, ny * 2, p.id) * .3) * 9) > .3 ? -.2 : .05;
-    if (k === 'spots') v += noise(nx * 3 + 9, ny * 3, p.id) > .6 ? .3 : 0;
-    const t = v - (dith(x, y) - .5) * .3;
-    let col = t > .62 ? light : t > .12 ? base : dark;
-    if (k === 'craters') for (const [cx, cy, cr] of p.craters) {
-      const dd = Math.hypot(nx - cx, ny - cy);
-      if (dd < cr) col = (nx - cx) + (ny - cy) > cr * .45 ? light : dark;
-    }
-    dot(x, y, col);
-  }
-  if (p.ring) ring(true);
-  const out = {c, half};
-  spriteCache.set(key, out);
-  return out;
-}
-
-// ---------- sound: tiny chiptune blips ----------
-let ac = null, muted = store.get(MUTE_KEY) === '1', noiseBuf = null;
-function audioOn() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)() } catch (e) { ac = null } }
-  if (ac && ac.state === 'suspended') ac.resume();
-}
-function beep(f0, f1, dur, vol, at = 0) {
-  if (!ac || muted) return;
-  const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain();
-  o.type = 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0008, t + dur);
-  o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + dur + .03);
-}
-function crunch() {
-  if (!ac || muted) return;
-  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) }
-  const n = ac.createBufferSource(), v = ac.createGain(); n.buffer = noiseBuf; v.gain.value = .12;
-  n.connect(v); v.connect(ac.destination); n.start();
-}
-const NOTES = [523, 587, 659, 784, 880, 1047, 1175, 1319];
-const sfx = {
-  go: () => beep(330, 660, .07, .05),
-  hop: n => { const f = NOTES[n % NOTES.length]; beep(f, f * 1.01, .06, .07); beep(f * 1.5, f * 1.5, .08, .06, .06) },
-  boom: () => { crunch(); beep(300, 50, .5, .08) }
-};
-const icon = d => `<svg viewBox="0 0 12 12"><path d="${d}" fill="currentColor"/></svg>`;
-const muteIcon = () => muted
-  ? icon('M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM7 4h1v1H7zM8 5h1v2H8zM9 4h1v1H9zM7 7h1v1H7zM9 7h1v1H9z')
-  : icon('M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5zM7 5h1v2H7zM9 3h1v6H9zM8 4h1v1H8zM8 7h1v1H8z');
-$('mute').innerHTML = muteIcon();
-
-// ---------- game state ----------
-let planets, blip, parts = [], rings = [], score = 0, camY = 0, camT = 0, state = 'start', time = 0, shake = 0, deadAt = 0, nextId = 1, shoot = null;
-let best = parseInt(store.get(BEST_KEY) || '0', 10) || 0;
-
-function newPlanet(x, y, n) {
-  const R = Math.max(30, rand(42, 58) - Math.min(n, 30) * .4);
-  const move = n > 5 && Math.random() < Math.min(.65, (n - 5) * .07) ? rand(25, 65) : 0;
-  const lo = R + 24 + move, hi = WORLD - R - 24 - move;
-  if (x == null) x = rand(lo, Math.max(lo, hi));
-  return {
-    id: nextId++, x, bx: x, y, R, r: R * rand(.44, .54), pal: PLANETS[(n + 2) % PLANETS.length], move, ph: rand(0, TAU), sp: rand(.6, 1.1),
-    ring: Math.random() < .3, visited: false,
-    craters: Array.from({length: 4}, () => [rand(-.6, .5), rand(-.6, .5), rand(.14, .26)])
-  };
-}
-function addPlanet() {
-  const last = planets[planets.length - 1], n = planets.length;
-  planets.push(newPlanet(null, last.y - rand(150, 200) - Math.min(n, 30) * 1.2, n));
-}
-function reset() {
-  planets = [newPlanet(WORLD / 2, 0, 0)];
-  planets[0].visited = true;
-  while (planets.length < 6) addPlanet();
-  blip = {mode: 'orbit', p: planets[0], a: Math.PI * .75, dir: 1, rad: planets[0].R, x: 0, y: 0, vx: 0, vy: 0, t: 0, from: null};
-  parts = []; rings = []; score = 0; shake = 0;
-  camY = camT = planets[0].y - viewH * .62;
-  $('bestline').textContent = best ? 'BEST ' + best : '';
-}
-
-const speed = () => Math.min(175 + score * 5, 300);
-
-function launch() {
-  if (blip.mode !== 'orbit') return;
-  const v = speed(), a = blip.a;
-  blip.vx = -Math.sin(a) * blip.dir * v;
-  blip.vy = Math.cos(a) * blip.dir * v;
-  blip.mode = 'fly'; blip.t = 0; blip.from = blip.p;
-  sfx.go();
-}
-function burst(x, y, cols, n, sp, life) {
-  for (let i = 0; i < n; i++) {
-    const a = rand(0, TAU), v = rand(sp * .3, sp);
-    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(life * .5, life), cols, big: Math.random() < .4});
-  }
-}
-function die() {
-  blip.mode = 'dead'; state = 'dying'; deadAt = time; shake = 4;
-  burst(blip.x, blip.y, FIRE, 46, 260, 1.1);
-  rings.push({x: blip.x, y: blip.y, t: 0, col: FIRE[0], max: 60});
-  sfx.boom();
-  const isNew = score > best;
-  if (isNew) { best = score; store.set(BEST_KEY, String(best)) }
-  setTimeout(() => {
-    state = 'over';
-    $('final').textContent = score;
-    $('endtitle').textContent = score >= 20 ? 'Space legend!' : score >= 10 ? 'So close!' : 'Lost in space!';
-    $('nb').innerHTML = isNew && score > 0 ? '<span class="newbest">NEW BEST!</span>' : '';
-    $('endbest').textContent = 'best: ' + best;
-    $('end').hidden = false;
-  }, 800);
-}
-
-function update(dt) {
-  time += dt;
-  for (const p of planets) if (p.move) p.x = p.bx + Math.sin(time * p.sp + p.ph) * p.move;
-  const b = blip;
-  if (b.mode === 'orbit') {
-    b.rad += (b.p.R - b.rad) * Math.min(1, dt * 6);
-    b.a += b.dir * speed() / b.rad * dt;
-    b.x = b.p.x + Math.cos(b.a) * b.rad;
-    b.y = b.p.y + Math.sin(b.a) * b.rad;
-    camT = b.p.y - viewH * .62;
-  } else if (b.mode === 'fly') {
-    b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
-    for (const p of planets) {
-      if (p === b.from && b.t < .5) continue;
-      const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
-      if (d < p.R) {
-        b.dir = dx * b.vy - dy * b.vx > 0 ? 1 : -1;
-        b.mode = 'orbit'; b.p = p; b.a = Math.atan2(dy, dx); b.rad = d;
-        rings.push({t: 0, col: p.pal.c[0], max: p.R * 1.6, p});
-        burst(b.x, b.y, [p.pal.c[0], p.pal.c[1], FIRE[0]], 14, 110, .6);
-        if (!p.visited) { p.visited = true; score++; sfx.hop(score) } else sfx.hop(0);
-        break;
-      }
-    }
-    if (b.mode === 'fly' && (b.x < x0 - 30 || b.x > x0 + viewW + 30 || b.y < camY - 40 || b.y > camY + viewH + 40 || b.t > 6)) die();
-  }
-  // fire trail
-  if (b.mode !== 'dead') {
-    const n = b.mode === 'fly' ? 3 : 1;
-    for (let i = 0; i < n; i++) {
-      const sp = rand(10, 40), a = rand(0, TAU);
-      parts.push({x: b.x + rand(-2, 2), y: b.y + rand(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(.25, .55), cols: FIRE, big: i === 0});
-    }
-  }
-  camY += (camT - camY) * Math.min(1, dt * 3.5);
-  while (planets[planets.length - 1].y > camY - viewH) addPlanet();
-  planets = planets.filter(p => p === b.p || p.y < camY + viewH + 300);
-  for (const q of parts) { q.life += dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .96; q.vy *= .96 }
-  parts = parts.filter(q => q.life < q.max);
-  for (const r of rings) r.t += dt;
-  rings = rings.filter(r => r.t < .45);
-  shake = Math.max(0, shake - dt * 12);
-  if (!shoot && Math.random() < dt / 7) shoot = {x: rand(0, cw), y: rand(0, ch * .5), t: 0};
-  if (shoot) { shoot.t += dt; if (shoot.t > .5) shoot = null }
-}
-
-// ---------- drawing ----------
-let ox = 0, oy = 0;
-const px = x => R0((x - x0) * s) + ox, py = y => R0((y - camY) * s) + oy;
-function rect(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h) }
-
-function drawOrbit(p) {
-  const target = !p.visited, rr = p.R * s, n = Math.max(10, R0(rr * TAU / (target ? 5 : 7)));
-  const cx = (p.x - x0) * s + ox, cy = (p.y - camY) * s + oy, spin = time * (target ? .5 : .2);
-  for (let i = 0; i < n; i++) {
-    const a = i / n * TAU + spin, x = R0(cx + Math.cos(a) * rr), y = R0(cy + Math.sin(a) * rr);
-    if (target) rect(x, y, 2, 2, (i + Math.floor(time * 10)) % 6 < 2 ? STAR[0] : p.pal.c[1]);
-    else rect(x, y, 1, 1, STAR[2]);
-  }
-}
-function drawPlanet(p) {
-  const sp = planetSprite(p);
-  g.drawImage(sp.c, px(p.x) - sp.half, py(p.y) - sp.half);
-}
-function drawBlip() {
-  const b = blip;
-  if (b.mode === 'dead') return;
-  const x = px(b.x), y = py(b.y);
-  // round 7x7 body with a dark outline
-  rect(x - 2, y - 4, 5, 1, INK); rect(x - 2, y + 4, 5, 1, INK); rect(x - 4, y - 2, 1, 5, INK); rect(x + 4, y - 2, 1, 5, INK);
-  rect(x - 3, y - 3, 1, 1, INK); rect(x + 3, y - 3, 1, 1, INK); rect(x - 3, y + 3, 1, 1, INK); rect(x + 3, y + 3, 1, 1, INK);
-  rect(x - 2, y - 3, 5, 7, FIRE[1]); rect(x - 3, y - 2, 7, 5, FIRE[1]);
-  rect(x - 2, y - 3, 3, 1, FIRE[0]); rect(x - 3, y - 2, 2, 2, FIRE[0]);
-  rect(x + 2, y + 1, 1, 2, FIRE[2]); rect(x, y + 3, 2, 1, FIRE[2]);
-  // eyes look where Blip is going
-  let vx, vy;
-  if (b.mode === 'orbit') { vx = -Math.sin(b.a) * b.dir; vy = Math.cos(b.a) * b.dir } else { const l = Math.hypot(b.vx, b.vy) || 1; vx = b.vx / l; vy = b.vy / l }
-  const ex = R0(vx * 1.2), ey = R0(vy * 1.2), blink = Math.sin(time * 1.7) > .97;
-  const side = [R0(-vy * 1.6), R0(vx * 1.6)];
-  for (const k of [1, -1]) rect(x + ex + side[0] * k, y + ey + side[1] * k, 1, blink ? 1 : 2, INK);
-}
-function drawGuide() { // dotted "you'd fly here" line, only for the first few hops
-  if (state !== 'play' || blip.mode !== 'orbit' || score >= 3) return;
-  const vx = -Math.sin(blip.a) * blip.dir, vy = Math.cos(blip.a) * blip.dir;
-  for (let d = 24; d < 260; d += 12) rect(px(blip.x + vx * d), py(blip.y + vy * d), 1, 1, STAR[0]);
-}
-const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001011001111', '101101111001001', '111100111001111', '111100111101111', '111001001010010', '111101111101111', '111101111001111'];
-function drawDigits(n, cx, y, sz) { // chunky 3x5 bitmap digits with a dark outline
-  const str = String(n), w = str.length * 4 * sz - sz, left = R0(cx - w / 2);
-  for (const pass of [0, 1]) for (let k = 0; k < str.length; k++) {
-    const f = DIGITS[+str[k]];
-    for (let i = 0; i < 15; i++) if (f[i] === '1') {
-      const X = left + k * 4 * sz + (i % 3) * sz, Y = y + Math.floor(i / 3) * sz;
-      if (pass === 0) rect(X - 1, Y - 1, sz + 2, sz + 2, INK); else rect(X, Y, sz, sz, FIRE[0]);
-    }
-  }
-}
-
-function draw() {
-  ox = shake ? R0(rand(-shake, shake)) : 0; oy = shake ? R0(rand(-shake, shake)) : 0;
-  g.drawImage(skyCanvas, 0, 0);
-  const camPx = camY * s;
-  for (const st of stars) {
-    const x = R0(st.u * cw), y = R0(((st.v * ch - camPx * st.d) % ch + ch) % ch);
-    if (st.big) {
-      const on = Math.sin(time * 2 + st.tw) > -.4;
-      rect(x, y, 1, 1, on ? STAR[0] : STAR[1]);
-      if (on) { rect(x - 1, y, 1, 1, STAR[2]); rect(x + 1, y, 1, 1, STAR[2]); rect(x, y - 1, 1, 1, STAR[2]); rect(x, y + 1, 1, 1, STAR[2]) }
-    } else rect(x, y, 1, 1, st.d > .2 ? STAR[1] : STAR[2]);
-  }
-  if (shoot) for (let i = 0; i < 8; i++) rect(R0(shoot.x + shoot.t * 160 - i * 2), R0(shoot.y + shoot.t * 80 - i), 1, 1, i < 2 ? STAR[0] : STAR[2]);
-  for (const p of planets) drawOrbit(p);
-  for (const p of planets) drawPlanet(p);
-  for (const r of rings) { // pop ring when Blip lands or blows up
-    const rr = r.max * s * (r.t / .45), cx = r.p ? px(r.p.x) : px(r.x), cy = r.p ? py(r.p.y) : py(r.y), n = Math.max(12, R0(rr * 1.2));
-    for (let i = 0; i < n; i++) { const a = i / n * TAU; rect(R0(cx + Math.cos(a) * rr), R0(cy + Math.sin(a) * rr), 1, 1, r.col) }
-  }
-  drawGuide();
-  for (const q of parts) {
-    const k = q.life / q.max, col = q.cols[Math.min(q.cols.length - 1, Math.floor(k * q.cols.length))];
-    const sz = q.big && k < .5 ? 2 : 1;
-    rect(px(q.x), py(q.y), sz, sz, col);
-  }
-  drawBlip();
-  if (!COVER && state !== 'start') drawDigits(score, cw / 2, R0(satTop / P) + 7, 3);
-}
-
-// small demo picture in the "how to play" box
-function drawHow() {
-  const save = [g, s, x0, camY, ox, oy, blip];
-  g = $('howc').getContext('2d'); s = .5; x0 = 0; camY = 0; ox = 0; oy = 0;
-  rect(0, 0, 36, 36, SKY[1]);
-  const p = {id: 999, x: 26, y: 48, r: 15, R: 27, pal: PLANETS[0], ring: false, visited: false, craters: [[-.2, .1, .22], [.35, -.3, .16]]};
-  drawOrbit(p); drawPlanet(p);
-  for (let d = 0; d < 6; d++) rect(20 + d * 2, 9 - d, 1, 1, STAR[0]);
-  blip = {mode: 'fly', x: 30, y: 26, vx: 1, vy: -.5};
-  drawBlip();
-  [g, s, x0, camY, ox, oy, blip] = save;
-}
-
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(1 / 30, (now - last) / 1000);
-  last = now;
-  update(dt);
-  draw();
-  requestAnimationFrame(frame);
-}
-
-// ---------- input ----------
-function start() {
-  audioOn();
-  $('start').hidden = true; $('end').hidden = true;
-  if (state === 'over') reset();
-  state = 'play';
-}
-addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
-  audioOn();
-  if (state === 'play') launch();
-  else if (state === 'over' && time - deadAt > 1.2) start();
-});
-addEventListener('keydown', e => {
-  if (e.code !== 'Space' && e.code !== 'Enter') return;
-  e.preventDefault();
-  if (state === 'play') launch(); else if (state !== 'dying') start();
-});
-$('play').addEventListener('click', start);
-$('again').addEventListener('click', start);
-// inside the games list (opened in a frame) tell it to close us, otherwise just go back to the list
-const leave = () => { if (window.parent !== window) parent.postMessage('kgames:close', '*'); else location.href = '../' };
-$('home').addEventListener('click', leave);
-$('back').addEventListener('click', leave);
-$('mute').addEventListener('click', () => {
-  muted = !muted; store.set(MUTE_KEY, muted ? '1' : '0');
-  $('mute').innerHTML = muteIcon(); audioOn();
-});
-document.addEventListener('visibilitychange', () => { last = performance.now() });
-if (location.search.includes('debug')) window.blipDebug = {get: () => ({blip, planets, score, state}), launch};
-
-resize();
-drawHow();
-reset();
-if (COVER) { // a still scene for the games list tile
-  document.querySelectorAll('.hud,.over,#bestline').forEach(e => e.remove());
-  planets = [Object.assign(newPlanet(110, 175, 0), {pal: PLANETS[0], ring: false, visited: true, R: 52, r: 32}),
-             Object.assign(newPlanet(310, 70, 2), {pal: PLANETS[1], ring: true, visited: false, R: 46, r: 22}),
-             Object.assign(newPlanet(50, 25, 3), {pal: PLANETS[4], ring: false, visited: false, R: 26, r: 11})];
-  camY = 0; state = 'cover'; time = 1.3;
-  blip = {mode: 'fly', x: 200, y: 122, vx: 160, vy: -64, t: 0, from: null, p: planets[0]};
-  for (let k = 0; k < 26; k++) {
-    const back = k * 3.2;
-    parts.push({x: blip.x - blip.vx / 172 * back + rand(-2.5, 2.5), y: blip.y - blip.vy / 172 * back + rand(-2.5, 2.5), vx: 0, vy: 0, life: k / 26 * .5, max: .5, cols: FIRE, big: k % 2 === 0});
-  }
-  shoot = null; draw();
-  window.coverPNG = cv.toDataURL('image/png');
-} else requestAnimationFrame(frame);
-}
-</script>
+<script src="tree.js"></script>
+<script src="game.js"></script>
+<script src="menu.js"></script>
 </body>
 </html>
