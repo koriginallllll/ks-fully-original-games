@@ -6,8 +6,10 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const KEY = 'kgames.squiggle-squad.me', BEST = 'kgames.squiggle-squad.best';
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {} } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ name: G.me.name, av: G.me.av, lang: G.lang, mute })) } catch (e) {} };
-  let lang = saved.lang === 'de' || saved.lang === 'en' ? saved.lang : (/^de\b/i.test(navigator.language || '') ? 'de' : 'en');
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ name: G.me.name, av: G.me.av, lang: G.lang, mute })); localStorage.setItem('kgames.lang', G.lang) } catch (e) {} };
+  // the games list has its own EN/DE switch (kgames.lang); it wins over what was picked in here before
+  let hubLang = null; try { hubLang = new URLSearchParams(location.search).get('lang') || localStorage.getItem('kgames.lang') } catch (e) {}
+  let lang = hubLang === 'de' || hubLang === 'en' ? hubLang : saved.lang === 'de' || saved.lang === 'en' ? saved.lang : (/^de\b/i.test(navigator.language || '') ? 'de' : 'en');
   let mute = !!saved.mute, screen = 'home', lastGuess = '', lastTick = -1;
   const t = () => TEXT[lang];
 

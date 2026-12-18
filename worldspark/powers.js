@@ -40,6 +40,7 @@ const POWERS = [
   {id: 'harmony', cat: 'civ', name: 'Harmony', how: 'tap', tip: 'This realm makes peace with everyone.'},
   {id: 'rebel', cat: 'civ', name: 'Rebellion', how: 'tap', tip: 'This town rises up and becomes its own realm.'},
 ];
+if (GER) { for (const c of CATS) c.name = CATS_DE[c.id] || c.name; for (const p of POWERS) if (POWERS_DE[p.id]) [p.name, p.tip] = POWERS_DE[p.id] }
 const POWER = Object.fromEntries(POWERS.map(p => [p.id, p]));
 
 const Powers = {
@@ -69,7 +70,7 @@ const Powers = {
     if (x < 0 || y < 0 || x >= M.W || y >= M.H) return null;
     const i = y * M.W + x, R = this.brushR[this.brush];
     if (p.race != null) {
-      if (BIOMES[M.b[i]].cost === 0 && !RACES[p.race].swim) return first ? 'They need land to stand on.' : null;
+      if (BIOMES[M.b[i]].cost === 0 && !RACES[p.race].swim) return first ? tr('They need land to stand on.', 'Die brauchen Land unter den Füßen.') : null;
       const n = first ? 3 : 1;
       for (let k = 0; k < n; k++) { const u = Sim.mkUnit(p.race, x, y, {age: rng.range(16, 28)}); u.x += rng.range(-.4, .4); u.y += rng.range(-.3, .3); Sim.emit({t: 'spark', x: u.x, y: u.y - .5, life: .7, c: '#fff'}) }
       Snd.play('pop');
@@ -77,12 +78,12 @@ const Powers = {
     }
     if (p.animal != null && ANIMALS[p.animal].boss) {
       const A = ANIMALS[p.animal];
-      if (BIOMES[M.b[i]].cost === 0 && !A.flier) return 'Titans need land to stand on.';
+      if (BIOMES[M.b[i]].cost === 0 && !A.flier) return tr('Titans need land to stand on.', 'Titanen brauchen Land unter den Füßen.');
       const t = Sim.mkAnimal(p.animal, x, y); Snd.play(A.flier ? 'fire' : 'quake'); Ren.shake = A.flier ? .3 : .8;
       const era = S.kings.reduce((m, k) => Math.max(m, k.era || 0), 0); // tougher titans for stronger worlds
       t.mhp = t.hp = Math.round(t.mhp * (1 + era * .9)); t.str *= 1 + era * .3;
       Sim.emit({t: 'boom', x: t.x, y: t.y, life: 1.2}); for (let k = 0; k < 10; k++) Sim.emit({t: 'dust', x: t.x + rng.range(-1, 1), y: t.y + rng.range(-.4, .4), life: 1.4});
-      Sim.log(A.flier ? `An Ember Drake took to the skies${this.whereTxt(wx, wy)}!` : `A Crag Titan woke up${this.whereTxt(wx, wy)}!`, {ic: A.flier ? 'fire' : 'quake', x, y, big: true});
+      Sim.log(A.flier ? tr(`An Ember Drake took to the skies${this.whereTxt(wx, wy)}!`, `Glutdrache in Sicht${this.whereTxt(wx, wy)}!`) : tr(`A Crag Titan woke up${this.whereTxt(wx, wy)}!`, `Ein Felstitan erwacht${this.whereTxt(wx, wy)}!`), {ic: A.flier ? 'fire' : 'quake', x, y, big: true});
       return null;
     }
     if (p.animal != null) {
@@ -111,7 +112,7 @@ const Powers = {
         for (const b of S.blds.slice()) { const d = Math.hypot(b.x - x, b.y - y); if (d < 10) { b.hp -= rng.range(40, 170) * (1 - d / 12); if (b.hp <= 0) Sim.removeBuilding(b, true) } }
         Sim.near(wx, wy, 10, u => { u.hp -= 6; u.hurt = .3 });
         this.inRadius(wx, wy, 9, j => { if (M.tr[j] && rng.f() < .25) { M.tr[j]--; Sim.markDirty(j) } });
-        Sim.log(`A great earthquake shook the land${this.whereTxt(wx, wy)}.`, {ic: 'quake', x, y});
+        Sim.log(tr(`A great earthquake shook the land${this.whereTxt(wx, wy)}.`, `Ein großes Erdbeben erschüttert das Land${this.whereTxt(wx, wy)}.`), {ic: 'quake', x, y});
         return null;
       }
       case 'tornado': (S.torns || (S.torns = [])).push({x: wx, y: wy, a: rng.f() * 7, t: 16}); Snd.play('wind'); return null;
@@ -126,14 +127,14 @@ const Powers = {
         Sim.near(wx, wy, 2, u => Sim.kill(u, null, 'fire'));
         (S.volcs || (S.volcs = [])).push({x, y, t: 45});
         this.landDirty = true; Ren.shake = .8; Snd.play('boom');
-        Sim.log(`A volcano burst out of the ground${this.whereTxt(wx, wy)}!`, {ic: 'volcano', x, y, big: true});
+        Sim.log(tr(`A volcano burst out of the ground${this.whereTxt(wx, wy)}!`, `Vulkanausbruch${this.whereTxt(wx, wy)}!`), {ic: 'volcano', x, y, big: true});
         return null;
       }
       case 'plague': {
         let n = 0; Sim.near(wx, wy, 3, u => { if (u.r >= 0) { u.sick = 25; n++ } });
         Snd.play('plague');
-        if (n) Sim.log(`A plague broke out${this.whereTxt(wx, wy)}.`, {ic: 'plague', x, y, big: true});
-        return n ? null : 'No people there to get sick.';
+        if (n) Sim.log(tr(`A plague broke out${this.whereTxt(wx, wy)}.`, `Seuchenausbruch${this.whereTxt(wx, wy)}!`), {ic: 'plague', x, y, big: true});
+        return n ? null : tr('No people there to get sick.', 'Da ist niemand, der krank werden kann.');
       }
       case 'bless': case 'curse': case 'heal': {
         let n = 0;
@@ -145,10 +146,10 @@ const Powers = {
         return null;
       }
       case 'hero': case 'mad': case 'immortal': {
-        const u = this.unitAt(wx, wy, 1.6, true); if (!u) return 'Tap right on a person.';
+        const u = this.unitAt(wx, wy, 1.6, true); if (!u) return tr('Tap right on a person.', 'Tipp genau auf eine Person.');
         if (p.id === 'hero') { if (!u.hero) { u.kills = Math.max(u.kills, 1); Sim.makeHero(u) } }
-        if (p.id === 'immortal') { Sim.addTrait(u, 'immortal'); Sim.log(`${u.name} was made immortal by the gods.`, {ic: 'star', k: u.k, x, y}) }
-        if (p.id === 'mad') { u.mad = 1; Sim.addTrait(u, 'mad'); u.s = 0; u.k = 0; u.job = 'wanderer'; Sim.log(`${u.name} went mad!`, {ic: 'skull', x, y}) }
+        if (p.id === 'immortal') { Sim.addTrait(u, 'immortal'); Sim.log(tr(`${u.name} was made immortal by the gods.`, `Die Götter machen ${u.name} unsterblich.`), {ic: 'star', k: u.k, x, y}) }
+        if (p.id === 'mad') { u.mad = 1; Sim.addTrait(u, 'mad'); u.s = 0; u.k = 0; u.job = 'wanderer'; Sim.log(tr(`${u.name} went mad!`, `${u.name} wird wahnsinnig!`), {ic: 'skull', x, y}) }
         Sim.emit({t: 'convert', x: u.x, y: u.y - .3, life: 1.2, c: p.id === 'mad' ? '#b070ff' : '#ffd34a'});
         Snd.play(p.id === 'mad' ? 'curse' : 'chime');
         UI.inspectUnit(u);
@@ -157,50 +158,50 @@ const Powers = {
     }
     // town / realm powers
     const s = this.settAt(wx, wy);
-    if (!s) return 'Tap on a town.';
+    if (!s) return tr('Tap on a town.', 'Tipp auf eine Stadt.');
     const k = Sim.K(s.k);
     Sim.emit({t: 'convert', x: s.x + .5, y: s.y, life: 1.5, c: '#ffd34a'});
     switch (p.id) {
-      case 'boom': s.blessT = S.t + 45; for (let n = 0; n < 6; n++) Sim.emit({t: 'born', x: s.x + rng.range(-1, 2), y: s.y + rng.range(-1, 1), life: 1.4}); Snd.play('chime'); return `${s.name} is having a baby boom!`;
-      case 'bounty': s.food += 250; s.wood += 120; s.stone += 120; s.gold += 80; for (let n = 0; n < 6; n++) Sim.emit({t: 'coin', x: s.x + rng.range(-1, 2), y: s.y, life: 1.2}); Snd.play('coins'); return `${s.name} received a bounty.`;
-      case 'inspire': if (!k) return null; k.know += techCost(k.tech) * .9; Sim.research(k); Snd.play('chime'); Sim.log(`A spark of genius lit up the ${k.name}.`, {ic: 'tech', k: k.id, x: s.x, y: s.y}); return null;
+      case 'boom': s.blessT = S.t + 45; for (let n = 0; n < 6; n++) Sim.emit({t: 'born', x: s.x + rng.range(-1, 2), y: s.y + rng.range(-1, 1), life: 1.4}); Snd.play('chime'); return tr(`${s.name} is having a baby boom!`, `${s.name} hat einen Babyboom!`);
+      case 'bounty': s.food += 250; s.wood += 120; s.stone += 120; s.gold += 80; for (let n = 0; n < 6; n++) Sim.emit({t: 'coin', x: s.x + rng.range(-1, 2), y: s.y, life: 1.2}); Snd.play('coins'); return tr(`${s.name} received a bounty.`, `${s.name} hat ein Geschenk bekommen.`);
+      case 'inspire': if (!k) return null; k.know += techCost(k.tech) * .9; Sim.research(k); Snd.play('chime'); Sim.log(tr(`A spark of genius lit up the ${k.name}.`, `Ein Geistesblitz erleuchtet ${k.name}.`), {ic: 'tech', k: k.id, x: s.x, y: s.y}); return null;
       case 'gift': {
-        if (!k) return null; if (k.tech >= TECHS.length) return `The ${k.name} already knows everything.`;
+        if (!k) return null; if (k.tech >= TECHS.length) return tr(`The ${k.name} already knows everything.`, `${k.name} weiß schon alles.`);
         const e = k.era; let n = 0; while (k.tech < TECHS.length && k.era === e && n++ < 4) Sim.discover(k, true);
         Snd.play('era'); return null;
       }
       case 'prophet': {
         if (!k) return null;
         const res = (Sim.res.get(s.id) || []).filter(u => u.job !== 'child');
-        if (!res.length) return 'Nobody lives there yet.';
+        if (!res.length) return tr('Nobody lives there yet.', 'Da wohnt noch niemand.');
         Sim.foundReligion(k, s, rng.pick(res), null); Snd.play('chime'); return null;
       }
       case 'tongue': {
         const L = Sim.newLang(Sim.LG(s.lang), s.name); s.lang = L.id; Sim.overlayDirty = true;
-        Sim.log(`The people of ${s.name} began to speak ${L.name}.`, {ic: 'lang', k: s.k, x: s.x, y: s.y}); Snd.play('chime');
+        Sim.log(tr(`The people of ${s.name} began to speak ${L.name}.`, `In ${s.name} spricht man jetzt ${L.name}.`), {ic: 'lang', k: s.k, x: s.x, y: s.y}); Snd.play('chime');
         return null;
       }
       case 'discord': {
         if (!k) return null;
         const cap = Sim.ST(k.cap) || s; let best = null, bd = 1e9;
         for (const o of S.kings) { if (o === k || k.wars.includes(o.id)) continue; const c = Sim.ST(o.cap); if (!c) continue; const d = Math.hypot(c.x - cap.x, c.y - cap.y); if (d < bd) { bd = d; best = o } }
-        if (!best) return 'There is nobody left to fight.';
+        if (!best) return tr('There is nobody left to fight.', 'Es ist niemand mehr zum Kämpfen da.');
         Sim.dipOf(k.id, best.id).truce = 0; Sim.declareWar(k, best, 'because the gods whispered hate'); Snd.play('horn'); return null;
       }
       case 'harmony': {
-        if (!k) return null; if (!k.wars.length) { for (const o of S.kings) if (o !== k) { const d = Sim.dipOf(k.id, o.id); d.op = Math.max(d.op, 40) } return `The ${k.name} feels peaceful.` }
+        if (!k) return null; if (!k.wars.length) { for (const o of S.kings) if (o !== k) { const d = Sim.dipOf(k.id, o.id); d.op = Math.max(d.op, 40) } return tr(`The ${k.name} feels peaceful.`, `${k.name} ist friedlich gestimmt.`) }
         for (const id of k.wars.slice()) { const o = Sim.K(id); if (o) Sim.makePeace(k, o, 'by the will of the gods') }
         Snd.play('bell'); return null;
       }
       case 'rebel': {
-        if (!k) return null; if (k.cap === s.id) return 'A capital can\'t rebel. Pick another town.';
-        if (s.pop < 3) return 'Too few people to rebel.';
+        if (!k) return null; if (k.cap === s.id) return tr('A capital can\'t rebel. Pick another town.', 'Eine Hauptstadt kann nicht rebellieren. Nimm eine andere Stadt.');
+        if (s.pop < 3) return tr('Too few people to rebel.', 'Zu wenige Leute für einen Aufstand.');
         Sim.rebel(s, true); Snd.play('horn'); return null;
       }
     }
     return null;
   },
-  whereTxt(wx, wy) { const s = this.settAt(wx, wy); return s && Math.hypot(s.x - wx, s.y - wy) < 14 ? ' near ' + s.name : '' },
+  whereTxt(wx, wy) { const s = this.settAt(wx, wy); return s && Math.hypot(s.x - wx, s.y - wy) < 14 ? tr(' near ', ' bei ') + s.name : '' },
   inRadius(wx, wy, R, fn) {
     const M = Sim.S.M, r = Math.ceil(R);
     for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -263,7 +264,7 @@ const Powers = {
     });
     Sim.near(wx, wy, 4.5, (u, d2) => { if (d2 < 7) Sim.kill(u, null, 'meteor'); else { u.hp -= 40; u.hurt = .4; if (u.hp <= 0) Sim.kill(u, null, 'meteor') } });
     this.landDirty = true;
-    Sim.log(`A meteor struck${this.whereTxt(wx, wy)}!`, {ic: 'meteor', x, y, big: true});
+    Sim.log(tr(`A meteor struck${this.whereTxt(wx, wy)}!`, `Meteoreinschlag${this.whereTxt(wx, wy)}!`), {ic: 'meteor', x, y, big: true});
   },
   // after the brush lifts, refresh landmasses and towns' cached tiles
   settle() {

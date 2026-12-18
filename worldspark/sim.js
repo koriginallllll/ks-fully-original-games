@@ -18,7 +18,7 @@ const Sim = {
     this.initTransient();
     this.spawnWildlife(Math.round(o.W * o.H / 700));
     if (o.peoples) this.seedPeoples(o.peoples);
-    this.log('The world was sparked into being.', {ic: 'spark'});
+    this.log(tr('The world was sparked into being.', 'Ein Funke, und die Welt war da.'), {ic: 'spark'});
     return this.S;
   },
   initTransient() {
@@ -67,7 +67,7 @@ const Sim = {
   newLang(parent, place) {
     const S = this.S, L = Lang.daughter(parent, this.rng, S.nid++, S.year, place);
     // keep names unique
-    if (S.langs.some(o => o.name === L.name)) L.name = ['Low ', 'High ', 'New ', 'Far ', 'Coastal ', 'Hill '][this.rng.int(0, 5)] + L.name;
+    if (S.langs.some(o => o.name === L.name)) L.name = (GER ? ['Nieder-', 'Hoch-', 'Neu-', 'Fern-', 'Küsten-', 'Berg-'] : ['Low ', 'High ', 'New ', 'Far ', 'Coastal ', 'Hill '])[this.rng.int(0, 5)] + L.name;
     S.langs.push(L); this.ix.l.set(L.id, L);
     return L;
   },
@@ -410,8 +410,8 @@ const Sim = {
     const S = this.S;
     if (t.r < 0 && ANIMALS[t.a].boss) {
       const bk = by && by.k && this.K(by.k), dr = t.a === DRAKE;
-      const who = by && by.r >= 0 ? `, ${dr ? 'shot down' : 'brought low'} by ${by.name}${bk ? ' of the ' + bk.name : ''}` : '';
-      this.log(dr ? `The Ember Drake fell from the sky${who}!` : `The Crag Titan crashed down${who}!`, {ic: 'star', k: bk ? bk.id : 0, x: t.x, y: t.y, big: true});
+      const who = by && by.r >= 0 ? (GER ? `, ${dr ? 'abgeschossen' : 'zu Fall gebracht'} von ${by.name}${bk ? ' (' + bk.name + ')' : ''}` : `, ${dr ? 'shot down' : 'brought low'} by ${by.name}${bk ? ' of the ' + bk.name : ''}`) : '';
+      this.log(dr ? tr(`The Ember Drake fell from the sky${who}!`, `Der Glutdrache stürzt vom Himmel${who}!`) : tr(`The Crag Titan crashed down${who}!`, `Der Felstitan bricht zusammen${who}!`), {ic: 'star', k: bk ? bk.id : 0, x: t.x, y: t.y, big: true});
       for (let k = 0; k < 14; k++) this.emit({t: 'dust', x: t.x + this.rng.range(-1.2, 1.2), y: t.y + this.rng.range(-.5, .5), life: 1.6});
       if (by && by.r >= 0 && !by.dead && !by.hero) { by.kills = Math.max(by.kills, 8); this.makeHero(by) }
     }
@@ -427,19 +427,19 @@ const Sim = {
       const k = this.K(t.k);
       if (k) { k.lost = (k.lost || 0) + 1; if (by && by.k && by.k !== t.k) { const bk = this.K(by.k); if (bk) bk.slain = (bk.slain || 0) + 1 } }
       if (k && k.ruler === t.id) {
-        const how = cause === 'battle' && by ? `was slain by ${by.name}` : cause === 'old' ? 'died of old age' : cause === 'plague' ? 'died of plague' : cause === 'hunger' ? 'starved' : cause === 'beast' ? 'was eaten by a beast' : 'died';
-        this.log(`${this.rulerTitle(k)} ${t.name} of the ${k.name} ${how} at age ${Math.floor(t.age)}.`, {ic: 'skull', k: k.id, x: t.x, y: t.y});
+        const how = GER ? deHow(cause, by) : cause === 'battle' && by ? `was slain by ${by.name}` : cause === 'old' ? 'died of old age' : cause === 'plague' ? 'died of plague' : cause === 'hunger' ? 'starved' : cause === 'beast' ? 'was eaten by a beast' : 'died';
+        this.log(tr(`${this.rulerTitle(k)} ${t.name} of the ${k.name} ${how} at age ${Math.floor(t.age)}.`, `${k.name}: ${this.rulerTitle(k)} ${t.name} ${how} (${Math.floor(t.age)} Jahre alt).`), {ic: 'skull', k: k.id, x: t.x, y: t.y});
         k.ruler = 0;
-      } else if (t.hero) this.log(`The legend ${t.name}${t.epi ? ' ' + t.epi : ''} ${cause === 'old' ? 'died peacefully, old and famous' : 'fell'}${by && by.r >= 0 ? ' to ' + by.name : ''}.`, {ic: 'skull', k: t.k, x: t.x, y: t.y});
+      } else if (t.hero) this.log(tr(`The legend ${t.name}${t.epi ? ' ' + t.epi : ''} ${cause === 'old' ? 'died peacefully, old and famous' : 'fell'}${by && by.r >= 0 ? ' to ' + by.name : ''}.`, `Die Legende ${t.name}${t.epi ? ' ' + t.epi : ''} ${cause === 'old' ? 'stirbt friedlich, alt und berühmt' : 'ist gefallen'}${by && by.r >= 0 ? ', besiegt von ' + by.name : ''}.`), {ic: 'skull', k: t.k, x: t.x, y: t.y});
     }
   },
   makeHero(u) {
     u.hero = 1;
     const k = u.k && this.K(u.k), L = this.langOf(u);
-    const epis = ['the Bold', 'the Red', 'Ironhand', 'the Unbroken', 'Stormborn', 'the Wolf', 'Many-Scars', 'the Fearless', 'Lionheart', 'the Grim', 'Swiftblade', 'the Wall'];
-    u.epi = this.rng.f() < .4 && L ? `"${Lang.cap(L.lex.strong)}"` : this.rng.pick(epis);
+    const epis = GER ? ['der Kühne', 'der Rote', 'Eisenhand', 'der Ungebrochene', 'Sturmgeboren', 'der Wolf', 'Vielnarbe', 'der Furchtlose', 'Löwenherz', 'der Grimmige', 'Schnellklinge', 'die Mauer'] : ['the Bold', 'the Red', 'Ironhand', 'the Unbroken', 'Stormborn', 'the Wolf', 'Many-Scars', 'the Fearless', 'Lionheart', 'the Grim', 'Swiftblade', 'the Wall'];
+    u.epi = this.rng.f() < .4 && L ? (GER ? `„${Lang.cap(L.lex.strong)}“` : `"${Lang.cap(L.lex.strong)}"`) : this.rng.pick(epis);
     this.addTrait(u, 'hero');
-    this.log(`${u.name} ${u.epi} became a legend${k ? ' of the ' + k.name : ''} after ${u.kills} victories.`, {ic: 'star', k: u.k, x: u.x, y: u.y});
+    this.log(tr(`${u.name} ${u.epi} became a legend${k ? ' of the ' + k.name : ''} after ${u.kills} victories.`, `${u.name} ${u.epi} wird nach ${u.kills} Siegen zur Legende${k ? ' von ' + k.name : ''}.`), {ic: 'star', k: u.k, x: u.x, y: u.y});
   },
   langOf(u) { const s = u.s && this.ST(u.s); return s ? this.LG(s.lang) : u.r >= 0 ? this.protoLang(RACES[u.r].id) : null },
   speak(u, war) {
@@ -671,7 +671,7 @@ const Sim = {
         const old = o.rel && this.RL(o.rel);
         o.rel = s.rel; o.faith = .5; o.convAt = this.S.year; this.overlayDirty = true;
         this.emit({t: 'convert', x: o.x + .5, y: o.y, life: 1.5, c: rel.col});
-        if (!old || this.S.year - (o.convLog || -99) > 25) o.convLog = this.S.year, this.log(`${o.name} ${old ? 'turned from ' + old.name + ' to' : 'embraced'} ${rel.name}.`, {ic: 'faith', k: o.k, x: o.x, y: o.y});
+        if (!old || this.S.year - (o.convLog || -99) > 25) o.convLog = this.S.year, this.log(tr(`${o.name} ${old ? 'turned from ' + old.name + ' to' : 'embraced'} ${rel.name}.`, old ? `${o.name} wechselt von „${old.name}“ zu „${rel.name}“.` : `${o.name} nimmt „${rel.name}“ an.`), {ic: 'faith', k: o.k, x: o.x, y: o.y});
       }
     }
     this.speak(u, false);
@@ -996,7 +996,7 @@ const Sim = {
       s.wood -= C.wood; s.stone -= C.stone;
       const b = this.addBuilding(s, want, i, 0);
       s.site = b.id;
-      if (want === 'wonder') { b.wonder = era; this.log(`The ${k.name} began building the ${WONDERS[era].name} in ${s.name}.`, {ic: 'wonder', k: k.id, x: s.x, y: s.y}) }
+      if (want === 'wonder') { b.wonder = era; this.log(tr(`The ${k.name} began building the ${WONDERS[era].name} in ${s.name}.`, `${k.name} baut in ${s.name} an einem Weltwunder: ${WONDERS[era].name}.`), {ic: 'wonder', k: k.id, x: s.x, y: s.y}) }
       return;
     }
     // upgrade old buildings to the kingdom's age
@@ -1022,7 +1022,7 @@ const Sim = {
     if (!quiet) this.emit({t: 'build', x: b.x + .5, y: b.y + .5, life: .8});
     if (b.type === 'wonder') {
       const k = this.K(s.k);
-      if (k) { k.wonders = k.wonders || []; k.wonders.push(b.wonder); this.log(`The ${WONDERS[b.wonder].name} was completed in ${s.name}! (${WONDERS[b.wonder].desc})`, {ic: 'wonder', k: k.id, x: b.x, y: b.y, big: true}); if (b.wonder === 7) k.ark = 1 }
+      if (k) { k.wonders = k.wonders || []; k.wonders.push(b.wonder); this.log(tr(`The ${WONDERS[b.wonder].name} was completed in ${s.name}! (${WONDERS[b.wonder].desc})`, `Weltwunder fertig: ${WONDERS[b.wonder].name} in ${s.name}! (${WONDERS[b.wonder].desc})`), {ic: 'wonder', k: k.id, x: b.x, y: b.y, big: true}); if (b.wonder === 7) k.ark = 1 }
     }
   },
   paveLevel(era) { return era >= 6 ? 3 : era >= 3 ? 2 : 1 },
@@ -1081,7 +1081,7 @@ const Sim = {
     for (let m = 0; m < n; m++) { const u = adults[m]; u.s = ns.id; u.job = 'settler'; u.st = 'idle'; u.path = null; u.think = .1 }
     // send a few kids along too
     res.filter(u => u.job === 'child').slice(0, 2).forEach(u => { u.s = ns.id; u.think = .1 });
-    this.log(`Settlers from ${s.name} founded ${ns.name}.`, {ic: 'flag', k: k.id, x: ns.x, y: ns.y});
+    this.log(tr(`Settlers from ${s.name} founded ${ns.name}.`, `Siedler aus ${s.name} gründen ${ns.name}.`), {ic: 'flag', k: k.id, x: ns.x, y: ns.y});
   },
   findSite(s, k) {
     const M = this.S.M, rng = this.rng, R = RACES[s.race], sail = k.flags.sail;
@@ -1128,7 +1128,7 @@ const Sim = {
     this.ix.s.delete(s.id); this.cache.delete(s.id);
     for (const u of S.units) if (u.s === s.id) { u.s = 0; if (u.job !== 'child') u.job = 'wanderer'; u.k = 0 }
     this.overlayDirty = true;
-    if (!quiet) this.log(`${s.name} was abandoned and fell to ruin.`, {ic: 'ruin', k: s.k, x: s.x, y: s.y});
+    if (!quiet) this.log(tr(`${s.name} was abandoned and fell to ruin.`, `${s.name} wurde verlassen und verfällt.`), {ic: 'ruin', k: s.k, x: s.x, y: s.y});
     if (k) this.checkKingdom(k);
   },
 };

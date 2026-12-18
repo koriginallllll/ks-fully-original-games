@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+// language: the games list has an EN/DE switch (kgames.lang); ?lang=de works too
+window.LANG = (() => { try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'de' || q === 'en') localStorage.setItem('kgames.lang', q); return localStorage.getItem('kgames.lang') === 'de' ? 'de' : 'en' } catch (e) { return 'en' } })();
+window.DE = LANG === 'de'; document.documentElement.lang = LANG;
+</script>
 <meta charset="utf-8">
 <title>Mote Mixer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -127,43 +132,43 @@ svg.px{shape-rendering:crispEdges;display:block}
 <div id="stage"><canvas id="c"></canvas></div>
 
 <div class="top">
-  <button class="btn" id="back" aria-label="back to games"></button>
-  <button class="btn" id="pause" aria-label="pause"></button>
+  <button class="btn" id="back" aria-label="back to games" data-de-aria="zurück zu den Spielen"></button>
+  <button class="btn" id="pause" aria-label="pause" data-de-aria="Pause"></button>
   <span class="sp"></span>
-  <button class="found" id="foundBtn" aria-label="discoveries"><span id="foundIcon"></span><span id="foundN">0</span><small id="foundOf">/0</small></button>
+  <button class="found" id="foundBtn" aria-label="discoveries" data-de-aria="Entdeckungen"><span id="foundIcon"></span><span id="foundN">0</span><small id="foundOf">/0</small></button>
   <span class="sp"></span>
-  <button class="btn" id="undo" aria-label="undo"></button>
-  <button class="btn" id="trash" aria-label="clear everything"></button>
-  <button class="btn" id="mute" aria-label="sound on or off"></button>
+  <button class="btn" id="undo" aria-label="undo" data-de-aria="rückgängig"></button>
+  <button class="btn" id="trash" aria-label="clear everything" data-de-aria="alles löschen"></button>
+  <button class="btn" id="mute" aria-label="sound on or off" data-de-aria="Ton an oder aus"></button>
 </div>
 
 <div class="dock" id="dock">
   <div class="row r1">
-    <button class="cur" id="cur" aria-label="choose material"><i class="sw" id="curSw"></i><div class="txt"><b id="curName">Sand</b><span id="curKind">powder</span></div><span class="more">▾</span></button>
+    <button class="cur" id="cur" aria-label="choose material" data-de-aria="Material wählen"><i class="sw" id="curSw"></i><div class="txt"><b id="curName">Sand</b><span id="curKind">powder</span></div><span class="more">▾</span></button>
     <div class="recent" id="recent"></div>
   </div>
   <div class="row r2">
     <div class="tools" id="tools"></div>
-    <button class="btn size" id="sizeBtn" aria-label="brush size"><i id="dot"></i></button>
+    <button class="btn size" id="sizeBtn" aria-label="brush size" data-de-aria="Pinselgröße"><i id="dot"></i></button>
   </div>
 </div>
 
-<div class="toast" id="toast"><i class="sw" id="toastSw"></i><div><b>NEW DISCOVERY!</b><div id="toastName"></div><span id="toastHow"></span></div></div>
+<div class="toast" id="toast"><i class="sw" id="toastSw"></i><div><b data-de="NEUE ENTDECKUNG!">NEW DISCOVERY!</b><div id="toastName"></div><span id="toastHow"></span></div></div>
 
 <div class="sheet" id="picker" hidden>
   <div class="card">
-    <div class="head"><input class="search" id="search" placeholder="search 600+ materials" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn" id="closePick" aria-label="close"></button></div>
+    <div class="head"><input class="search" id="search" placeholder="search 600+ materials" data-de-ph="über 600 Materialien suchen" autocomplete="off" autocorrect="off" spellcheck="false"><button class="btn" id="closePick" aria-label="close" data-de-aria="schließen"></button></div>
     <div class="tabs" id="tabs"></div>
     <div class="grid" id="grid"></div>
-    <div class="hint">Tap to use. Hold one to see what it does.</div>
+    <div class="hint" data-de="Tippen zum Benutzen. Gedrückt halten, um zu sehen, was es macht.">Tap to use. Hold one to see what it does.</div>
   </div>
 </div>
 
 <div class="sheet" id="book" hidden>
   <div class="card">
-    <div class="head"><h2 id="bookTitle">Discoveries</h2><button class="btn" id="closeBook" aria-label="close"></button></div>
+    <div class="head"><h2 id="bookTitle">Discoveries</h2><button class="btn" id="closeBook" aria-label="close" data-de-aria="schließen"></button></div>
     <div class="grid" id="bookGrid"></div>
-    <div class="hint">Every material you MAKE by mixing, heating, freezing, burning, crushing or growing gets added here.</div>
+    <div class="hint" data-de="Jedes Material, das du durch Mischen, Erhitzen, Einfrieren, Verbrennen, Zerkleinern oder Wachsenlassen MACHST, kommt hier rein.">Every material you MAKE by mixing, heating, freezing, burning, crushing or growing gets added here.</div>
   </div>
 </div>
 
@@ -172,26 +177,28 @@ svg.px{shape-rendering:crispEdges;display:block}
 </div>
 
 <div class="confirm" id="confirm" hidden>
-  <div class="card"><p style="font-size:20px;margin:4px 0 14px">Clear everything?</p>
-    <div class="two"><button id="noClear" style="background:var(--panel2)">no</button><button id="yesClear" style="background:var(--red);color:var(--ink)">CLEAR</button></div></div>
+  <div class="card"><p style="font-size:20px;margin:4px 0 14px" data-de="Alles löschen?">Clear everything?</p>
+    <div class="two"><button id="noClear" style="background:var(--panel2)" data-de="nein">no</button><button id="yesClear" style="background:var(--red);color:var(--ink)" data-de="LÖSCHEN">CLEAR</button></div></div>
 </div>
 
 <div class="start" id="start" hidden>
   <div class="card">
     <h1>Mote Mixer</h1>
-    <p>A box of <b id="startN">600</b> materials. Pour them, mix them, melt them, grow them, blow them up.</p>
+    <p><span data-de="Eine Kiste mit">A box of</span> <b id="startN">600</b> <span data-de="Materialien. Kipp sie aus, misch sie, schmilz sie, lass sie wachsen, spreng sie in die Luft.">materials. Pour them, mix them, melt them, grow them, blow them up.</span></p>
     <div class="tips">
-      <div><i id="tip1"></i>Drag on the screen to pour.</div>
-      <div><i id="tip2"></i>Tap the yellow button for every material.</div>
-      <div><i id="tip3"></i>Hold any material to see what it does.</div>
-      <div><i id="tip4"></i>Make new stuff to fill your discovery book.</div>
+      <div><i id="tip1"></i><span data-de="Über den Bildschirm ziehen zum Ausschütten.">Drag on the screen to pour.</span></div>
+      <div><i id="tip2"></i><span data-de="Tipp auf den gelben Knopf für alle Materialien.">Tap the yellow button for every material.</span></div>
+      <div><i id="tip3"></i><span data-de="Halt ein Material gedrückt, um zu sehen, was es macht.">Hold any material to see what it does.</span></div>
+      <div><i id="tip4"></i><span data-de="Mach neues Zeug und füll dein Entdeckungsbuch.">Make new stuff to fill your discovery book.</span></div>
     </div>
-    <button class="go" id="play">PLAY</button>
+    <button class="go" id="play" data-de="SPIELEN">PLAY</button>
   </div>
 </div>
 
 <script src="mats.js"></script>
 <script src="families.js"></script>
+<script src="de.js"></script>
+<script>if (DE) { document.querySelectorAll('[data-de]').forEach(e => e.innerHTML = e.dataset.de); document.querySelectorAll('[data-de-aria]').forEach(e => e.setAttribute('aria-label', e.dataset.deAria)); document.querySelectorAll('[data-de-ph]').forEach(e => e.placeholder = e.dataset.dePh) }</script>
 <script src="engine.js"></script>
 <script src="ui.js"></script>
 </body>
