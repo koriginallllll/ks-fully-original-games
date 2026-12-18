@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Worldspark</title>
+<script>
+window.LANG = (() => { try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'de' || q === 'en') localStorage.setItem('kgames.lang', q); return localStorage.getItem('kgames.lang') === 'de' ? 'de' : 'en' } catch (e) { return 'en' } })();
+window.DE = LANG === 'de'; document.documentElement.lang = LANG;
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -45,6 +49,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .tab.on{background:rgba(255,211,74,.16);color:var(--gold)}
 .tab.look{flex:none;width:auto;padding:0 12px}
 .tab.look.on{background:var(--teal);color:#06231d}
+html[lang=de] .tab{flex:1 1 auto;padding:0 6px}
+@media (max-width:440px){html[lang=de] .tabs{gap:4px}html[lang=de] .tab{font-size:12px;padding:0 3px}html[lang=de] .tab.look{padding:0 8px}}
 .prow{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;padding-bottom:1px;align-items:stretch}
 .prow::-webkit-scrollbar{display:none}
 .pw{flex:none;width:64px;height:68px;border-radius:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgba(255,255,255,.05);font-size:10.5px;font-weight:600;color:#d8e0ea;line-height:1.05;text-align:center;padding:0 2px}
@@ -152,18 +158,18 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 <body>
 <canvas id="cv"></canvas>
 
-<button class="watch glass" id="watchPill" hidden>🎬 Watching · tap to stop</button>
+<button class="watch glass" id="watchPill" hidden data-de="🎬 Zuschauen · tippen zum Beenden">🎬 Watching · tap to stop</button>
 <div class="top">
-  <button class="rb glass" id="bBack" aria-label="back to games"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button class="world glass" id="bWorld"><div><b id="tYear">Year 0</b><span id="tInfo">—</span></div></button>
+  <button class="rb glass" id="bBack" aria-label="back to games" data-de-aria="zurück zu den Spielen"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="world glass" id="bWorld"><div><b id="tYear" data-de="Jahr 0">Year 0</b><span id="tInfo">—</span></div></button>
   <div class="sp"></div>
   <div class="speed glass" id="speed">
-    <button data-s="0" aria-label="pause"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
+    <button data-s="0" aria-label="pause" data-de-aria="Pause"><svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button>
     <button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="5">5×</button>
   </div>
-  <button class="rb glass" id="bHist" aria-label="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V5"/><path d="M8 8h7M8 12h7M8 16h4"/></svg><span class="badge" id="histBadge"></span></button>
-  <button class="rb glass" id="bMap" aria-label="map colours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5" opacity=".7"/></svg></button>
-  <button class="rb glass" id="bMenu" aria-label="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
+  <button class="rb glass" id="bHist" aria-label="history" data-de-aria="Geschichte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a3 3 0 0 1-3-3V5"/><path d="M8 8h7M8 12h7M8 16h4"/></svg><span class="badge" id="histBadge"></span></button>
+  <button class="rb glass" id="bMap" aria-label="map colours" data-de-aria="Kartenfarben"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5" opacity=".7"/></svg></button>
+  <button class="rb glass" id="bMenu" aria-label="menu" data-de-aria="Menü"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>
 </div>
 
 <div class="toasts" id="toasts"></div>
@@ -175,7 +181,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 </div>
 
 <div class="sheet glass hide" id="sheet">
-  <div class="sh-head"><h2 id="shTitle">—</h2><button class="rb" id="shClose" aria-label="close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="sh-head"><h2 id="shTitle">—</h2><button class="rb" id="shClose" aria-label="close" data-de-aria="schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
   <div class="sh-tabs" id="shTabs"></div>
   <div class="sh-body" id="shBody"></div>
 </div>
@@ -186,19 +192,21 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
   <div class="panel glass">
     <div class="races" id="startRaces"></div>
     <div class="logo">Worldspark</div>
-    <div class="tag">Spark a world. Watch eight peoples grow from campfires to the stars.</div>
-    <div class="opt"><label>World</label><div class="chips" data-o="type"><button class="chip on" data-v="continents">Continents</button><button class="chip" data-v="archipelago">Islands</button><button class="chip" data-v="pangaea">One big land</button><button class="chip" data-v="twin">Two lands</button></div></div>
-    <div class="opt"><label>Size</label><div class="chips" data-o="size"><button class="chip" data-v="s">Small</button><button class="chip on" data-v="m">Medium</button><button class="chip" data-v="l">Large</button></div></div>
-    <div class="opt"><label>Peoples</label><div class="chips" data-o="peoples"><button class="chip" data-v="0">None (I'll place them)</button><button class="chip" data-v="4">4</button><button class="chip" data-v="6">6</button><button class="chip on" data-v="8">All 8</button></div></div>
-    <button class="go" id="bGo">Spark it!</button>
-    <button class="go2" id="bCont" hidden>Continue my world</button>
+    <div class="tag" data-de="Entfache eine Welt. Sieh zu, wie acht Völker vom Lagerfeuer bis zu den Sternen wachsen.">Spark a world. Watch eight peoples grow from campfires to the stars.</div>
+    <div class="opt"><label data-de="Welt">World</label><div class="chips" data-o="type"><button class="chip on" data-v="continents" data-de="Kontinente">Continents</button><button class="chip" data-v="archipelago" data-de="Inseln">Islands</button><button class="chip" data-v="pangaea" data-de="Ein großes Land">One big land</button><button class="chip" data-v="twin" data-de="Zwei Länder">Two lands</button></div></div>
+    <div class="opt"><label data-de="Größe">Size</label><div class="chips" data-o="size"><button class="chip" data-v="s" data-de="Klein">Small</button><button class="chip on" data-v="m" data-de="Mittel">Medium</button><button class="chip" data-v="l" data-de="Groß">Large</button></div></div>
+    <div class="opt"><label data-de="Völker">Peoples</label><div class="chips" data-o="peoples"><button class="chip" data-v="0" data-de="Keine (ich setze sie selbst)">None (I'll place them)</button><button class="chip" data-v="4">4</button><button class="chip" data-v="6">6</button><button class="chip on" data-v="8" data-de="Alle 8">All 8</button></div></div>
+    <button class="go" id="bGo" data-de="Entfachen!">Spark it!</button>
+    <button class="go2" id="bCont" hidden data-de="Meine Welt weiterspielen">Continue my world</button>
   </div>
 </div>
 
-<div class="busy" id="busy" hidden><div class="panel glass"><div class="logo" style="font-size:34px" id="busyT">Shaping the world…</div><div class="tag" id="busyS"></div><div class="prog"><i id="busyP"></i></div></div></div>
+<div class="busy" id="busy" hidden><div class="panel glass"><div class="logo" style="font-size:34px" id="busyT" data-de="Die Welt entsteht…">Shaping the world…</div><div class="tag" id="busyS"></div><div class="prog"><i id="busyP"></i></div></div></div>
 
 <script src="data.js"></script>
 <script src="lang.js"></script>
+<script src="de.js"></script>
+<script>if (DE) { document.querySelectorAll('[data-de]').forEach(e => e.innerHTML = e.dataset.de); document.querySelectorAll('[data-de-aria]').forEach(e => e.setAttribute('aria-label', e.dataset.deAria)) }</script>
 <script src="world.js"></script>
 <script src="sim.js"></script>
 <script src="civ.js"></script>

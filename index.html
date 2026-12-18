@@ -59,6 +59,13 @@ header p{margin:4px 0 0;color:var(--dim);font-size:15px}
 .layer{position:fixed;inset:0;z-index:50;background:#121640;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .layer[hidden]{display:none}
 .layer iframe{display:block;width:100%;height:100%;border:0}
+header>div:not(.lang){flex:1}
+@media (max-width:560px){header{flex-wrap:wrap;row-gap:12px}header>div:not(.lang){flex-basis:calc(100% - 80px)}.lang{margin-left:80px}.lang button{padding:7px 11px 6px;font-size:17px}}
+.lang{flex:none;align-self:flex-start;display:flex;padding:4px;gap:4px;border-radius:16px;background:rgba(255,241,220,.07);box-shadow:inset 0 0 0 1px var(--line)}
+.lang button{border:0;margin:0;padding:8px 12px 7px;border-radius:12px;background:none;color:var(--dim);font:400 18px/1 Lilita,-apple-system,system-ui,sans-serif;display:flex;align-items:center;gap:7px;cursor:pointer;touch-action:manipulation}
+.lang button svg{width:22px;height:15px;border-radius:3px;flex:none}
+.lang button.on{background:#6ff0d6;color:#0d1314}
+.lang button:active{transform:scale(.94)}
 footer{text-align:center;color:rgba(169,184,180,.6);font-size:13px;margin-top:22px}
 @media (prefers-reduced-motion:reduce){.tile{transition:none}}
 </style>
@@ -75,7 +82,11 @@ footer{text-align:center;color:rgba(169,184,180,.6);font-size:13px;margin-top:22
     </svg>
     <div>
       <h1>k´s fully original games</h1>
-      <p>100% homemade. zero copies. zero ads.</p>
+      <p id="sub">100% homemade. zero copies. zero ads.</p>
+    </div>
+    <div class="lang" id="lang" role="group" aria-label="language / Sprache">
+      <button data-l="en" aria-label="English"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#23307d"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#e8392d" stroke-width="1.6"/><path d="M15 0v20M0 10h30" stroke="#fff" stroke-width="6"/><path d="M15 0v20M0 10h30" stroke="#e8392d" stroke-width="3.4"/></svg>EN</button>
+      <button data-l="de" aria-label="Deutsch"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="7" fill="#222226"/><rect y="6.7" width="30" height="6.7" fill="#e8392d"/><rect y="13.3" width="30" height="6.7" fill="#ffd42e"/></svg>DE</button>
     </div>
   </header>
 
@@ -83,7 +94,7 @@ footer{text-align:center;color:rgba(169,184,180,.6);font-size:13px;margin-top:22
 
   <div class="hint" id="hint" hidden>
     <svg viewBox="0 0 30 30" aria-hidden="true"><rect x="7" y="10" width="16" height="16" rx="3" fill="none" stroke="#6ff0d6" stroke-width="2"/><path d="M15 3v14M10 8l5-5 5 5" fill="none" stroke="#6ff0d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div>Put this on your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.</div>
+    <div id="hinttext">Put this on your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.</div>
   </div>
   <footer id="count"></footer>
 </main>
@@ -97,6 +108,7 @@ const games = [
     id: 'blip-hop',
     name: 'Blip Hop',
     tag: 'Hop planets, grab stardust, then grow Blip a whole upgrade tree of powers.',
+    tagDe: 'Hüpf von Planet zu Planet, sammle Sternenstaub und lass Blip einen ganzen Baum voller Kräfte wachsen.',
     color: '#ff9a2e',
     best: 'kgames.blip-hop.best',
     art: `<img src="blip-hop/cover.png" alt="" width="200" height="125">`
@@ -105,6 +117,7 @@ const games = [
     id: 'mote-mixer',
     name: 'Mote Mixer',
     tag: '600+ materials. Mix, melt, grow and blow stuff up.',
+    tagDe: 'Über 600 Materialien. Mischen, schmelzen, wachsen lassen und in die Luft jagen.',
     color: '#ffb02e',
     best: 'kgames.mote-mixer.best',
     label: 'found',
@@ -114,6 +127,7 @@ const games = [
     id: 'worldspark',
     name: 'Worldspark',
     tag: 'Be the god of a little world. Eight peoples grow from campfires to the stars.',
+    tagDe: 'Sei der Gott einer kleinen Welt. Acht Völker wachsen vom Lagerfeuer bis zu den Sternen.',
     color: '#5fd4b4',
     best: 'kgames.worldspark.best',
     label: 'year',
@@ -123,12 +137,30 @@ const games = [
     id: 'squiggle-squad',
     name: 'Squiggle Squad',
     tag: 'Draw and guess online with friends. Bots fill the empty seats. EN + DE.',
+    tagDe: 'Online mit Freunden malen und raten. Bots füllen die leeren Plätze. DE + EN.',
     color: '#ff86bd',
     best: 'kgames.squiggle-squad.best',
     art: `<img src="squiggle-squad/cover.png" alt="" width="200" height="125" style="image-rendering:auto">`
   },
 ];
 const slots = 1; // empty "coming soon" spots after the real games
+
+// ---- language: EN or DE for the list AND every game (games read kgames.lang when they start) ----
+const TXT = {
+  en: {sub: '100% homemade. zero copies. zero ads.', best: 'best', found: 'found', year: 'year', game: 'Game #', soon: 'not made yet. what should it be?',
+    count: n => n + (n === 1 ? ' game so far' : ' games so far') + ' · more coming', empty: 'empty slot', back: 'back to the hub',
+    hint: 'Put this on your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.'},
+  de: {sub: '100% selbst gemacht. null Kopien. null Werbung.', best: 'Rekord', found: 'gefunden', year: 'Jahr', game: 'Spiel #', soon: 'noch nicht gemacht. was soll es werden?',
+    count: n => n + (n === 1 ? ' Spiel bisher' : ' Spiele bisher') + ' · mehr kommen bald', empty: 'leerer Platz', back: 'zurück zur Startseite',
+    hint: 'Leg das auf deinen Home-Bildschirm: tippe auf <b>Teilen</b> und dann auf <b>Zum Home-Bildschirm</b>.'}
+};
+let lang = 'en';
+try {
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'de' || q === 'en') localStorage.setItem('kgames.lang', q);
+  lang = localStorage.getItem('kgames.lang') === 'de' ? 'de' : 'en';
+} catch (e) {}
+const t = () => TXT[lang];
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const readBest = k => { try { return parseInt(localStorage.getItem(k) || '0', 10) || 0 } catch (e) { return 0 } };
@@ -140,15 +172,26 @@ function render() {
     const b = readBest(g.best);
     return `<a class="tile" href="${esc(g.id)}/" data-id="${esc(g.id)}" style="--c:${esc(g.color)}">
       <div class="art">${g.art}</div>
-      <div class="best">${b ? (g.label || 'best') + ' ' + b : ''}</div>
-      <div class="info"><div><b>${esc(g.name)}</b><span>${esc(g.tag)}</span></div><div class="play">${playIcon}</div></div>
+      <div class="best">${b ? t()[g.label || 'best'] + ' ' + b : ''}</div>
+      <div class="info"><div><b>${esc(g.name)}</b><span>${esc(lang === 'de' ? g.tagDe : g.tag)}</span></div><div class="play">${playIcon}</div></div>
     </a>`;
   });
-  const empty = Array.from({length: slots}, (_, i) => `<div class="tile empty" aria-label="empty slot">
-      <div class="plus">+</div><b>Game #${games.length + i + 1}</b><span>not made yet. what should it be?</span></div>`);
+  const empty = Array.from({length: slots}, (_, i) => `<div class="tile empty" aria-label="${t().empty}">
+      <div class="plus">+</div><b>${t().game}${games.length + i + 1}</b><span>${t().soon}</span></div>`);
   grid.innerHTML = real.concat(empty).join('');
-  document.getElementById('count').textContent = games.length + (games.length === 1 ? ' game so far' : ' games so far') + ' · more coming';
+  document.getElementById('count').textContent = t().count(games.length);
+  document.documentElement.lang = lang;
+  document.getElementById('sub').textContent = t().sub;
+  document.getElementById('hinttext').innerHTML = t().hint;
+  const hb = document.getElementById('home'); if (hb) hb.setAttribute('aria-label', t().back);
+  document.querySelectorAll('#lang button').forEach(b => { b.classList.toggle('on', b.dataset.l === lang); b.setAttribute('aria-pressed', b.dataset.l === lang) });
 }
+document.getElementById('lang').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.l === lang) return;
+  lang = b.dataset.l;
+  try { localStorage.setItem('kgames.lang', lang) } catch (e) {}
+  render();
+});
 render();
 // scores change while you play, so refresh when coming back to the hub
 addEventListener('pageshow', render);

@@ -8,8 +8,8 @@ function pixSVG(rows, col, shadow) {
 }
 const DUST_SVG = pixSVG(['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'], FIRE[1], INK);
 const CORE_SVG = pixSVG(['..###..', '.#####.', '##.####', '#######', '.#####.', '..###..', '...#...'], CORE_C[1], INK);
-const fmt = n => Math.floor(n).toLocaleString('en-US');
-const curHTML = (d, c) => `<span class="cur" title="stardust">${DUST_SVG}<b>${fmt(d)}</b></span><span class="cur" title="comet cores">${CORE_SVG}<b>${fmt(c)}</b></span>`;
+const fmt = n => Math.floor(n).toLocaleString(DE ? 'de-DE' : 'en-US');
+const curHTML = (d, c) => `<span class="cur" title="${tr('stardust', 'Sternenstaub')}">${DUST_SVG}<b>${fmt(d)}</b></span><span class="cur" title="${tr('comet cores', 'Kometenkerne')}">${CORE_SVG}<b>${fmt(c)}</b></span>`;
 function badge(btn) { btn.querySelector('.badge').hidden = !affordable() }
 
 // ---------- start + end cards ----------
@@ -17,19 +17,20 @@ function showStart() {
   state = 'start';
   $('end').hidden = true; $('start').hidden = false;
   $('scur').innerHTML = curHTML(SV.dust, SV.cores);
-  $('sbest').textContent = SV.runs ? 'best: ' + best + ' planets  ·  runs: ' + SV.runs : '';
+  $('sbest').textContent = SV.runs ? tr('best: ', 'Rekord: ') + best + tr(' planets  ·  runs: ', ' Planeten  ·  Runden: ') + SV.runs : '';
   $('wipe').hidden = !SV.runs;
   badge($('supg'));
 }
-const LOOT = [['head', 'Head start'], ['planets', 'Planets'], ['motes', 'Dust motes'], ['bulls', 'Bullseyes'], ['gold', 'Golden planets'], ['skill', 'Tricks + abilities'], ['piggy', 'Piggy Bank']];
+const LOOT = DE ? [['head', 'Vorsprung'], ['planets', 'Planeten'], ['motes', 'Staubkörnchen'], ['bulls', 'Volltreffer'], ['gold', 'Goldene Planeten'], ['skill', 'Tricks + Fähigkeiten'], ['piggy', 'Sparschwein']]
+  : [['head', 'Head start'], ['planets', 'Planets'], ['motes', 'Dust motes'], ['bulls', 'Bullseyes'], ['gold', 'Golden planets'], ['skill', 'Tricks + abilities'], ['piggy', 'Piggy Bank']];
 function showEnd() {
   $('final').textContent = score;
-  $('endtitle').textContent = score >= 80 ? 'Galaxy hero!' : score >= 40 ? 'Space legend!' : score >= 15 ? 'So close!' : 'Lost in space!';
-  $('nb').innerHTML = run.isNew && score > 0 ? '<span class="newbest">NEW BEST!</span>' : '<span class="dim">best: ' + best + '</span>';
+  $('endtitle').textContent = score >= 80 ? tr('Galaxy hero!', 'Galaxie-Held!') : score >= 40 ? tr('Space legend!', 'Weltraum-Legende!') : score >= 15 ? tr('So close!', 'So knapp!') : tr('Lost in space!', 'Im All verloren!');
+  $('nb').innerHTML = run.isNew && score > 0 ? '<span class="newbest">' + tr('NEW BEST!', 'NEUER REKORD!') + '</span>' : '<span class="dim">' + tr('best: ', 'Rekord: ') + best + '</span>';
   let h = '';
   for (const [k, label] of LOOT) if (run.by[k]) h += `<div><span>${label}</span><span>+${fmt(run.by[k])}</span></div>`;
-  h += `<div class="tot"><span>Stardust</span><span>${DUST_SVG}+${fmt(run.total)}</span></div>`;
-  if (run.cores) h += `<div class="tot core"><span>Comet cores</span><span>${CORE_SVG}+${run.cores}</span></div>`;
+  h += `<div class="tot"><span>${tr('Stardust', 'Sternenstaub')}</span><span>${DUST_SVG}+${fmt(run.total)}</span></div>`;
+  if (run.cores) h += `<div class="tot core"><span>${tr('Comet cores', 'Kometenkerne')}</span><span>${CORE_SVG}+${run.cores}</span></div>`;
   $('loot').innerHTML = h;
   badge($('eupg'));
   $('end').hidden = false;
@@ -231,28 +232,29 @@ function select(n) {
 function deselect() { sel = null; $('info').hidden = true; $('thint').hidden = true }
 function showInfo(n) {
   const st = nstate(n), l = lvOf(n.id), C = CAT[n.cat], info = $('info');
-  const kind = n.shape === 'oct' ? 'RARE ABILITY' : n.shape === 'leg' ? 'LEGENDARY ABILITY' : n.id === 'core' ? 'THE HEART' : 'UPGRADE';
+  const kind = n.shape === 'oct' ? tr('RARE ABILITY', 'SELTENE FÄHIGKEIT') : n.shape === 'leg' ? tr('LEGENDARY ABILITY', 'LEGENDÄRE FÄHIGKEIT') : n.id === 'core' ? tr('THE HEART', 'DAS HERZ') : 'UPGRADE';
   info.hidden = false; info.dataset.shape = n.shape;
   const btn = $('buy');
   if (st === 'peek' || st === 'tease') {
     $('iicon').innerHTML = pixSVG(ICONS.q, '#5d5891', INK);
     $('iname').textContent = '???'; $('iname').style.color = '#a9a3d6';
     $('ilv').textContent = kind;
-    $('idesc').textContent = n.shape === 'sq' ? 'Buy the upgrade next to it to find out what this is.' : 'Something rare is hiding here. Keep upgrading toward it!';
+    $('idesc').textContent = n.shape === 'sq' ? tr('Buy the upgrade next to it to find out what this is.', 'Kauf das Upgrade daneben, dann siehst du, was das ist.') : tr('Something rare is hiding here. Keep upgrading toward it!', 'Hier versteckt sich etwas Seltenes. Upgrade weiter in diese Richtung!');
     $('ifx').innerHTML = '';
-    btn.innerHTML = 'LOCKED'; btn.className = 'go off';
+    btn.innerHTML = tr('LOCKED', 'GESPERRT'); btn.className = 'go off';
     return;
   }
   $('iicon').innerHTML = pixSVG(ICONS[n.icon], C[1], INK);
   $('iname').textContent = n.name; $('iname').style.color = C[0];
-  $('ilv').textContent = kind + '  ·  ' + (n.max > 1 ? 'level ' + l + ' of ' + n.max : l ? 'got it!' : 'not yet');
+  $('ilv').textContent = kind + '  ·  ' + (n.max > 1 ? tr('level ', 'Stufe ') + l + tr(' of ', ' von ') + n.max : l ? tr('got it!', 'hast du!') : tr('not yet', 'noch nicht'));
   $('idesc').textContent = n.desc;
   const showFx = n.shape === 'sq' || n.max > 1;
-  $('ifx').innerHTML = !showFx ? '' : l >= n.max ? `<div>now: <b>${n.fx(l)}</b>  (maxed)</div>` : l ? `<div>now: <b>${n.fx(l)}</b></div><div>next: <b>${n.fx(l + 1)}</b></div>` : `<div>gives: <b>${n.fx(1)}</b></div>`;
-  if (l >= n.max) { btn.innerHTML = 'MAXED'; btn.className = 'go off maxed'; return }
-  if (st !== 'open' && st !== 'own') { btn.innerHTML = 'LOCKED'; btn.className = 'go off'; return }
+  const NOW = tr('now:', 'jetzt:'), NEXT = tr('next:', 'danach:'), GIVES = tr('gives:', 'bringt:');
+  $('ifx').innerHTML = !showFx ? '' : l >= n.max ? `<div>${NOW} <b>${n.fx(l)}</b>  ${tr('(maxed)', '(voll)')}</div>` : l ? `<div>${NOW} <b>${n.fx(l)}</b></div><div>${NEXT} <b>${n.fx(l + 1)}</b></div>` : `<div>${GIVES} <b>${n.fx(1)}</b></div>`;
+  if (l >= n.max) { btn.innerHTML = tr('MAXED', 'VOLL'); btn.className = 'go off maxed'; return }
+  if (st !== 'open' && st !== 'own') { btn.innerHTML = tr('LOCKED', 'GESPERRT'); btn.className = 'go off'; return }
   const dc = dustCost(n), cc = coreCost(n);
-  btn.innerHTML = `BUY <span class="cost">${DUST_SVG}${fmt(dc)}</span>` + (cc ? `<span class="cost">${CORE_SVG}${cc}</span>` : '');
+  btn.innerHTML = `${tr('BUY', 'KAUFEN')} <span class="cost">${DUST_SVG}${fmt(dc)}</span>` + (cc ? `<span class="cost">${CORE_SVG}${cc}</span>` : '');
   btn.className = canBuy(n) ? 'go' : 'go off';
 }
 $('buy').addEventListener('click', () => {
@@ -358,10 +360,10 @@ $('mute').addEventListener('click', () => {
   $('wipe').addEventListener('click', () => {
     if (Date.now() - armed < 3000) {
       Object.assign(SV, {dust: 0, cores: 0, lv: {}, runs: 0, total: 0, pend: null}); saveGame();
-      armed = 0; $('wipe').textContent = 'reset progress'; showStart(); return;
+      armed = 0; $('wipe').textContent = tr('reset progress', 'Fortschritt löschen'); showStart(); return;
     }
-    armed = Date.now(); $('wipe').textContent = 'tap again to wipe ALL upgrades';
-    setTimeout(() => { if (Date.now() - armed >= 2900) $('wipe').textContent = 'reset progress' }, 3000);
+    armed = Date.now(); $('wipe').textContent = tr('tap again to wipe ALL upgrades', 'nochmal tippen, dann sind ALLE Upgrades weg');
+    setTimeout(() => { if (Date.now() - armed >= 2900) $('wipe').textContent = tr('reset progress', 'Fortschritt löschen') }, 3000);
   });
 }
 document.addEventListener('visibilitychange', () => { last = performance.now() });

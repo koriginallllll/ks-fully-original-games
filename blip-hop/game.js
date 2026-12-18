@@ -63,7 +63,7 @@ const GLYPH = {
   K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010',
   P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010',
   U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010',
-  Z: '111001010100111', '+': '000010111010000', '-': '000000111000000', '!': '010010010000010', '%': '101001010100101',
+  Z: '111001010100111', 'Ä': '101010101111101', 'Ö': '101000111101111', 'Ü': '101000101101111', ',': '000000000010100', '+': '000010111010000', '-': '000000111000000', '!': '010010010000010', '%': '101001010100101',
   'x': '000101010101000', '.': '000000000000010', ' ': '000000000000000', '/': '001001010100100', '?': '111001011000010'
 };
 const textW = (str, sz) => str.length * 4 * sz - sz;
@@ -321,7 +321,7 @@ function earn(n, cat, x, y, small) {
 }
 function gainCore(n, x, y) {
   run.cores += n;
-  if (x != null) addText('+' + n + ' CORE' + (n > 1 ? 'S' : ''), x, y - 8, CORE_C[0], 1.1);
+  if (x != null) addText('+' + n + (DE ? (n > 1 ? ' KERNE' : ' KERN') : ' CORE' + (n > 1 ? 'S' : '')), x, y - 8, CORE_C[0], 1.1);
   for (let i = 0; i < 10; i++) { const a = rand(0, TAU), v = rand(30, 90); parts.push({x: blip.x, y: blip.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(.3, .6), cols: CORE_C, big: true}) }
   sfx.core();
 }
@@ -371,10 +371,10 @@ function newHop(p, bimp, quiet) {
   p.mine = 0;
   const strMul = 1 + ST.streakPct * Math.min(run.streak, 10);
   earn(ST.dustHop * strMul, 'planets', quiet ? null : b.x, b.y - 10);
-  if (ST.bull && bimp < p.R * ST.bullZone) { earn(ST.bull, 'bulls'); addText('BULLSEYE!', b.x, b.y - 20, FIRE[1], 1); run.bullN = (run.bullN || 0) + 1 }
+  if (ST.bull && bimp < p.R * ST.bullZone) { earn(ST.bull, 'bulls'); addText(tr('BULLSEYE!', 'VOLLTREFFER!'), b.x, b.y - 20, FIRE[1], 1); run.bullN = (run.bullN || 0) + 1 }
   if (p.gold) { gainCore(ST.goldCores, b.x, b.y - 12); earn(ST.goldDust, 'gold'); if (!quiet) sfx.gold() }
   if (b.nudged && ST.nudgeCash) earn(ST.nudgeCash, 'skill', b.x + 10, b.y - 4, true);
-  if (b.bounced && ST.trick) { earn(ST.trick, 'skill'); addText('TRICK SHOT!', b.x, b.y - 28, STAR[0], 1) }
+  if (b.bounced && ST.trick) { earn(ST.trick, 'skill'); addText(tr('TRICK SHOT!', 'TRICKSCHUSS!'), b.x, b.y - 28, STAR[0], 1) }
   b.nudged = b.bounced = false;
   const h = run.hops;
   if (ST.nudgeRefill && h % ST.nudgeRefill === 0 && run.nudges < ST.nudges) run.nudges++;
@@ -382,7 +382,7 @@ function newHop(p, bimp, quiet) {
   if (ST.shellRegrow && h % ST.shellRegrow === 0 && run.shells < ST.shells) run.shells++;
   if (ST.over && run.streak >= run.odNext) {
     run.odT = ST.odDur; run.odNext = run.streak + ST.odNeed;
-    showBanner('OVERDRIVE!', 'x' + ST.odMul + ' DUST', FIRE[2]); sfx.over();
+    showBanner(tr('OVERDRIVE!', 'VOLLGAS!'), 'x' + tr(ST.odMul, String(ST.odMul).replace('.', ',')) + tr(' DUST', ' STAUB'), FIRE[2]); sfx.over();
   }
   if (ST.wish && h % ST.wishEvery === 0) spawnWish();
   if (ST.vacuum && h % 5 === 0) vacuum();
@@ -393,7 +393,7 @@ function newHop(p, bimp, quiet) {
 function newSector() {
   run.sector = Math.floor(score / 20) + 1;
   skyPal = SKIES[(run.sector - 1) % SKIES.length]; buildSky();
-  showBanner('SECTOR ' + run.sector, ST.sectorPrize ? '+' + earn(ST.sectorPrize, 'skill') + ' DUST' : 'NEW SPACE', STAR[0]);
+  showBanner(tr('SECTOR ', 'SEKTOR ') + run.sector, ST.sectorPrize ? '+' + earn(ST.sectorPrize, 'skill') + tr(' DUST', ' STAUB') : tr('NEW SPACE', 'NEUES ALL'), STAR[0]);
   flash = .2; sfx.sector();
 }
 function spawnWish() {
@@ -401,7 +401,7 @@ function spawnWish() {
   const next = planets.filter(p => !p.visited).sort((a, c) => c.y - a.y)[0];
   const y = next ? (blip.p.y + next.y) / 2 : blip.y - 90, left = Math.random() < .5;
   wish = {x: left ? x0 - 12 : x0 + viewW + 12, y0: y, y, vx: (left ? 1 : -1) * 62 * ST.wishSlow, t: 0};
-  addText('WISHING STAR!', blip.x, blip.y - 30, FIRE[1], 1.2);
+  addText(tr('WISHING STAR!', 'WUNSCHSTERN!'), blip.x, blip.y - 30, FIRE[1], 1.2);
   sfx.wish();
 }
 function vacuum() {
@@ -454,7 +454,7 @@ function revive() {
   if (ST.emberShell) run.shells++;
   rings.push({t: 0, col: FIRE[1], max: p.R * 2.2, p});
   burst(b.x, b.y, FIRE, 30, 200, .8);
-  showBanner('PHOENIX!', run.lives ? run.lives + ' LEFT' : 'LAST LIFE', FIRE[2]);
+  showBanner(tr('PHOENIX!', 'PHÖNIX!'), run.lives ? tr(run.lives + ' LEFT', 'NOCH ' + run.lives) : tr('LAST LIFE', 'LETZTES LEBEN'), FIRE[2]);
   shake = 2; sfx.phoenix();
 }
 function endRun() {
@@ -488,7 +488,7 @@ function update(dt) {
     camT = b.p.y - viewH * .62;
     if (play) {
       if (run.streak > 0 && b.loop > TAU * 1.5) {
-        if (ST.streakShow && run.streak > 1) addText('STREAK LOST', b.x, b.y - 12, STAR[1], 1);
+        if (ST.streakShow && run.streak > 1) addText(tr('STREAK LOST', 'SERIE WEG'), b.x, b.y - 12, STAR[1], 1);
         run.streak = 0; run.odNext = ST.odNeed;
       }
       const p = b.p;
@@ -525,7 +525,7 @@ function update(dt) {
       if (rk.dead || Math.hypot(b.x - rk.x, b.y - rk.y) > rk.r + 4) continue;
       if (ST.iron || run.odT > 0) smash(rk);
       else if (b.inv > 0) continue;
-      else if (run.shells > 0) { run.shells--; smash(rk); b.inv = .4; addText('SHELL!', b.x, b.y - 14, CAT.tough[0], 1); sfx.shell() }
+      else if (run.shells > 0) { run.shells--; smash(rk); b.inv = .4; addText(tr('SHELL!', 'PANZER!'), b.x, b.y - 14, CAT.tough[0], 1); sfx.shell() }
       else { die(); break }
     }
     if (b.mode === 'fly') for (const gt of gates) if (!gt.used && Math.hypot(b.x - gt.x, b.y - gt.y) < gt.r + 4) { warp(gt); break }
@@ -710,7 +710,7 @@ function drawHUD() {
   drawMini('dust', x, y, FIRE[1], hs); x += 5 * hs + 3; x += drawText(dstr, x, y, FIRE[0], hs, 'l');
   if (cstr) { x += 8; drawMini('core', x, y, CORE_C[1], hs); x += 5 * hs + 3; drawText(cstr, x, y, CORE_C[0], hs, 'l') }
   y += 5 * hs + 5;
-  if (ST.streakShow && run.streak >= 2) { drawText('STREAK ' + run.streak, cw / 2, y, run.streak >= 10 ? FIRE[1] : FIRE[2], hs); y += 5 * hs + 5 }
+  if (ST.streakShow && run.streak >= 2) { drawText(tr('STREAK ', 'SERIE ') + run.streak, cw / 2, y, run.streak >= 10 ? FIRE[1] : FIRE[2], hs); y += 5 * hs + 5 }
   if (run.odT > 0) { // fire bar
     const bw = 40, f = run.odT / ST.odDur;
     rect(R0(cw / 2 - bw / 2) - 1, y - 1, bw + 2, 5, INK); rect(R0(cw / 2 - bw / 2), y, R0(bw * f), 3, Math.floor(time * 8) % 2 ? FIRE[1] : FIRE[2]);
@@ -730,7 +730,7 @@ function drawHUD() {
       drawText(String(n), ix + 5 * hs + 3, iy, n ? STAR[0] : STAR[2], hs, 'l');
       ix += iw + gap;
     }
-    if (ST.nudges && run.nudges && blip.mode === 'fly' && run.hops < 6) drawText('TAP TO NUDGE', cw / 2, iy - 5 * hs - 6, RARE[0], hs);
+    if (ST.nudges && run.nudges && blip.mode === 'fly' && run.hops < 6) drawText(tr('TAP TO NUDGE', 'TIPP ZUM SCHUBSEN'), cw / 2, iy - 5 * hs - 6, RARE[0], hs);
   }
 }
 

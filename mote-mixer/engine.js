@@ -26,7 +26,7 @@ const abgr = (r, g, b) => (255 << 24 | b << 16 | g << 8 | r) >>> 0;
 
 function compile() {
   const list = [{name: 'air', kind: 'A', cols: ['#000000'], cat: '', hc: .1}].concat(MAT);
-  NM = list.length; DEF = list; NAME = list.map(d => d.name);
+  NM = list.length; DEF = list; NAME = list.map(d => d.name); DN = list.map(d => d.de || d.name);
   list.forEach((d, k) => ID[d.name] = k);
   const F32 = () => new Float32Array(NM), I16 = () => new Int16Array(NM), U8 = () => new Uint8Array(NM);
   KIND = U8(); DENS = F32(); HCS = F32(); CAP = F32(); T0 = F32(); TF = U8(); HOT_T = F32(); HOT_TO = I16(); HOT_ALT = I16(); HOT_ALTP = F32(); COLD_T = F32(); COLD_TO = I16();
@@ -1290,8 +1290,31 @@ function snapshot() { undoStack.push({T: T.slice(), TMP: TMP.slice(), LF: LF.sli
 function undo() { const s = undoStack.pop(); if (!s || s.T.length !== N) return false; T = s.T; TMP = s.TMP; LF = s.LF; AUX = s.AUX; FL = s.FL; EL.fill(0); BT.fill(0); for (let i = 0; i < N; i++) if (FL[i] & F_BURN) BT[i] = 20; P_N = 0; return true }
 
 // ---------------- info for the picker ----------------
+// DN = names to show (German ones when the games list is set to DE), NAME = the real ids
+let DN = [];
+const GER = typeof window !== 'undefined' && !!window.DE;
 function deg(v) { return Math.round(v) + '°' }
+function factsDe(m) {
+  const f = [], k = KIND[m];
+  f.push(['fest', 'Pulver', 'flüssig', 'Gas'][k - 1] || '');
+  if (HOT_T[m] < 1e8) f.push((k === KL ? 'kocht' : k === KW || k === KP ? (KIND[HOT_TO[m]] === KG ? 'verdampft' : 'schmilzt') : 'wird') + ' bei ' + deg(HOT_T[m]) + ' zu ' + DN[HOT_TO[m]] + (HOT_ALT[m] >= 0 ? ' (+ ' + DN[HOT_ALT[m]] + ')' : ''));
+  if (COLD_T[m] > -1e8) f.push((k === KG ? 'kondensiert' : 'gefriert') + ' bei ' + deg(COLD_T[m]) + ' zu ' + DN[COLD_TO[m]]);
+  if (BOOM_R[m]) f.push(BOOM_R[m] > 15 ? 'RIESIGE Explosion' : BOOM_R[m] > 8 ? 'große Explosion' : 'kleine Explosion');
+  else if (IGN[m] < 1e8 && BTIME[m]) f.push('brennt ab ' + deg(IGN[m]) + (BTO[m] ? ', hinterlässt ' + DN[BTO[m]] : ''));
+  if (ELC[m] && RSTY[m] !== RS.lit) f.push('leitet Strom');
+  if (RSTY[m] === RS.lit) f.push('leuchtet mit Strom');
+  if (TAGS[m] & TG.acidproof || TAGS[m] & TG.noble) f.push('säurefest');
+  if (HARD[m] >= 1) f.push('unzerstörbar');
+  if (TAGS[m] & TG.magnetic) f.push('magnetisch');
+  if (k === KP || k === KL) { const w = DENS[m]; if (w < 10) f.push('schwimmt auf Wasser'); else if (w > 60) f.push('superschwer') }
+  if (k === KG) f.push(DENS[m] < .9 ? 'steigt auf' : DENS[m] > 1.1 ? 'sinkt (schwerer als Luft)' : 'schwebt herum');
+  if (T0[m] > 200 || T0[m] < -20) f.push('startet mit ' + deg(T0[m]));
+  if (LIFE1[m] && LIFE_TO[m]) f.push('wird nach einer Weile zu ' + DN[LIFE_TO[m]]);
+  if (RUB[m] > 0 && RUB[m] !== m) f.push('zerbröselt zu ' + DN[RUB[m]]);
+  return f.filter(Boolean);
+}
 function facts(m) {
+  if (GER) return factsDe(m);
   const d = DEF[m], f = [], k = KIND[m];
   f.push(['solid', 'powder', 'liquid', 'gas'][k - 1] || '');
   if (HOT_T[m] < 1e8) f.push((k === KL ? 'boils' : k === KW || k === KP ? (KIND[HOT_TO[m]] === KG ? 'turns to gas' : 'melts') : 'changes') + ' at ' + deg(HOT_T[m]) + ' into ' + NAME[HOT_TO[m]] + (HOT_ALT[m] >= 0 ? ' (+ ' + NAME[HOT_ALT[m]] + ')' : ''));
@@ -1315,22 +1338,24 @@ function reactionsOf(m) {
   for (let u = 0; u < NM; u++) {
     const r = RXT[m * NM + u]; if (!r) continue;
     const k = r - 1, a2 = RX_A2[k], b2 = RX_B2[k];
-    const res = [a2 === -1 ? NAME[m] : a2 ? NAME[a2] : '', b2 === -1 ? NAME[u] : b2 ? NAME[b2] : ''].filter(Boolean);
-    out.push({with: u, text: '+ ' + NAME[u] + (RX_MINT[k] > -1e8 ? ' (hot)' : '') + ' → ' + ([...new Set(res)].join(' + ') || 'nothing')});
+    const res = [a2 === -1 ? DN[m] : a2 ? DN[a2] : '', b2 === -1 ? DN[u] : b2 ? DN[b2] : ''].filter(Boolean);
+    out.push({with: u, text: '+ ' + DN[u] + (RX_MINT[k] > -1e8 ? (GER ? ' (heiß)' : ' (hot)') : '') + ' → ' + ([...new Set(res)].join(' + ') || (GER ? 'nichts' : 'nothing'))});
   }
   return out;
 }
+const HOWT = GER ? {heat: n => n + ' erhitzen', freeze: n => n + ' einfrieren', wait: n => n + ' (warten)', burn: n => n + ' verbrennen', crush: n => n + ' zerkleinern', grow: n => n + ' pflanzen'}
+  : {heat: n => 'heat ' + n, freeze: n => 'freeze ' + n, wait: n => n + ' (wait)', burn: n => 'burn ' + n, crush: n => 'crush ' + n, grow: n => 'grow ' + n};
 function madeFrom(m) {
   const out = [];
   for (let k = 1; k < NM; k++) {
-    if (HOT_TO[k] === m && HOT_T[k] < 1e8 || HOT_ALT[k] === m) out.push('heat ' + NAME[k]);
-    if (COLD_TO[k] === m && COLD_T[k] > -1e8) out.push('freeze ' + NAME[k]);
-    if (LIFE1[k] && LIFE_TO[k] === m) out.push(NAME[k] + ' (wait)');
-    if (BTIME[k] && IGN[k] < 1e8 && (BTO[k] === m || BTO2[k] === m)) out.push('burn ' + NAME[k]);
-    if (RUB[k] === m && k !== m) out.push('crush ' + NAME[k]);
+    if (HOT_TO[k] === m && HOT_T[k] < 1e8 || HOT_ALT[k] === m) out.push(HOWT.heat(DN[k]));
+    if (COLD_TO[k] === m && COLD_T[k] > -1e8) out.push(HOWT.freeze(DN[k]));
+    if (LIFE1[k] && LIFE_TO[k] === m) out.push(HOWT.wait(DN[k]));
+    if (BTIME[k] && IGN[k] < 1e8 && (BTO[k] === m || BTO2[k] === m)) out.push(HOWT.burn(DN[k]));
+    if (RUB[k] === m && k !== m) out.push(HOWT.crush(DN[k]));
   }
-  for (let a = 1; a < NM; a++) for (let b = a; b < NM; b++) { const r = RXT[a * NM + b]; if (r && (RX_A2[r - 1] === m || RX_B2[r - 1] === m)) out.push(NAME[a] + ' + ' + NAME[b]) }
-  for (const s of SPEC) if (s.stemId === m || s.leafId === m || s.fruitId === m || s.rootId === m || s.headIds.includes(m)) { const seed = MAT.find(d => d.beh === 'seed' && d.p && d.p.sp === s.name); if (seed) out.push('grow ' + seed.name) }
+  for (let a = 1; a < NM; a++) for (let b = a; b < NM; b++) { const r = RXT[a * NM + b]; if (r && (RX_A2[r - 1] === m || RX_B2[r - 1] === m)) out.push(DN[a] + ' + ' + DN[b]) }
+  for (const s of SPEC) if (s.stemId === m || s.leafId === m || s.fruitId === m || s.rootId === m || s.headIds.includes(m)) { const seed = MAT.find(d => d.beh === 'seed' && d.p && d.p.sp === s.name); if (seed) out.push(HOWT.grow(seed.de || seed.name)) }
   return [...new Set(out)].slice(0, 6);
 }
 
@@ -1351,10 +1376,14 @@ return {
   setup, init, step, render, brush, pick, save, load, snapshot, undo, facts, reactionsOf, madeFrom, lightning, explode, burst,
   get W() { return W }, get H() { return H }, get NM() { return NM }, get tick() { return tick }, get shake() { return shake }, get particles() { return P_N },
   get T() { return T }, get TMP() { return TMP }, get EL() { return EL }, get SEEN() { return SEEN }, set SEEN(v) { SEEN = v }, get MAKEABLE() { return MAKEABLE },
-  name: k => NAME[k], def: k => DEF[k], id: n => ID[n], kind: k => KIND[k], pal: k => PAL.subarray(k * 4, k * 4 + 4), tex: k => TEX[k], rsty: k => RSTY[k], tags: k => TAGS[k], TG,
+  name: k => NAME[k], dname: k => DN[k], def: k => DEF[k], id: n => ID[n], kind: k => KIND[k], pal: k => PAL.subarray(k * 4, k * 4 + 4), tex: k => TEX[k], rsty: k => RSTY[k], tags: k => TAGS[k], TG,
   setLightSize(w, h) { LW = w; LH = h; LR = new Float32Array(0) },
   takeFound() { const q = foundQ; foundQ = []; return q }, takeSfx() { const q = sfxQ; sfxQ = []; return q },
-  causeText(why, from) { return why >= 0 ? NAME[from] + ' + ' + NAME[why] : ({[-1]: 'heat ', [-2]: 'freeze ', [-3]: 'burn ', [-4]: 'wait for ', [-5]: 'zap ', [-6]: 'crush ', [-7]: 'grow ', [-8]: ''})[why] + (from ? NAME[from] : 'it') },
+  causeText(why, from) {
+    if (why >= 0) return DN[from] + ' + ' + DN[why];
+    if (GER) { const n = from ? DN[from] : 'es'; return ({[-1]: n + ' erhitzen', [-2]: n + ' einfrieren', [-3]: n + ' verbrennen', [-4]: 'auf ' + n + ' warten', [-5]: n + ' unter Strom setzen', [-6]: n + ' zerkleinern', [-7]: n + ' wachsen lassen', [-8]: n})[why] }
+    return ({[-1]: 'heat ', [-2]: 'freeze ', [-3]: 'burn ', [-4]: 'wait for ', [-5]: 'zap ', [-6]: 'crush ', [-7]: 'grow ', [-8]: ''})[why] + (from ? NAME[from] : 'it');
+  },
   createAt(x, y, m) { const i = at(x, y); if (i >= 0) create(i, m); return i }, at, clearAll() { T.fill(0); TMP.fill(AMB); LF.fill(0); AUX.fill(0); FL.fill(0); EL.fill(0); BT.fill(0); P_N = 0 },
   sproutAt(x, y, spName) { const i = at(x, y); if (i >= 0) sprout(i, SPID[spName], 0); return i },
   setTemp(i, v) { TMP[i] = v }, rnd, spec: () => SPEC,

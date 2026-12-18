@@ -108,8 +108,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 <canvas id="c"></canvas>
 
 <div class="hud">
-  <button class="btn" id="back" aria-label="back to games"><svg viewBox="0 0 12 12"><path d="M6 2h2v2H6zM4 4h2v2H4zM2 6h2v0zM4 6h2v2H4zM6 8h2v2H6zM3 5h2v2H3z" fill="currentColor"/></svg></button>
-  <button class="btn" id="mute" aria-label="sound on or off"></button>
+  <button class="btn" id="back" aria-label="back to games" data-de-aria="zurück zu den Spielen"><svg viewBox="0 0 12 12"><path d="M6 2h2v2H6zM4 4h2v2H4zM2 6h2v0zM4 6h2v2H4zM6 8h2v2H6zM3 5h2v2H3z" fill="currentColor"/></svg></button>
+  <button class="btn" id="mute" aria-label="sound on or off" data-de-aria="Ton an oder aus"></button>
 </div>
 
 <div class="over" id="start">
@@ -117,53 +117,55 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h1>Blip Hop</h1>
     <div class="how">
       <canvas id="howc" width="36" height="36"></canvas>
-      <div><b>Tap</b> to let go. Land inside the next ring. Grab stardust, then upgrade Blip and go further!</div>
+      <div data-de="&lt;b&gt;Tippe&lt;/b&gt;, um loszulassen. Lande im nächsten Ring. Sammle Sternenstaub, rüste Blip auf und komm immer weiter!"><b>Tap</b> to let go. Land inside the next ring. Grab stardust, then upgrade Blip and go further!</div>
     </div>
     <div class="curs" id="scur"></div>
-    <button class="go" id="play">PLAY</button>
+    <button class="go" id="play" data-de="SPIELEN">PLAY</button>
     <button class="go alt" id="supg">UPGRADES<span class="badge" hidden>!</span></button>
     <p class="small" id="sbest"></p>
-    <button class="link" id="wipe" hidden>reset progress</button>
+    <button class="link" id="wipe" hidden data-de="Fortschritt löschen">reset progress</button>
   </div>
 </div>
 
 <div class="over" id="end" hidden>
   <div class="card">
     <h1 id="endtitle">Lost in space!</h1>
-    <p>planets hopped</p>
+    <p data-de="Planeten gehüpft">planets hopped</p>
     <div class="big" id="final">0</div>
     <div id="nb"></div>
     <div class="loot" id="loot"></div>
     <div class="row2">
       <button class="go alt" id="eupg">UPGRADES<span class="badge" hidden>!</span></button>
-      <button class="go" id="again">AGAIN!</button>
+      <button class="go" id="again" data-de="NOCHMAL!">AGAIN!</button>
     </div>
-    <button class="home" id="home">back to games</button>
+    <button class="home" id="home" data-de="zurück zu den Spielen">back to games</button>
   </div>
 </div>
 
 <div id="tree" hidden>
   <canvas id="tc"></canvas>
   <div class="tbar">
-    <button class="btn" id="tback" aria-label="back"></button>
+    <button class="btn" id="tback" aria-label="back" data-de-aria="zurück"></button>
     <div class="tcur" id="tcur"></div>
-    <button class="mini" id="tplay">PLAY</button>
+    <button class="mini" id="tplay" data-de="SPIELEN">PLAY</button>
   </div>
-  <div class="zoom"><button class="btn" id="zin" aria-label="zoom in"></button><button class="btn" id="zout" aria-label="zoom out"></button></div>
-  <div id="thint">Drag to look around. Tap an upgrade to see it.<br>Octagons are rare new abilities!</div>
+  <div class="zoom"><button class="btn" id="zin" aria-label="zoom in" data-de-aria="reinzoomen"></button><button class="btn" id="zout" aria-label="zoom out" data-de-aria="rauszoomen"></button></div>
+  <div id="thint" data-de="Zum Umschauen ziehen. Tipp ein Upgrade an, um es zu sehen.&lt;br&gt;Achtecke sind seltene neue Fähigkeiten!">Drag to look around. Tap an upgrade to see it.<br>Octagons are rare new abilities!</div>
   <div id="info" hidden>
     <div class="ihead">
       <div id="iicon"></div>
       <div class="it"><b id="iname"></b><small id="ilv"></small></div>
-      <button class="x" id="ix" aria-label="close">x</button>
+      <button class="x" id="ix" aria-label="close" data-de-aria="schließen">x</button>
     </div>
     <p id="idesc"></p>
     <div id="ifx"></div>
-    <button class="go" id="buy">BUY</button>
+    <button class="go" id="buy" data-de="KAUFEN">BUY</button>
   </div>
 </div>
 
 <script src="tree.js"></script>
+<script src="de.js"></script>
+<script>if (DE) { document.querySelectorAll('[data-de]').forEach(e => e.innerHTML = e.dataset.de); document.querySelectorAll('[data-de-aria]').forEach(e => e.setAttribute('aria-label', e.dataset.deAria)) }</script>
 <script src="game.js"></script>
 <script src="menu.js"></script>
 </body>

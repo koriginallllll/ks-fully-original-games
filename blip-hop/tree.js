@@ -2,6 +2,11 @@
 // Square = normal upgrade, octagon = rare ability, big octagon = legendary.
 // x/y are tree units from the middle (y up is negative). `from` = connected nodes: any one of them bought opens this one.
 
+// language: the games list has an EN/DE switch (kgames.lang); ?lang=de works too
+const LANG = (() => { try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'de' || q === 'en') localStorage.setItem('kgames.lang', q); return localStorage.getItem('kgames.lang') === 'de' ? 'de' : 'en' } catch (e) { return 'en' } })();
+const DE = LANG === 'de', tr = (en, de) => DE ? de : en;
+document.documentElement.lang = LANG;
+
 const SAVE_KEY = 'kgames.blip-hop.save';
 const SV = (() => {
   let s = null;

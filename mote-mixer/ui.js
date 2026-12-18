@@ -38,11 +38,16 @@ $('foundIcon').innerHTML = icon('star');
 // ---------- engine setup ----------
 Sim.setup();
 const NM = Sim.NM;
-const KINDS = ['', 'solid', 'powder', 'liquid', 'gas'];
+const DE = !!window.DE, tr = (en, de) => DE ? de : en;
+const KINDS = DE ? ['', 'Feststoff', 'Pulver', 'Flüssigkeit', 'Gas'] : ['', 'solid', 'powder', 'liquid', 'gas'];
 const CATS = ['Starter', 'Powders', 'Liquids', 'Gases', 'Solids', 'Fire & Boom', 'Metals', 'Rocks & Gems', 'Plants', 'Critters', 'Food', 'Lab', 'Power', 'Weather', 'Weird', 'Colors', 'All'];
+const CAT_DE = {Starter: 'Start', Powders: 'Pulver', Liquids: 'Flüssigkeiten', Gases: 'Gase', Solids: 'Feststoffe', 'Fire & Boom': 'Feuer & Bumm', Metals: 'Metalle', 'Rocks & Gems': 'Steine & Edelsteine',
+  Plants: 'Pflanzen', Critters: 'Tierchen', Food: 'Essen', Lab: 'Labor', Power: 'Strom', Weather: 'Wetter', Weird: 'Verrücktes', Colors: 'Farben', All: 'Alle'};
+const catName = c => DE ? CAT_DE[c] || c : c;
 const pretty = n => n.replace(/(^|\s)\S/g, c => c.toUpperCase()).replace(/\bLed\b/, 'LED').replace(/\bTnt\b/, 'TNT');
+const label = k => DE ? Sim.dname(k) : pretty(Sim.name(k)); // the name shown to the player
 const all = []; for (let k = 1; k < NM; k++) all.push(k);
-const kindName = k => (Sim.tags(k) & Sim.TG.creature) ? 'critter' : (Sim.def(k).beh === 'seed' || Sim.def(k).beh === 'spore') ? 'seed' : KINDS[Sim.kind(k)];
+const kindName = k => (Sim.tags(k) & Sim.TG.creature) ? tr('critter', 'Tierchen') : (Sim.def(k).beh === 'seed' || Sim.def(k).beh === 'spore') ? tr('seed', 'Samen') : KINDS[Sim.kind(k)];
 let makeableCount = 0; for (let k = 1; k < NM; k++) if (Sim.MAKEABLE[k]) makeableCount++;
 
 // ---------- material icons: one sprite sheet, every icon drawn pixel by pixel ----------
@@ -188,7 +193,8 @@ let recent = (store.get(KEY + '.recent') || '').split('|').map(n => Sim.id(n)).f
 if (!recent.length) recent = ['sand', 'water', 'fire', 'wood', 'lava', 'acorn', 'tnt', 'salt', 'ice', 'ant'].map(Sim.id);
 { const saved = Sim.id(store.get(KEY + '.cur') || ''); if (saved) cur = saved }
 const TOOLS = [['draw', 'draw'], ['erase', 'erase'], ['heat', 'heat'], ['cool', 'cool'], ['zap', 'zap'], ['pick', 'pick']];
-$('tools').innerHTML = TOOLS.map(([t, ic]) => `<button class="btn" data-t="${t}" aria-label="${t}">${icon(ic)}</button>`).join('');
+const TOOL_DE = {draw: 'malen', erase: 'radieren', heat: 'heizen', cool: 'kühlen', zap: 'Strom', pick: 'Material aufnehmen'};
+$('tools').innerHTML = TOOLS.map(([t, ic]) => `<button class="btn" data-t="${t}" aria-label="${DE ? TOOL_DE[t] : t}">${icon(ic)}</button>`).join('');
 function setTool(t) { tool = t; for (const b of $('tools').children) b.classList.toggle('on', b.dataset.t === t) }
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.t) });
 setTool('draw');
@@ -201,8 +207,8 @@ function choose(k) {
   showCur();
 }
 function showCur() {
-  setSw($('curSw'), cur, 42); $('curName').textContent = pretty(Sim.name(cur)); $('curKind').textContent = kindName(cur) + ' · ' + Sim.def(cur).cat.toLowerCase();
-  $('recent').innerHTML = recent.map(k => `<button data-k="${k}" class="${k === cur ? 'sel' : ''}" aria-label="${Sim.name(k)}"><i class="sw" style="${swStyle(k, 36)}"></i></button>`).join('');
+  setSw($('curSw'), cur, 42); $('curName').textContent = label(cur); { const kn = kindName(cur), cn = DE ? catName(Sim.def(cur).cat) : Sim.def(cur).cat.toLowerCase(); $('curKind').textContent = kn === cn ? kn : kn + ' · ' + cn }
+  $('recent').innerHTML = recent.map(k => `<button data-k="${k}" class="${k === cur ? 'sel' : ''}" aria-label="${label(k)}"><i class="sw" style="${swStyle(k, 36)}"></i></button>`).join('');
 }
 $('recent').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !held) { cur = +b.dataset.k; if (tool !== 'draw') setTool('draw'); showCur() } });
 holdToInfo($('recent'), b => +b.dataset.k);
@@ -231,7 +237,7 @@ function discover(f) {
 function nextToast() {
   const f = toastQ.shift(); if (!f) { toastBusy = false; return }
   toastBusy = true;
-  setSw($('toastSw'), f.id, 40); $('toastName').textContent = pretty(Sim.name(f.id)); $('toastHow').textContent = HOW[Sim.name(f.id)] || '';
+  setSw($('toastSw'), f.id, 40); $('toastName').textContent = label(f.id); $('toastHow').textContent = HOW[Sim.name(f.id)] || '';
   $('toast').classList.add('show'); sfx('found');
   setTimeout(() => { $('toast').classList.remove('show'); setTimeout(nextToast, 300) }, toastQ.length > 2 ? 1100 : 2000);
 }
@@ -239,20 +245,21 @@ function nextToast() {
 // ---------- picker ----------
 let tab = 'Starter', query = '';
 const catCount = {}; for (const k of all) { const c = Sim.def(k).cat; catCount[c] = (catCount[c] || 0) + 1 } catCount.All = all.length; catCount.Starter = all.filter(k => Sim.def(k).fav).length;
-$('tabs').innerHTML = CATS.map(c => `<button data-c="${c}">${c}<small>${catCount[c] || 0}</small></button>`).join('');
+$('tabs').innerHTML = CATS.map(c => `<button data-c="${c}">${catName(c)}<small>${catCount[c] || 0}</small></button>`).join('');
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tab = b.dataset.c; query = ''; $('search').value = ''; fillGrid(); $('grid').scrollTop = 0 } });
 function listFor() {
   const q = query.trim().toLowerCase();
-  if (q) return all.filter(k => Sim.name(k).includes(q) || (Sim.def(k).desc || '').toLowerCase().includes(q)).sort((a, b) => (Sim.name(b).startsWith(q) - Sim.name(a).startsWith(q)) || (Sim.name(b).includes(q) - Sim.name(a).includes(q)));
+  const nm = k => DE ? Sim.dname(k).toLowerCase() : Sim.name(k);
+  if (q) return all.filter(k => nm(k).includes(q) || Sim.name(k).includes(q) || (Sim.def(k).desc || '').toLowerCase().includes(q)).sort((a, b) => (nm(b).startsWith(q) - nm(a).startsWith(q)) || (nm(b).includes(q) - nm(a).includes(q)));
   if (tab === 'All') return all;
   if (tab === 'Starter') return all.filter(k => Sim.def(k).fav);
   return all.filter(k => Sim.def(k).cat === tab);
 }
-function tileHTML(k, extra) { return `<button class="tile ${k === cur ? 'sel' : ''} ${extra || ''}" data-k="${k}"><i class="sw" style="${swStyle(k, 48)}"></i><b>${pretty(Sim.name(k))}</b></button>` }
+function tileHTML(k, extra) { return `<button class="tile ${k === cur ? 'sel' : ''} ${extra || ''}" data-k="${k}"><i class="sw" style="${swStyle(k, 48)}"></i><b>${label(k)}</b></button>` }
 function fillGrid() {
   for (const b of $('tabs').children) b.classList.toggle('on', !query && b.dataset.c === tab);
   const list = listFor();
-  $('grid').innerHTML = list.length ? list.map(k => tileHTML(k)).join('') : '<div class="empty">nothing called that</div>';
+  $('grid').innerHTML = list.length ? list.map(k => tileHTML(k)).join('') : '<div class="empty">' + tr('nothing called that', 'nichts mit dem Namen') + '</div>';
 }
 $('search').addEventListener('input', () => { query = $('search').value; fillGrid(); $('grid').scrollTop = 0 });
 function openPicker() { $('picker').hidden = false; fillGrid(); const s = $('grid').querySelector('.sel'); if (s) s.scrollIntoView({block: 'center'}); paintStop() }
@@ -273,13 +280,13 @@ holdToInfo($('grid'), b => +b.dataset.k);
 function showInfo(k) {
   const d = Sim.def(k), facts = Sim.facts(k), rx = Sim.reactionsOf(k), made = Sim.madeFrom(k);
   const link = (txt, id) => id ? `<button data-k="${id}">${txt}</button>` : txt;
-  $('info').innerHTML = `<div class="head"><h2>${d.cat}</h2><button class="btn" id="closeInfo" aria-label="close">${icon('x')}</button></div>
-    <div class="top2"><i class="sw" style="${swStyle(k, 72)}"></i><div><h3>${pretty(d.name)}</h3><div class="kind">${kindName(k)}</div></div></div>
+  $('info').innerHTML = `<div class="head"><h2>${catName(d.cat)}</h2><button class="btn" id="closeInfo" aria-label="${tr('close', 'schließen')}">${icon('x')}</button></div>
+    <div class="top2"><i class="sw" style="${swStyle(k, 72)}"></i><div><h3>${label(k)}</h3><div class="kind">${kindName(k)}</div></div></div>
     <p>${d.desc || ''}</p>
     <div class="chips">${facts.slice(1).map(f => `<span>${f}</span>`).join('')}</div>
-    ${rx.length ? `<h4>TOUCHING</h4><ul class="list">${rx.slice(0, 10).map(r => `<li>${r.text.replace('+ ' + Sim.name(r.with), '+ ' + link(Sim.name(r.with), r.with))}</li>`).join('')}</ul>` : ''}
-    ${made.length ? `<h4>HOW TO MAKE IT</h4><ul class="list">${made.map(m => `<li>${m}</li>`).join('')}</ul>` : ''}
-    <button class="go" id="useIt">USE IT</button>`;
+    ${rx.length ? `<h4>${tr('TOUCHING', 'BEI BERÜHRUNG')}</h4><ul class="list">${rx.slice(0, 10).map(r => `<li>${r.text.replace('+ ' + Sim.dname(r.with), '+ ' + link(Sim.dname(r.with), r.with))}</li>`).join('')}</ul>` : ''}
+    ${made.length ? `<h4>${tr('HOW TO MAKE IT', 'SO MACHST DU ES')}</h4><ul class="list">${made.map(m => `<li>${m}</li>`).join('')}</ul>` : ''}
+    <button class="go" id="useIt">${tr('USE IT', 'NEHMEN')}</button>`;
   $('infoSheet').hidden = false;
   $('closeInfo').onclick = () => $('infoSheet').hidden = true;
   $('useIt').onclick = () => { choose(k); $('infoSheet').hidden = true; $('picker').hidden = true; $('book').hidden = true };
@@ -290,9 +297,9 @@ $('infoSheet').addEventListener('click', e => { if (e.target === $('infoSheet'))
 // ---------- discovery book ----------
 function openBook() {
   const got = all.filter(k => Sim.MAKEABLE[k] && SEEN[k]), left = makeableCount - got.length;
-  $('bookTitle').textContent = `Discoveries ${got.length} / ${makeableCount}`;
-  $('bookGrid').innerHTML = (got.length ? got.map(k => tileHTML(k, newSinceBook.has(k) ? 'new' : '')).join('') : '<div class="empty">Nothing yet! Try melting sand with lava, or dropping salt on ice.</div>')
-    + (left > 0 ? `<div class="empty">${left} more to find...</div>` : '');
+  $('bookTitle').textContent = `${tr('Discoveries', 'Entdeckungen')} ${got.length} / ${makeableCount}`;
+  $('bookGrid').innerHTML = (got.length ? got.map(k => tileHTML(k, newSinceBook.has(k) ? 'new' : '')).join('') : '<div class="empty">' + tr('Nothing yet! Try melting sand with lava, or dropping salt on ice.', 'Noch nichts! Schmilz mal Sand mit Lava oder streu Salz auf Eis.') + '</div>')
+    + (left > 0 ? `<div class="empty">${tr(left + ' more to find...', 'noch ' + left + ' zu finden...')}</div>` : '');
   $('book').hidden = false; newSinceBook.clear(); paintStop();
 }
 $('foundBtn').onclick = openBook;

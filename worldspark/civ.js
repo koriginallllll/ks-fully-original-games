@@ -61,7 +61,7 @@ Object.assign(Sim, {
     if (base.length < 4) base = Lang.cap(Lang.fix(L.lex.people + rng.pick(L.E)));
     for (let t = 0; t < 6 && S.kings.some(k => k.base === base); t++) base = Lang.place(L, rng);
     L.name = Lang.adjective(base);
-    if (S.langs.some(o => o !== L && o.name === L.name)) L.name = 'New ' + L.name;
+    if (S.langs.some(o => o !== L && o.name === L.name)) L.name = tr('New ', 'Neu-') + L.name;
     const pool = RACE_CULTURE[R.id], culture = [rng.pick(pool)];
     const c2 = rng.f() < .6 ? rng.pick(pool) : rng.pick(Object.keys(CULTURE)); if (!culture.includes(c2)) culture.push(c2);
     const k = {id: S.nid++, name: '', base, adj: Lang.adjective(base), race: r, col: this.pickColour(x, y), cap: 0, ruler: 0, lang: L.id, rel: 0,
@@ -74,7 +74,7 @@ Object.assign(Sim, {
     this.recount();
     this.crown(k, true);
     this.nameKingdom(k, true);
-    this.log(`The ${R.name} of ${s.name} came together as the ${k.name}.`, {ic: 'crown', k: k.id, x, y, big: true});
+    this.log(tr(`The ${R.name} of ${s.name} came together as the ${k.name}.`, `Neues Reich: ${k.name} (${R.name} aus ${s.name}).`), {ic: 'crown', k: k.id, x, y, big: true});
     return k;
   },
   nameKingdom(k, quiet) {
@@ -82,13 +82,14 @@ Object.assign(Sim, {
     const tier = k.nset >= 7 ? 3 : k.nset >= 3 ? 2 : k.nset >= 2 ? 1 : 0;
     const modern = k.era >= 5 && k.culture.some(c => c === 'mercantile' || c === 'scholarly' || c === 'honorable' || c === 'artisan');
     let name;
-    if (k.rebel && tier < 2) name = `Free ${k.base}`;
+    if (GER) name = deKingName(k, tier, modern);
+    else if (k.rebel && tier < 2) name = `Free ${k.base}`;
     else if (modern) name = `${k.era >= 7 ? 'Star ' : ''}${k.modern} of ${k.base}`;
     else { const t = set[Math.max(tier, k.tier || 0)]; name = (t.includes(' ') || t === 'Empire' || t === 'Horde' || t === 'Clan' || t === 'Tribe' || t === 'Pod' || t === 'Flock' || t === 'Cluster' || t === 'Grove' || t === 'Hold') ? `${k.adj} ${t}` : `${t} of ${k.base}` }
     k.tier = Math.max(k.tier || 0, tier);
     if (name !== k.name) {
       const old = k.name; k.name = name;
-      if (!quiet && old) this.log(`The ${old} became the ${name}.`, {ic: 'crown', k: k.id, big: k.tier >= 2});
+      if (!quiet && old) this.log(tr(`The ${old} became the ${name}.`, `${old} heißt jetzt ${name}.`), {ic: 'crown', k: k.id, big: k.tier >= 2});
     }
   },
   rulerTitle(k) { return RACES[k.race].ruler[k.era] },
@@ -100,17 +101,17 @@ Object.assign(Sim, {
     for (const u of res) { const v = u.age * .5 + u.lvl * 6 + u.kills * 2 + (u.tr.includes('ambitious') ? 8 : 0) + (u.tr.includes('charming') ? 5 : 0) + (u.hero ? 20 : 0); if (v > bv) { bv = v; best = u } }
     best.job = 'leader'; best.st = 'idle'; best.path = null;
     k.ruler = best.id;
-    if (!quiet) this.log(`${best.name} was crowned ${this.rulerTitle(k)} of the ${k.name}.`, {ic: 'crown', k: k.id, x: best.x, y: best.y});
+    if (!quiet) this.log(tr(`${best.name} was crowned ${this.rulerTitle(k)} of the ${k.name}.`, `${k.name}: ${best.name} ist jetzt ${this.rulerTitle(k)}.`), {ic: 'crown', k: k.id, x: best.x, y: best.y});
   },
   checkKingdom(k) {
     const S = this.S;
     const own = S.setts.filter(s => s.k === k.id);
     if (own.length) {
-      if (!this.ST(k.cap) || this.ST(k.cap).k !== k.id) { own.sort((a, b) => b.pop - a.pop); k.cap = own[0].id; this.log(`The ${k.name} moved its capital to ${own[0].name}.`, {ic: 'crown', k: k.id, x: own[0].x, y: own[0].y}) }
+      if (!this.ST(k.cap) || this.ST(k.cap).k !== k.id) { own.sort((a, b) => b.pop - a.pop); k.cap = own[0].id; this.log(tr(`The ${k.name} moved its capital to ${own[0].name}.`, `${k.name} hat eine neue Hauptstadt: ${own[0].name}.`), {ic: 'crown', k: k.id, x: own[0].x, y: own[0].y}) }
       return;
     }
     k.dead = true;
-    this.log(`The ${k.name} has fallen. It lasted ${S.year - k.founded} years.`, {ic: 'ruin', k: k.id, big: true});
+    this.log(tr(`The ${k.name} has fallen. It lasted ${S.year - k.founded} years.`, `${k.name} ist untergegangen, nach ${deYears(S.year - k.founded)}.`), {ic: 'ruin', k: k.id, big: true});
     for (const o of S.kings) { o.wars = o.wars.filter(id => id !== k.id); o.allies = o.allies.filter(id => id !== k.id); if (o.war && o.war.vs === k.id) o.war = null }
     for (const u of S.units) if (u.k === k.id) { u.k = 0; u.s = 0; if (u.job !== 'child') u.job = 'wanderer' }
     S.kings.splice(S.kings.indexOf(k), 1); this.ix.k.delete(k.id);
@@ -124,7 +125,7 @@ Object.assign(Sim, {
     k.warsWon = (k.warsWon || 0) + 1;
     this.overlayDirty = true;
     this.emit({t: 'capture', x: s.x + .5, y: s.y, life: 2, c: k.col});
-    this.log(`The ${k.name} captured ${s.name}${old ? ' from the ' + old.name : ''}!`, {ic: 'sword', k: k.id, x: s.x, y: s.y, big: !!(old && old.cap === s.id)});
+    this.log(tr(`The ${k.name} captured ${s.name}${old ? ' from the ' + old.name : ''}!`, `${k.name} erobert ${s.name}${old ? ' von ' + old.name : ''}!`), {ic: 'sword', k: k.id, x: s.x, y: s.y, big: !!(old && old.cap === s.id)});
     if (old) { if (old.cap === s.id) old.cap = 0; this.recount(); this.checkKingdom(old) }
     if (k.war) k.war.tgt = 0;
   },
@@ -201,7 +202,7 @@ Object.assign(Sim, {
     a.allies = a.allies.filter(id => id !== b.id); b.allies = b.allies.filter(id => id !== a.id);
     S.stats.wars++;
     const cap = this.ST(a.cap);
-    this.log(`WAR! The ${a.name} declared war on the ${b.name} ${why}.`, {ic: 'war', k: a.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
+    this.log(tr(`WAR! The ${a.name} declared war on the ${b.name} ${why}.`, `KRIEG! ${a.name} erklärt ${b.name} den Krieg${deWhy(why)}.`), {ic: 'war', k: a.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
     for (const u of S.units) if ((u.k === a.id || u.k === b.id) && u.job === 'warrior' && this.rng.f() < .1) this.speak(u, true);
     if (!noAllies) for (const id of b.allies.slice()) { const al = this.K(id); if (al && al !== a && this.rng.f() < .7) this.declareWar(al, a, 'to defend their ally', true) }
   },
@@ -213,7 +214,7 @@ Object.assign(Sim, {
     if (a.war && a.war.tgt && this.ST(a.war.tgt) && this.ST(a.war.tgt).k === b.id) a.war = null;
     if (b.war && b.war.tgt && this.ST(b.war.tgt) && this.ST(b.war.tgt).k === a.id) b.war = null;
     const cap = this.ST(a.cap);
-    this.log(`Peace between the ${a.name} and the ${b.name}${why ? ' ' + why : ''} after ${Math.max(1, S.year - d.since)} years of war.`, {ic: 'peace', k: a.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
+    this.log(tr(`Peace between the ${a.name} and the ${b.name}${why ? ' ' + why : ''} after ${Math.max(1, S.year - d.since)} years of war.`, `Frieden zwischen ${a.name} und ${b.name}${deWhy(why)} nach ${deYears(Math.max(1, S.year - d.since))} Krieg.`), {ic: 'peace', k: a.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
   },
   diplomacy() {
     const S = this.S, rng = this.rng, ks = S.kings;
@@ -247,10 +248,10 @@ Object.assign(Sim, {
         if (rng.f() < p) this.makePeace(A, Bk);
         continue;
       }
-      if (d.ally) { if (d.op < 10) { d.ally = 0; A.allies = A.allies.filter(i => i !== Bk.id); Bk.allies = Bk.allies.filter(i => i !== A.id); this.log(`The alliance of the ${A.name} and the ${Bk.name} broke apart.`, {ic: 'peace', k: A.id}) } continue }
+      if (d.ally) { if (d.op < 10) { d.ally = 0; A.allies = A.allies.filter(i => i !== Bk.id); Bk.allies = Bk.allies.filter(i => i !== A.id); this.log(tr(`The alliance of the ${A.name} and the ${Bk.name} broke apart.`, `Das Bündnis von ${A.name} und ${Bk.name} ist zerbrochen.`), {ic: 'peace', k: A.id}) } continue }
       if (d.op > 52 && rng.f() < .12 && A.allies.length < 3 && Bk.allies.length < 3) {
         d.ally = 1; A.allies.push(Bk.id); Bk.allies.push(A.id);
-        this.log(`The ${A.name} and the ${Bk.name} swore an alliance.`, {ic: 'ally', k: A.id, x: ca.x, y: ca.y});
+        this.log(tr(`The ${A.name} and the ${Bk.name} swore an alliance.`, `${A.name} und ${Bk.name} schließen ein Bündnis.`), {ic: 'ally', k: A.id, x: ca.x, y: ca.y});
         continue;
       }
       if (d.truce > S.year) continue;
@@ -281,12 +282,12 @@ Object.assign(Sim, {
     const S = this.S, rng = this.rng, L = this.LG(s.lang);
     const god = Lang.god(L, rng), sym = parent && rng.f() < .5 ? parent.sym : rng.pick(SYMBOLS);
     let name;
-    const base = parent ? (parent.base || parent.name).replace(/^The /, '') : '';
+    const base = parent ? (parent.base || parent.name).replace(/^(The|Der|Die|Das) /, '') : '';
     if (parent) {
       const h = this.ST(parent.home); let dir = '';
       if (h) { const dx = s.x - h.x, dy = s.y - h.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 14) dir = Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 'Northern' : 'Southern') : (dx < 0 ? 'Western' : 'Eastern') }
       const pre = (dir ? [dir] : []).concat(rng.shuffle(['Reformed', 'New', 'True', 'Free', 'Pure', 'Living', 'Hidden', 'Second', 'Old']));
-      name = pre.map(p => p + ' ' + base).find(n => !S.rels.some(r => r.name === n)) || 'Last ' + base;
+      name = pre.map(p => GER ? `${base} (${SPLIT_DE[p]})` : p + ' ' + base).find(n => !S.rels.some(r => r.name === n)) || (GER ? `${base} (letzte Linie)` : 'Last ' + base);
     } else name = rng.pick(RELIGION_FORMS).replace('#G', god).replace('#S', SYMBOL_WORDS[sym]).replace('#A', rng.pick(ADJ));
     for (let t = 0; t < 4 && !parent && S.rels.some(r => r.name === name); t++) name = rng.pick(RELIGION_FORMS).replace('#G', Lang.god(L, rng)).replace('#S', SYMBOL_WORDS[sym]).replace('#A', rng.pick(ADJ));
     const pool = RACE_TENETS[RACES[s.race].id].concat(Object.keys(TENETS));
@@ -302,8 +303,8 @@ Object.assign(Sim, {
     if (prophet) { this.addTrait(prophet, 'prophet'); prophet.job = 'priest'; this.speak(prophet, false) }
     this.overlayDirty = true;
     this.emit({t: 'convert', x: s.x + .5, y: s.y, life: 2.5, c: rel.col});
-    if (parent) this.log(`Schism! In ${s.name}, ${prophet ? prophet.name : 'rebels'} broke away from ${parent.name} and founded ${rel.name}.`, {ic: 'faith', k: k.id, x: s.x, y: s.y, big: true});
-    else this.log(`In ${s.name}, the prophet ${prophet ? prophet.name : ''} began to preach ${rel.name}, worship of ${rel.god}.`, {ic: 'faith', k: k.id, x: s.x, y: s.y, big: true});
+    if (parent) this.log(tr(`Schism! In ${s.name}, ${prophet ? prophet.name : 'rebels'} broke away from ${parent.name} and founded ${rel.name}.`, `Spaltung! In ${s.name} sagt sich ${prophet ? prophet.name : 'eine Gruppe'} von „${parent.name}“ los und gründet „${rel.name}“.`), {ic: 'faith', k: k.id, x: s.x, y: s.y, big: true});
+    else this.log(tr(`In ${s.name}, the prophet ${prophet ? prophet.name : ''} began to preach ${rel.name}, worship of ${rel.god}.`, `In ${s.name} predigt ${prophet ? 'der Prophet ' + prophet.name : 'ein Prophet'} einen neuen Glauben: „${rel.name}“, zu Ehren von ${rel.god}.`), {ic: 'faith', k: k.id, x: s.x, y: s.y, big: true});
     return rel;
   },
   religionYear() {
@@ -318,7 +319,7 @@ Object.assign(Sim, {
         }
       } else if (cap.rel && cap.rel !== k.rel && this.RL(cap.rel)) {
         const old = this.RL(k.rel); k.rel = cap.rel;
-        this.log(`The ${k.name} made ${this.RL(cap.rel).name} its state faith${old ? ', leaving ' + old.name : ''}.`, {ic: 'faith', k: k.id});
+        this.log(tr(`The ${k.name} made ${this.RL(cap.rel).name} its state faith${old ? ', leaving ' + old.name : ''}.`, `${k.name} macht „${this.RL(cap.rel).name}“ zum Staatsglauben${old ? ' und verlässt „' + old.name + '“' : ''}.`), {ic: 'faith', k: k.id});
       }
     }
     for (const s of S.setts) {
@@ -367,12 +368,12 @@ Object.assign(Sim, {
     const newEra = Math.min(7, Math.floor(k.tech / 4));
     if (newEra > k.era) {
       k.era = newEra;
-      this.log(`The ${k.name} entered the ${ERAS[k.era].name}!`, {ic: 'era', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
+      this.log(tr(`The ${k.name} entered the ${ERAS[k.era].name}!`, `${k.name} erreicht die ${ERAS[k.era].name}!`), {ic: 'era', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
       if (cap) this.emit({t: 'era', x: cap.x + .5, y: cap.y + .5, life: 2.5, c: ERAS[k.era].col});
       // towns get new paving over time
       for (const s of this.S.setts) if (s.k === k.id) for (const id of s.blds) { const b = this.BL(id); if (b && b.type === 'hall') this.repave(b, s) }
       this.nameKingdom(k);
-    } else if (!quiet) this.log(`The ${k.name} discovered ${name}: ${txt}.`, {ic: 'tech', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1});
+    } else if (!quiet) this.log(tr(`The ${k.name} discovered ${name}: ${txt}.`, `${k.name} entdeckt ${name}: ${txt}.`), {ic: 'tech', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1});
     if (f.ascend && k.ark) this.launchArk(k);
   },
   launchArk(k) {
@@ -380,7 +381,7 @@ Object.assign(Sim, {
     k.ascended = this.S.year;
     const cap = this.ST(k.cap);
     this.emit({t: 'rocket', x: cap ? cap.x + .5 : 0, y: cap ? cap.y : 0, life: 6});
-    this.log(`The ${k.name} launched the Star Ark! Their people are now among the stars.`, {ic: 'rocket', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
+    this.log(tr(`The ${k.name} launched the Star Ark! Their people are now among the stars.`, `${k.name} startet die Sternenarche! Ihr Volk lebt jetzt zwischen den Sternen.`), {ic: 'rocket', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
   },
 
   // ---------------- culture, art, rebellion, language drift ----------------
@@ -395,16 +396,16 @@ Object.assign(Sim, {
           const who = res.find(u => u.tr.includes('wise') || u.tr.includes('genius')) || rng.pick(res);
           const L = this.LG(cap.lang), places = S.setts.filter(s => s.k === k.id).map(s => s.name);
           const P = rng.f() < .4 && this.RL(k.rel) ? this.RL(k.rel).god : rng.f() < .5 ? rng.pick(places) : Lang.cap(L.lex[rng.pick(['sun', 'moon', 'star', 'sea', 'mountain', 'fire', 'land'])]);
-          const Wd = rng.pick(['Sun', 'Moon', 'River', 'Sword', 'Crown', 'Star', 'Mountain', 'Flame', 'Sea', 'Wind', 'Tower', 'Rose', 'Shadow', 'Wolf', 'Bell', 'Harvest', 'Storm', 'Lantern']);
-          const title = rng.pick(ART_NAMES).replace('#P', P).replace('#A', rng.pick(ADJ)).replace('#W', Wd).replace('#W', rng.pick(['Ash', 'Dawn', 'Iron', 'Silk', 'Stone', 'Salt']));
+          const Wd = rng.pick(GER ? ART_WORDS_DE : ['Sun', 'Moon', 'River', 'Sword', 'Crown', 'Star', 'Mountain', 'Flame', 'Sea', 'Wind', 'Tower', 'Rose', 'Shadow', 'Wolf', 'Bell', 'Harvest', 'Storm', 'Lantern']);
+          const title = rng.pick(ART_NAMES).replace('#P', P).replace('#A', rng.pick(ADJ)).replace('#W', Wd).replace('#W', rng.pick(GER ? ART_WORDS2_DE : ['Ash', 'Dawn', 'Iron', 'Silk', 'Stone', 'Salt']));
           const form = rng.pick(ARTFORMS);
           k.works.push({t: title, f: form, by: who.name, y: S.year}); if (k.works.length > 12) k.works.shift();
           who.famous = (who.famous || 0) + 1;
-          this.log(`${who.name} of ${cap.name} created ${form} "${title}".`, {ic: 'art', k: k.id, x: cap.x, y: cap.y});
+          this.log(tr(`${who.name} of ${cap.name} created ${form} "${title}".`, `${who.name} aus ${cap.name} erschafft „${title}“ (${form}).`), {ic: 'art', k: k.id, x: cap.x, y: cap.y});
         }
       }
       // culture changes with history
-      const add = c => { if (k.culture.includes(c)) return; if (k.culture.length >= 3) k.culture.shift(); k.culture.push(c); this.log(`The ${k.adj} people grew ${CULTURE[c].name.toLowerCase()}: ${CULTURE[c].txt}.`, {ic: 'culture', k: k.id}) };
+      const add = c => { if (k.culture.includes(c)) return; if (k.culture.length >= 3) k.culture.shift(); k.culture.push(c); this.log(tr(`The ${k.adj} people grew ${CULTURE[c].name.toLowerCase()}: ${CULTURE[c].txt}.`, `${k.name} wird ${CULTURE[c].name.toLowerCase()}: ${CULTURE[c].txt}.`), {ic: 'culture', k: k.id}) };
       if ((k.warsWon || 0) >= 3 && rng.f() < .08) add('martial');
       if (k.flags.market && k.gold > 300 && rng.f() < .04) add('mercantile');
       if (k.flags.sail && S.setts.filter(s => s.k === k.id && this.sCache(s).shore.length).length >= 3 && rng.f() < .04) add('seafaring');
@@ -422,13 +423,13 @@ Object.assign(Sim, {
       // language drift in far away towns
       if (dist > 24 && s.lang === cap.lang && S.year - s.founded > 40 && rng.f() < .035) {
         const L = this.newLang(L1, s.name); s.lang = L.id; this.overlayDirty = true;
-        this.log(`In far-off ${s.name}, people now speak ${L.name}, a new tongue grown from ${L1.name}.`, {ic: 'lang', k: k.id, x: s.x, y: s.y});
+        this.log(tr(`In far-off ${s.name}, people now speak ${L.name}, a new tongue grown from ${L1.name}.`, `Im fernen ${s.name} spricht man jetzt ${L.name}, eine neue Sprache, die aus ${L1.name} entstanden ist.`), {ic: 'lang', k: k.id, x: s.x, y: s.y});
         continue;
       }
       // conquered towns slowly learn the rulers' language
       if (s.capturedAt && L1 && L2 && L1.root !== L2.root && S.year - s.capturedAt > 40 && rng.f() < .03) {
         s.lang = cap.lang; this.overlayDirty = true;
-        this.log(`The people of ${s.name} now speak ${L2.name}; ${L1.name} is fading there.`, {ic: 'lang', k: k.id, x: s.x, y: s.y});
+        this.log(tr(`The people of ${s.name} now speak ${L2.name}; ${L1.name} is fading there.`, `In ${s.name} spricht man jetzt ${L2.name}, ${L1.name} stirbt dort langsam aus.`), {ic: 'lang', k: k.id, x: s.x, y: s.y});
       }
       let unrest = dist / 55 + (s.rel && k.rel && s.rel !== k.rel ? .3 : 0) + (L1 && L2 && L1.root !== L2.root ? .25 : L1 !== L2 ? .1 : 0) + (k.wars.length ? .15 : 0) + (s.starve ? .3 : 0) + (1 - (s.happy ?? .6)) * .6 + (s.race !== k.race ? .2 : 0) - k.era * .03;
       if (unrest > .95 && rng.f() < .05 + (unrest - .95) * .2) this.rebel(s);
@@ -451,7 +452,7 @@ Object.assign(Sim, {
     this.crown(k, true);
     this.overlayDirty = true;
     const r = this.U(k.ruler);
-    this.log(`REBELLION! ${s.name}${joined.length > 1 ? ' and ' + (joined.length - 1) + ' more towns' : ''} broke free from the ${old.name}${r ? ', led by ' + r.name : ''}. The ${k.name} speaks ${L.name}.`, {ic: 'rebel', k: k.id, x: s.x, y: s.y, big: true});
+    this.log(tr(`REBELLION! ${s.name}${joined.length > 1 ? ' and ' + (joined.length - 1) + ' more towns' : ''} broke free from the ${old.name}${r ? ', led by ' + r.name : ''}. The ${k.name} speaks ${L.name}.`, `AUFSTAND! ${s.name}${joined.length === 2 ? ' und 1 weitere Stadt' : joined.length > 2 ? ' und ' + (joined.length - 1) + ' weitere Städte' : ''} ${joined.length > 1 ? 'reißen' : 'reißt'} sich von ${old.name} los${r ? ', angeführt von ' + r.name : ''}. ${k.name} spricht ${L.name}.`), {ic: 'rebel', k: k.id, x: s.x, y: s.y, big: true});
     this.emit({t: 'capture', x: s.x + .5, y: s.y, life: 2, c: k.col});
     this.declareWar(old, k, 'to crush the rebels', true);
     this.checkKingdom(old);
