@@ -21,10 +21,11 @@ function showStart() {
   $('wipe').hidden = !SV.runs;
   $('scheat').hidden = !SV.crack;
   setTitle(); updTrophyBtns(); checkSaveTrophies();
-  badge($('supg'));
+  badge($('supg')); dlcSticker();
 }
 const LOOT = DE ? [['head', 'Intro geskippt'], ['planets', 'Planeten'], ['motes', 'Staubkörnchen'], ['bulls', 'Headshots'], ['gold', 'Goldene Planeten'], ['skill', 'Tricks + Fähigkeiten'], ['piggy', 'Sparschwein++']]
   : [['head', 'Skipped intro'], ['planets', 'Planets'], ['motes', 'Dust motes'], ['bulls', 'Headshots'], ['gold', 'Golden planets'], ['skill', 'Tricks + abilities'], ['piggy', 'Piggy Bank++']];
+LOOT.push(DE ? ['interest', 'Stonks-Zinsen'] : ['interest', 'Stonks interest']);
 function showEnd() {
   $('final').textContent = score;
   $('endtitle').textContent = score >= 80 ? tr('Literally GOATED!', 'Absolut GOAT!') : score >= 40 ? tr('Space legend fr!', 'Weltraum-Legende fr!') : score >= 15 ? tr('Sooo close bro!', 'Sooo knapp, Bro!') : tr('Lost in space lol', 'Im All verloren lol');
@@ -37,7 +38,7 @@ function showEnd() {
   $('echeat').hidden = !SV.crack;
   if (run.skill) $('endtitle').textContent = 'SKILL ISSUE';
   updTrophyBtns();
-  badge($('eupg'));
+  badge($('eupg')); dlcSticker();
   $('end').hidden = false;
 }
 function startRun() {
@@ -55,7 +56,7 @@ let TP = 0, tcw = 0, tch = 0, tcx = 0, tcy = 0, ttx = null, tty = null, tTime = 
 let tparts = [], tbg = null, tstars = [], tpop = {};
 const nodeCache = new Map();
 const TB = (() => { const xs = NODES.map(n => n.x * TU), ys = NODES.map(n => n.y * TU); return {x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys)} })();
-const hOf = n => n.shape === 'sq' ? 9 : n.shape === 'oct' ? 12 : 15;
+const hOf = n => ({sq: 9, oct: 12, leg: 15, dlc: 15, myth: 17})[n.shape];
 
 function treeResize() {
   if (!TP) TP = Math.max(2, P);
@@ -75,7 +76,7 @@ function nstate(n) {
   if (l >= n.max) return 'max';
   if (l > 0) return 'own';
   if (isOpen(n)) return 'open';
-  if (n.from.some(id => isOpen(NODE[id]))) return 'peek'; // next to something you can buy: a "?" shape
+  if (n.from.some(id => isOpen(NODE[id])) || n.also.some(id => isOpen(NODE[id]))) return 'peek'; // next to something you can buy: a "?" shape
   return n.shape === 'sq' ? 'hide' : 'tease';               // rare ones always show their shape far away
 }
 const NODE_LOOK = { // border, fill, icon color
@@ -88,18 +89,29 @@ const NODE_LOOK = { // border, fill, icon color
 function nodeSprite(n, st) {
   const key = n.id + ':' + st;
   if (nodeCache.has(key)) return nodeCache.get(key);
-  const h = hOf(n), cut = n.shape === 'sq' ? 1 : n.shape === 'oct' ? 5 : 6, o = h + 2, size = o * 2 + 3;
+  const h = hOf(n), dia = n.shape === 'dlc', myth = n.shape === 'myth', cut = ({sq: 1, oct: 5, leg: 6, dlc: h, myth: 7})[n.shape], o = h + (myth ? 9 : 2), size = o * 2 + 3;
   const c = document.createElement('canvas'); c.width = c.height = size;
   const q = c.getContext('2d');
-  const shp = (hh, cc, col, dy = 0) => { q.fillStyle = col; for (let y = -hh; y <= hh; y++) { const k = Math.max(0, cc - (hh - Math.abs(y))); q.fillRect(o - hh + k, o + y + dy, 2 * hh + 1 - 2 * k, 1) } };
-  const [border, fill, icol] = NODE_LOOK[st](CAT[n.cat]);
+  const shp = (hh, cc, col, dy = 0) => { if (dia) cc = hh; q.fillStyle = col; for (let y = -hh; y <= hh; y++) { const k = Math.max(0, cc - (hh - Math.abs(y))); q.fillRect(o - hh + k, o + y + dy, 2 * hh + 1 - 2 * k, 1) } };
+  const spikes = (len, w0, col, dy = 0) => { // the 4 points on a mythic one
+    q.fillStyle = col;
+    for (let t = 0; t <= len; t++) {
+      const w = Math.round(w0 * (1 - t / len)), r = h + t;
+      q.fillRect(o - w, o - r + dy, 2 * w + 1, 1); q.fillRect(o - w, o + r + dy, 2 * w + 1, 1);
+      q.fillRect(o - r, o - w + dy, 1, 2 * w + 1); q.fillRect(o + r, o - w + dy, 1, 2 * w + 1);
+    }
+  };
+  const C = CAT[n.cat], dark = st === 'tease' && n.dlc; // DLC gates + mythics glow a little even far away
+  const [border, fill, icol] = dark ? [C[2], '#0f1424', C[2]] : NODE_LOOK[st](C);
+  if (myth) { spikes(8, 6, INK, 2); spikes(8, 6, INK); spikes(6, 4, st === 'max' ? C[0] : border) }
   shp(h + 1, cut + 1, INK, 2);       // drop shadow
   shp(h + 1, cut + 1, INK);          // outline
   shp(h, cut, border);
   shp(h - 2, Math.max(0, cut - 1), fill);
-  if (n.shape !== 'sq' && (st === 'max' || st === 'own')) shp(h - 4, Math.max(0, cut - 2), st === 'max' ? CAT[n.cat][0] : fill); // inner glow ring for rare ones
-  if (n.shape !== 'sq' && st === 'max') shp(h - 5, Math.max(0, cut - 3), CAT[n.cat][1]);
-  const icon = st === 'peek' || st === 'tease' ? ICONS.q : ICONS[n.icon], sc = n.shape === 'sq' ? 1 : 2, start = o - Math.floor(9 * sc / 2);
+  if (n.shape !== 'sq' && (st === 'max' || st === 'own')) shp(h - 4, Math.max(0, cut - 2), st === 'max' ? C[0] : fill); // inner glow ring for rare ones
+  if (n.shape !== 'sq' && st === 'max') shp(h - 5, Math.max(0, cut - 3), C[1]);
+  if (dia) shp(h - 7, 0, st === 'max' ? C[0] : border), shp(h - 8, 0, st === 'max' ? C[1] : fill); // a gem inside the gate
+  const icon = st === 'peek' || (st === 'tease' && !dia) ? ICONS.q : ICONS[n.icon], sc = n.shape === 'sq' || dia ? 1 : 2, start = o - Math.floor(9 * sc / 2);
   q.fillStyle = icol;
   icon.forEach((row, y) => { for (let x = 0; x < 9; x++) if (row[x] === '#') q.fillRect(start + x * sc, start + y * sc, sc, sc) });
   const out = {c, o};
@@ -162,8 +174,9 @@ function treeFrame(dt) {
     const sp = nodeSprite(n, st);
     tg.drawImage(sp.c, x - sp.o, y - sp.o - pop);
     if (n.shape !== 'sq' && st !== 'peek') { // rare ones twinkle
-      for (let i = 0; i < (n.shape === 'leg' ? 3 : 2); i++) {
-        const a = tTime * .9 + i * TAU / (n.shape === 'leg' ? 3 : 2) + n.x, rr = h + 4 + Math.sin(tTime * 2 + i);
+      const tw = ({leg: 3, myth: 4})[n.shape] || 2;
+      for (let i = 0; i < tw; i++) {
+        const a = tTime * .9 + i * TAU / tw + n.x, rr = h + 4 + (n.shape === 'myth' ? 5 : 0) + Math.sin(tTime * 2 + i);
         const sx = R0(x + Math.cos(a) * rr), sy = R0(y + Math.sin(a) * rr), on = Math.sin(tTime * 5 + i * 2 + n.y) > .2;
         const col = st === 'tease' ? STAR[2] : CAT[n.cat][0];
         tRect(sx, sy, 1, 1, col);
@@ -205,10 +218,16 @@ function openTree() {
   treeResize();
   if (!treeSeen) { tcx = 0; tcy = -20; treeSeen = true }
   sel = null; $('info').hidden = true; ttx = tty = null;
-  $('thint').hidden = false;
+  const th = $('thint');
+  if (!th.dataset.n) th.dataset.n = th.innerHTML;
+  th.innerHTML = SV.dlcSeen ? th.dataset.n : tr('GIANT DLC installed! 4 new sectors in the far corners: 64 upgrades, 8 DLC powers n 4 MYTHIC ones. Drag to look!', 'GIANT DLC installiert! 4 neue Sektoren in den äußeren Ecken: 64 Upgrades, 8 DLC-Kräfte und 4 MYTHISCHE. Zieh zum Umschauen!');
+  th.classList.toggle('dlc', !SV.dlcSeen);
+  th.hidden = false;
+  if (!SV.dlcSeen) { SV.dlcSeen = 1; saveGame() }
   $('tcur').innerHTML = curHTML(SV.dust, SV.cores);
   last = performance.now();
 }
+function dlcSticker() { for (const id of ['supg', 'eupg']) $(id).querySelector('.dlcnew').hidden = !!SV.dlcSeen }
 function closeTree() {
   treeOpen = false; $('tree').hidden = true;
   if (state !== 'start') reset();
@@ -237,14 +256,18 @@ function select(n) {
 function deselect() { sel = null; $('info').hidden = true; $('thint').hidden = true }
 function showInfo(n) {
   const st = nstate(n), l = lvOf(n.id), C = CAT[n.cat], info = $('info');
-  const kind = n.shape === 'oct' ? tr('RARE ABILITY', 'SELTENE FÄHIGKEIT') : n.shape === 'leg' ? tr('LEGENDARY ABILITY', 'LEGENDÄRE FÄHIGKEIT') : n.id === 'core' ? tr('THE HEART', 'DAS HERZ') : 'UPGRADE';
-  info.hidden = false; info.dataset.shape = n.shape;
+  const kind = n.shape === 'dlc' ? tr('DLC GATE', 'DLC-TOR') : n.shape === 'myth' ? tr('MYTHIC POWER', 'MYTHISCHE KRAFT')
+    : n.shape === 'oct' ? (n.dlc ? tr('DLC ABILITY', 'DLC-FÄHIGKEIT') : tr('RARE ABILITY', 'SELTENE FÄHIGKEIT'))
+    : n.shape === 'leg' ? tr('LEGENDARY ABILITY', 'LEGENDÄRE FÄHIGKEIT') : n.id === 'core' ? tr('THE HEART', 'DAS HERZ') : n.dlc ? tr('DLC UPGRADE', 'DLC-UPGRADE') : 'UPGRADE';
+  info.hidden = false; info.dataset.shape = n.dlc && n.shape !== 'sq' ? (n.shape === 'myth' ? 'myth' : 'dlc') : n.shape;
   const btn = $('buy');
   if (st === 'peek' || st === 'tease') {
-    $('iicon').innerHTML = pixSVG(ICONS.q, '#5d5891', INK);
-    $('iname').textContent = '???'; $('iname').style.color = '#a9a3d6';
+    $('iicon').innerHTML = n.shape === 'dlc' ? pixSVG(ICONS.gate, C[1], INK) : pixSVG(ICONS.q, '#5d5891', INK);
+    $('iname').textContent = n.shape === 'dlc' ? n.name : '???'; $('iname').style.color = n.dlc && n.shape !== 'sq' ? C[0] : '#a9a3d6';
     $('ilv').textContent = kind;
-    $('idesc').textContent = n.shape === 'sq' ? tr('Buy the one next to it to see what this is.', 'Kauf das daneben, dann siehst du, was das ist.') : tr('Somethin rare is hidin here... keep upgradin this way bro!', 'Hier versteckt sich was Seltenes... upgrade weiter in die Richtung, Bro!');
+    $('idesc').textContent = n.shape === 'dlc' ? tr(`Part of the GIANT DLC! Get ${NODE[n.from[0]].name} to open this sector. (Or walk in backwards from a legendary tip.)`, `Teil vom GIANT DLC! Hol dir ${NODE[n.from[0]].name}, dann geht der Sektor auf. (Oder lauf rückwärts von ner legendären Spitze rein.)`)
+      : n.shape === 'myth' ? tr('A MYTHIC power sleeps here... the strongest stuff in the whole game. Max out a DLC ability next to it.', 'Hier schläft ne MYTHISCHE Kraft... das stärkste Zeug im ganzen Spiel. Maxe ne DLC-Fähigkeit daneben.')
+      : n.shape === 'sq' ? tr('Buy the one next to it to see what this is.', 'Kauf das daneben, dann siehst du, was das ist.') : tr('Somethin rare is hidin here... keep upgradin this way bro!', 'Hier versteckt sich was Seltenes... upgrade weiter in die Richtung, Bro!');
     $('ifx').innerHTML = '';
     btn.innerHTML = tr('LOCKED', 'GESPERRT'); btn.className = 'go off';
     return;

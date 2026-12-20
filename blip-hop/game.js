@@ -88,7 +88,8 @@ const MINI = {
   nudge: ['..#..', '...#.', '#####', '...#.', '..#..'],
   bounce: ['#...#', '.#.#.', '..#..', '.....', '#####'],
   life: ['..#..', '.##..', '.###.', '#####', '.###.'],
-  shell: ['#####', '#####', '#####', '.###.', '..#..']
+  shell: ['#####', '#####', '#####', '.###.', '..#..'],
+  bt: ['#####', '.#.#.', '..#..', '.#.#.', '#####']
 };
 function drawMini(name, x, y, col, sz = 1) {
   const m = MINI[name];
@@ -160,6 +161,7 @@ function planetSprite(p) {
     const k = p.pal.kind;
     if (k === 'bands') v += Math.sin((ny + noise(nx * 2, ny * 2, p.id) * .3) * 9) > .3 ? -.2 : .05;
     if (k === 'spots') v += noise(nx * 3 + 9, ny * 3, p.id) > .6 ? .3 : 0;
+    if (k === 'gem') v += (Math.floor((Math.atan2(ny, nx) / TAU + .5) * 7 + nz * 2.2) % 2) ? .3 : -.12; // diamond facets
     const t = v - (dith(x, y) - .5) * .3;
     let col = t > .62 ? light : t > .12 ? base : dark;
     if (k === 'craters') for (const [cx, cy, cr] of p.craters) {
@@ -282,10 +284,11 @@ function newPlanet(x, y, n) {
   const move = (n > 5 && Math.random() < Math.min(.65 + late * .004, (n - 5) * .07) ? rand(25, 65) + late * .35 : 0) * ST.swing;
   const lo = R + 24 + move, hi = WORLD - R - 24 - move;
   if (x == null) x = rand(lo, Math.max(lo, hi));
-  const gold = n > 0 && (n % 10 === 0 || Math.random() < ST.gold);
+  const gold = n > 0 && (n % 10 === 0 || (ST.goldAge && n % ST.goldAge === 0) || Math.random() < ST.gold);
+  const dia = !gold && n > 3 && Math.random() < ST.diamond; // DLC: diamond planets
   return {
-    id: nextId++, n, x, bx: x, y, R, base, r: base * rand(.44, .54), pal: gold ? GOLD_PAL : PLANETS[(n + 2) % PLANETS.length], gold,
-    move, ph: rand(0, TAU), sp: rand(.6, 1.1), ring: gold || Math.random() < .3, visited: false,
+    id: nextId++, n, x, bx: x, y, R, base, r: base * rand(.44, .54), pal: gold ? GOLD_PAL : dia ? DIAMOND_PAL : PLANETS[(n + 2) % PLANETS.length], gold, dia,
+    move, ph: rand(0, TAU), sp: rand(.6, 1.1), ring: gold || dia || Math.random() < .3, visited: false,
     craters: Array.from({length: 4}, () => [rand(-.6, .5), rand(-.6, .5), rand(.14, .26)]),
     face: n === 50, e404: n === 404
   };
@@ -332,13 +335,14 @@ function reset() {
   const head = ST.head;
   nextN = head;
   planets = [newPlanet(WORLD / 2, 0, nextN++)];
-  Object.assign(planets[0], {visited: true, gold: false, pal: PLANETS[(head + 2) % PLANETS.length], ring: false});
+  Object.assign(planets[0], {visited: true, gold: false, dia: false, pal: PLANETS[(head + 2) % PLANETS.length], ring: false});
   while (planets.length < 6) addPlanet();
   blip = {mode: 'orbit', p: planets[0], a: Math.PI * .75, dir: 1, rad: planets[0].R, x: 0, y: 0, vx: 0, vy: 0, t: 0, from: null, loop: 0, mined: 0, inv: 0, nudged: false, bounced: false};
   score = head; shake = 0; camX = 0; egg = null; glitch = 0;
   eggN = Math.max(12, Math.ceil(head / 12) * 12);
   lastTouch = time;
   run = {t0: time, beastN: 0, sixT: 0, dizzyT: 0, djT: 0, dust: 0, cores: 0, by: {}, hops: 0, streak: 0, odNext: ST.odNeed, odT: 0, nudges: ST.nudges, bounces: ST.bounces, lives: ST.lives, shells: ST.shells, sector: Math.floor(head / 20) + 1, head};
+  dlcReset();
   if (head) earn(head * ST.dustHop, 'head');
   skyPal = SKIES[(run.sector - 1) % SKIES.length]; buildSky();
   camY = camT = planets[0].y - viewH * .62;
@@ -350,8 +354,14 @@ const speed = () => Math.min(175 + score * 5 * ST.speedUp, 300) + Math.min(110, 
 // money in the run: multipliers for fire / the legendary doubler, floating +numbers
 function earn(n, cat, x, y, small) {
   n = Math.max(1, Math.round(n * (run.odT > 0 ? ST.odMul : 1) * ST.dmul));
+  const crit = ST.crit && x != null && Math.random() < ST.crit; // DLC: Crit Happens
+  if (crit) n *= ST.critMul;
   run.dust += n; run.by[cat] = (run.by[cat] || 0) + n;
-  if (x != null) addText('+' + n, x, y, small ? FIRE[1] : FIRE[0], small ? .5 : .8);
+  if (crit) {
+    addText('CRIT +' + n, x, y, CAT.dlc[0], 1); DLC_SFX.crit();
+    burst(x, y, CAT.dlc, 8, 70, .4);
+    if (Math.random() < ST.critCore) gainCore(1, x, y - 8);
+  } else if (x != null) addText('+' + n, x, y, small ? FIRE[1] : FIRE[0], small ? .5 : .8);
   return n;
 }
 function gainCore(n, x, y) {
@@ -372,6 +382,7 @@ function launch() {
   b.vx = -Math.sin(a) * b.dir * v;
   b.vy = Math.cos(a) * b.dir * v;
   b.mode = 'fly'; b.t = 0; b.from = b.p; b.nudged = false; b.bounced = false; b.wallL = b.wallR = b.ponged = 0; b.dizzy = 0;
+  dlcLaunch();
   sfx.go();
 }
 function nudge() {
@@ -423,6 +434,7 @@ function newHop(p, bimp, quiet) {
   if (ST.wish && h % ST.wishEvery === 0) spawnWish();
   if (ST.vacuum && h % 5 === 0) vacuum();
   if (score % 20 === 0) newSector();
+  dlcHop(p, quiet);
   eggHop(p, bimp);
   if (!quiet) sfx.hop(score);
   SV.pend = {dust: run.dust, cores: run.cores}; saveGame(); // so a closed app still pays out
@@ -571,6 +583,8 @@ function cheatsChanged() {
   if (ST.bounces > old.bounces) run.bounces += ST.bounces - old.bounces;
   if (ST.lives > old.lives) run.lives += ST.lives - old.lives;
   if (ST.shells > old.shells) run.shells += ST.shells - old.shells;
+  if (ST.bounces < old.bounces) run.bounces = Math.min(run.bounces, ST.bounces);
+  if (ST.ufos !== old.ufos) makeUfos();
   spriteCache.clear();
 }
 function eggBack() {
@@ -588,7 +602,10 @@ function endRun() {
   state = 'over';
   const piggy = Math.round(run.dust * ST.endBonus);
   if (piggy) run.by.piggy = piggy;
-  run.total = run.dust + piggy;
+  const paid = ST.stonks && run.hops >= 10, interest = paid ? Math.min(ST.stonksCap, Math.round(SV.dust * ST.stonks)) : 0; // DLC: Stonks Account
+  if (interest) run.by.interest = interest;
+  if (paid && ST.stonksCore) run.cores += ST.stonksCore;
+  run.total = run.dust + piggy + interest;
   SV.dust += run.total; SV.cores += run.cores; SV.runs++; SV.total += run.total; SV.pend = null;
   run.isNew = score > best;
   if (run.died) { if (run.hops === 0) { SV.fails = (SV.fails || 0) + 1; if (SV.fails >= 3) { run.skill = 1; trophy('skill') } } else SV.fails = 0 }
@@ -601,6 +618,7 @@ function endRun() {
 
 function update(dt) {
   if (CH().slowmo) dt *= .5;
+  if (run && run.btOn && blip.mode === 'fly') dt *= .4; // DLC: bullet time
   time += dt;
   const b = blip, play = state === 'play';
   for (const p of planets) if (p.move) p.x = p.bx + Math.sin(time * p.sp + p.ph) * p.move;
@@ -720,6 +738,7 @@ function update(dt) {
       wish = null;
     } else if (wish.x < x0 - 30 || wish.x > x0 + viewW + 30) wish = null;
   }
+  dlcUpdate(dt, play);
   camY += (camT - camY) * Math.min(1, dt * 3.5);
   while (planets[planets.length - 1].y > camY - viewH) addPlanet();
   const keep = camY + viewH + 300;
@@ -783,6 +802,12 @@ function drawPlanet(p) {
     const my = R0(y + r * .35);
     if (p.visited) { rect(x - 3, my, 7, 1, INK); rect(x - 4, my - 1, 1, 1, INK); rect(x + 4, my - 1, 1, 1, INK) } // smile
     else { rect(x - 1, my - 1, 3, 3, INK) } // "o"
+  }
+  if (p.dia && !p.visited) for (let i = 0; i < 4; i++) { // diamond sparkles (DLC)
+    const a = -time * 1.6 + i * TAU / 4, rr = p.r * s + 3 + 3 * Math.sin(time * 4 + i), on = Math.sin(time * 7 + i * 1.7) > -.2;
+    const sx = R0(x + Math.cos(a) * rr), sy = R0(y + Math.sin(a) * rr);
+    rect(sx, sy, 1, 1, '#ffffff');
+    if (on) { rect(sx - 1, sy, 1, 1, DIAMOND_PAL.c[1]); rect(sx + 1, sy, 1, 1, DIAMOND_PAL.c[1]); rect(sx, sy - 1, 1, 1, DIAMOND_PAL.c[1]); rect(sx, sy + 1, 1, 1, DIAMOND_PAL.c[1]); rect(sx, sy - 2, 1, 1, DIAMOND_PAL.c[0]); rect(sx, sy + 2, 1, 1, DIAMOND_PAL.c[0]) }
   }
   if (p.gold && !p.visited) for (let i = 0; i < 3; i++) { // golden twinkles
     const a = time * 1.3 + i * 2.1, rr = p.r * s + 4 + 2 * Math.sin(time * 3 + i), on = Math.sin(time * 6 + i * 2) > 0;
@@ -903,14 +928,16 @@ function drawHUD() {
   if (ST.bounces) items.push(['bounce', run.bounces, RARE[0]]);
   if (ST.lives) items.push(['life', run.lives, FIRE[2]]);
   if (ST.shells || run.shells) items.push(['shell', run.shells, CAT.tough[0]]);
+  if (run.btLeft > 0 || run.btOn) items.push(['bt', run.btLeft + run.btOn, CAT.dlc[0]]);
   if (items.length) {
-    const iw = 5 * hs + 3 + 4 * hs, gap = 7 * hs, total = items.length * iw + (items.length - 1) * gap;
+    for (const it of items) { it[3] = it[1] > 99 ? 'MAX' : String(it[1]); it[4] = 5 * hs + 3 + textW(it[3], hs) }
+    const gap = (items.length > 4 ? 5 : 7) * hs, total = items.reduce((a, it) => a + it[4], 0) + (items.length - 1) * gap;
     let ix = R0(cw / 2 - total / 2);
     const iy = ch - R0(satBot / P) - 5 * hs - 8;
-    for (const [name, n, col] of items) {
+    for (const [name, n, col, str, w] of items) {
       drawMini(name, ix, iy, n ? col : STAR[2], hs);
-      drawText(String(n), ix + 5 * hs + 3, iy, n ? STAR[0] : STAR[2], hs, 'l');
-      ix += iw + gap;
+      drawText(str, ix + 5 * hs + 3, iy, n ? STAR[0] : STAR[2], hs, 'l');
+      ix += w + gap;
     }
     if (ST.nudges && run.nudges && blip.mode === 'fly' && run.hops < 6) drawText(tr('TAP TO STEER', 'TIPP ZUM LENKEN'), cw / 2, iy - 5 * hs - 6, RARE[0], hs);
   }
@@ -957,6 +984,7 @@ function draw() {
   if (wish) drawWish();
   drawMoons();
   drawBlip();
+  dlcDraw();
   for (const t of texts) drawText(t.str, px(t.x), py(t.y), t.col, 1);
   if (!COVER && (state === 'play' || state === 'dying')) drawHUD();
   if (banner) {

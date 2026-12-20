@@ -50,6 +50,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .badge{position:absolute;top:-13px;right:-9px;width:26px;height:26px;background:var(--sun);color:var(--ink);border:3px solid var(--ink);font-size:18px;
   display:grid;place-items:center;text-shadow:none;box-sizing:border-box;animation:bob .7s steps(2) infinite}
 .badge[hidden]{display:none}
+.dlcnew{position:absolute;top:-14px;left:-10px;padding:2px 6px;background:#3fe0c5;color:#0a0a14;border:3px solid var(--ink);font-size:14px;line-height:1.1;text-shadow:none;transform:rotate(-8deg);animation:dlcb .8s steps(2) infinite}
+.dlcnew[hidden]{display:none}
+@keyframes dlcb{50%{transform:rotate(-8deg) translateY(-3px)}}
 @keyframes bob{50%{transform:translateY(-4px)}}
 .home{margin-top:12px;width:100%;height:46px;border:3px solid var(--ink);background:var(--panel2);font-size:18px;box-shadow:0 4px 0 var(--ink)}
 .home:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
@@ -81,10 +84,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .zoom .btn{width:44px;height:44px}
 #thint{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 16px);text-align:center;font-size:16px;color:var(--dim);text-shadow:2px 2px 0 var(--ink);pointer-events:none}
 #thint[hidden]{display:none}
+#thint.dlc{color:#3fe0c5;font-size:18px}
 #info{position:absolute;z-index:1;left:calc(env(safe-area-inset-left) + 10px);right:calc(env(safe-area-inset-right) + 10px);bottom:calc(env(safe-area-inset-bottom) + 12px);
   max-width:420px;margin:0 auto;padding:12px 14px 14px;background:var(--panel);border:4px solid var(--ink);box-shadow:inset 0 4px 0 var(--panel2),0 8px 0 var(--ink);box-sizing:border-box}
 #info[hidden]{display:none}
 #info[data-shape=oct]{border-color:#55307a;box-shadow:inset 0 4px 0 #3d2f6e,0 0 0 3px var(--ink),0 8px 0 3px var(--ink)}
+#info[data-shape=dlc]{border-color:#1a6b6a;box-shadow:inset 0 4px 0 #1f3f48,0 0 0 3px var(--ink),0 8px 0 3px var(--ink)}
+#info[data-shape=myth]{border-color:#7a1f6b;box-shadow:inset 0 4px 0 #4a2050,0 0 0 3px var(--ink),0 8px 0 3px var(--ink)}
 #info[data-shape=leg]{border-color:#b8661f;box-shadow:inset 0 4px 0 #4a3a2a,0 0 0 3px var(--ink),0 8px 0 3px var(--ink)}
 .ihead{display:flex;gap:10px;align-items:center}
 #iicon{flex:none;width:44px;height:44px;background:#17153a;border:3px solid var(--ink);display:grid;place-items:center}
@@ -213,7 +219,7 @@ html[lang=de] #auto.on::after{content:' AN'}
     </div>
     <div class="curs" id="scur"></div>
     <button class="go" id="play" data-de="SPIELEN">PLAY</button>
-    <button class="go alt" id="supg">UPGRADES<span class="badge" hidden>!</span></button>
+    <button class="go alt" id="supg">UPGRADES<span class="badge" hidden>!</span><span class="dlcnew" hidden>NEW DLC!</span></button>
     <p class="small" id="sbest"></p>
     <div class="row2"><button class="go gold" id="strophy" aria-label="trophies" data-de-aria="Trophäen"><span class="cup"></span><b>0/0</b></button><button class="go cheatgo" id="scheat" hidden>0101 CHEATS</button></div>
     <button class="link" id="wipe" hidden data-de="Fortschritt löschen">reset progress</button>
@@ -228,7 +234,7 @@ html[lang=de] #auto.on::after{content:' AN'}
     <div id="nb"></div>
     <div class="loot" id="loot"></div>
     <div class="row2">
-      <button class="go alt" id="eupg">UPGRADES<span class="badge" hidden>!</span></button>
+      <button class="go alt" id="eupg">UPGRADES<span class="badge" hidden>!</span><span class="dlcnew" hidden>NEW DLC!</span></button>
       <button class="go" id="again" data-de="NOCHMAL!">RUN IT BACK</button>
     </div>
     <div class="row2"><button class="go gold" id="etrophy" aria-label="trophies" data-de-aria="Trophäen"><span class="cup"></span><b>0/0</b></button><button class="go cheatgo" id="echeat" hidden>0101 CHEATS</button></div>
@@ -288,6 +294,7 @@ html[lang=de] #auto.on::after{content:' AN'}
 
 <script src="tree.js"></script>
 <script src="de.js"></script>
+<script src="dlc.js"></script>
 <script>if (DE) { document.querySelectorAll('[data-de]').forEach(e => e.innerHTML = e.dataset.de); document.querySelectorAll('[data-de-aria]').forEach(e => e.setAttribute('aria-label', e.dataset.deAria)) }</script>
 <script src="game.js"></script>
 <script src="cheats.js"></script>

@@ -238,11 +238,13 @@ const NODES = [
     desc: "Shooting stars fly slower n are easier to catch.", fx: l => '-' + 25 * l + '% star speed'}
 ];
 const NODE = {};
-for (const n of NODES) { n.shape = n.shape || 'sq'; n.from = n.from || []; NODE[n.id] = n }
+const addNode = n => { n.shape = n.shape || 'sq'; n.from = n.from || []; n.also = n.also || []; NODE[n.id] = n };
+NODES.forEach(addNode);
 
 function dustCost(n, l = lvOf(n.id)) { return n2(n.cost[0] * Math.pow(n.cost[1], l)) }
 function coreCost(n, l = lvOf(n.id)) { return Array.isArray(n.core) ? n.core[l] || 0 : n.core || 0 }
-const isOpen = n => !n.from.length || n.from.some(id => lvOf(id) > 0);
+// `from` = the normal way in (drawn as lines), `also` = it opens from the other side too (DLC rings can be walked both ways)
+const isOpen = n => !n.from.length || n.from.some(id => lvOf(id) > 0) || n.also.some(id => lvOf(id) > 0);
 function canBuy(n) { const l = lvOf(n.id); return l < n.max && isOpen(n) && SV.dust >= dustCost(n) && SV.cores >= coreCost(n) }
 function buy(n) {
   if (!canBuy(n)) return false;
@@ -253,7 +255,8 @@ function buy(n) {
 }
 const affordable = () => NODES.filter(canBuy).length;
 
-// everything a run needs to know, worked out from the levels
+// everything a run needs to know, worked out from the levels. Add-ons (the DLC) push a function (o, L) here.
+const STAT_HOOKS = [];
 function stats() {
   const L = lvOf;
   const o = {
@@ -295,6 +298,7 @@ function stats() {
     moons: L('o_moon') ? 1 + L('mo3') : 0, moonR: 16 * (1 + .3 * L('mo1')), moonDust: L('mo2'), moonBreak: L('mo4') > 0,
     wish: L('o_wish') > 0, wishEvery: 12 - 2 * L('ws1'), wishDust: 25 + 25 * L('ws2'), wishSlow: 1 - .25 * L('ws3')
   };
+  for (const f of STAT_HOOKS) f(o, L);
   // secret cheat codes (from the crack in the universe on planet 12)
   const C = SV.cheats || {};
   if (C.x10) o.dmul *= 10;
