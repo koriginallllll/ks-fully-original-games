@@ -48,6 +48,7 @@ const RARE = CAT.rare;
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const dith = (x, y) => (BAYER[y & 3][x & 3] + .5) / 16;
 function hash(x, y, sd) { let h = (x * 374761393 + y * 668265263 + sd * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
+const ih = (x, y, sd) => (hash(x, y, sd) * 1e6) | 0; // whole-number version
 function noise(x, y, sd) { // smooth value noise
   const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
   const a = hash(xi, yi, sd), b = hash(xi + 1, yi, sd), c = hash(xi, yi + 1, sd), d = hash(xi + 1, yi + 1, sd);
@@ -232,7 +233,9 @@ const sfx = {
   buy: () => [523, 784, 1047].forEach((f, i) => beep(f, f, .08, .05, i * .06)),
   big: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, f * 1.01, .1, .05, i * .07)),
   nope: () => beep(160, 110, .14, .05),
-  tick: () => beep(900, 900, .02, .025)
+  tick: () => beep(900, 900, .02, .025),
+  glitch: () => { crunch(.1); for (let i = 0; i < 7; i++) { const f = 200 + Math.random() * 1600; beep(f, f * (Math.random() < .5 ? .5 : 2), .05, .04, i * .05) } },
+  hiss: () => { if (time - moteTick < .25) return; moteTick = time; beep(2400 + Math.random() * 800, 1800, .03, .012) }
 };
 
 const svgIcon = d => `<svg viewBox="0 0 12 12"><path d="${d}" fill="currentColor"/></svg>`;
@@ -244,6 +247,12 @@ const muteIcon = () => muted
 let planets = [], blip, parts = [], rings = [], texts = [], motes = [], rocks = [], gates = [], wish = null, banner = null, run = null;
 let score = 0, camY = 0, camT = 0, state = 'start', time = 0, shake = 0, deadAt = 0, nextId = 1, nextN = 0, shoot = null, flash = 0, hook = null;
 let best = parseInt(store.get(BEST_KEY) || '0', 10) || 0;
+// secret: on planet 12 fly off the RIGHT side, the screen follows, and there is a crack in the universe
+let camX = 0, egg = null, eggN = 12, glitch = 0;
+const GREEN = ['#d8ffe0', '#5dff8a', '#22b04c', '#0e5c2a'];
+const RAINBOW = [['#ffd0d0', '#ff4d6d', '#8c1c3a'], ['#ffe3c4', '#ff9a2e', '#8c4a14'], ['#fff6c4', '#ffe14a', '#8c7414'], ['#d8ffd0', '#5ce65c', '#1e6b2a'], ['#d0f0ff', '#4db8ff', '#1c4a8c'], ['#ead0ff', '#a66bff', '#4a1c8c']];
+const CH = () => SV.cheats || {};
+const cyc = (arr, v) => arr[((Math.floor(v) % arr.length) + arr.length) % arr.length];
 
 function newPlanet(x, y, n) {
   const late = clamp(n - 40, 0, 80); // past planet 40 space keeps getting harder
@@ -253,7 +262,7 @@ function newPlanet(x, y, n) {
   if (x == null) x = rand(lo, Math.max(lo, hi));
   const gold = n > 0 && (n % 10 === 0 || Math.random() < ST.gold);
   return {
-    id: nextId++, n, x, bx: x, y, R, r: base * rand(.44, .54), pal: gold ? GOLD_PAL : PLANETS[(n + 2) % PLANETS.length], gold,
+    id: nextId++, n, x, bx: x, y, R, base, r: base * rand(.44, .54), pal: gold ? GOLD_PAL : PLANETS[(n + 2) % PLANETS.length], gold,
     move, ph: rand(0, TAU), sp: rand(.6, 1.1), ring: gold || Math.random() < .3, visited: false,
     craters: Array.from({length: 4}, () => [rand(-.6, .5), rand(-.6, .5), rand(.14, .26)])
   };
@@ -303,7 +312,8 @@ function reset() {
   Object.assign(planets[0], {visited: true, gold: false, pal: PLANETS[(head + 2) % PLANETS.length], ring: false});
   while (planets.length < 6) addPlanet();
   blip = {mode: 'orbit', p: planets[0], a: Math.PI * .75, dir: 1, rad: planets[0].R, x: 0, y: 0, vx: 0, vy: 0, t: 0, from: null, loop: 0, mined: 0, inv: 0, nudged: false, bounced: false};
-  score = head; shake = 0;
+  score = head; shake = 0; camX = 0; egg = null; glitch = 0;
+  eggN = Math.max(12, Math.ceil(head / 12) * 12);
   run = {dust: 0, cores: 0, by: {}, hops: 0, streak: 0, odNext: ST.odNeed, odT: 0, nudges: ST.nudges, bounces: ST.bounces, lives: ST.lives, shells: ST.shells, sector: Math.floor(head / 20) + 1, head};
   if (head) earn(head * ST.dustHop, 'head');
   skyPal = SKIES[(run.sector - 1) % SKIES.length]; buildSky();
@@ -371,10 +381,10 @@ function newHop(p, bimp, quiet) {
   p.mine = 0;
   const strMul = 1 + ST.streakPct * Math.min(run.streak, 10);
   earn(ST.dustHop * strMul, 'planets', quiet ? null : b.x, b.y - 10);
-  if (ST.bull && bimp < p.R * ST.bullZone) { earn(ST.bull, 'bulls'); addText(tr('BULLSEYE!', 'VOLLTREFFER!'), b.x, b.y - 20, FIRE[1], 1); run.bullN = (run.bullN || 0) + 1 }
+  if (ST.bull && bimp < p.R * ST.bullZone) { earn(ST.bull, 'bulls'); addText('HEADSHOT!', b.x, b.y - 20, FIRE[1], 1); run.bullN = (run.bullN || 0) + 1 }
   if (p.gold) { gainCore(ST.goldCores, b.x, b.y - 12); earn(ST.goldDust, 'gold'); if (!quiet) sfx.gold() }
   if (b.nudged && ST.nudgeCash) earn(ST.nudgeCash, 'skill', b.x + 10, b.y - 4, true);
-  if (b.bounced && ST.trick) { earn(ST.trick, 'skill'); addText(tr('TRICK SHOT!', 'TRICKSCHUSS!'), b.x, b.y - 28, STAR[0], 1) }
+  if (b.bounced && ST.trick) { earn(ST.trick, 'skill'); addText('TRICKSHOT!', b.x, b.y - 28, STAR[0], 1) }
   b.nudged = b.bounced = false;
   const h = run.hops;
   if (ST.nudgeRefill && h % ST.nudgeRefill === 0 && run.nudges < ST.nudges) run.nudges++;
@@ -382,7 +392,7 @@ function newHop(p, bimp, quiet) {
   if (ST.shellRegrow && h % ST.shellRegrow === 0 && run.shells < ST.shells) run.shells++;
   if (ST.over && run.streak >= run.odNext) {
     run.odT = ST.odDur; run.odNext = run.streak + ST.odNeed;
-    showBanner(tr('OVERDRIVE!', 'VOLLGAS!'), 'x' + tr(ST.odMul, String(ST.odMul).replace('.', ',')) + tr(' DUST', ' STAUB'), FIRE[2]); sfx.over();
+    showBanner(tr('BEAST MODE!', 'BEAST-MODUS!'), 'x' + tr(ST.odMul, String(ST.odMul).replace('.', ',')) + tr(' DUST', ' STAUB'), FIRE[2]); sfx.over();
   }
   if (ST.wish && h % ST.wishEvery === 0) spawnWish();
   if (ST.vacuum && h % 5 === 0) vacuum();
@@ -393,7 +403,7 @@ function newHop(p, bimp, quiet) {
 function newSector() {
   run.sector = Math.floor(score / 20) + 1;
   skyPal = SKIES[(run.sector - 1) % SKIES.length]; buildSky();
-  showBanner(tr('SECTOR ', 'SEKTOR ') + run.sector, ST.sectorPrize ? '+' + earn(ST.sectorPrize, 'skill') + tr(' DUST', ' STAUB') : tr('NEW SPACE', 'NEUES ALL'), STAR[0]);
+  showBanner('ZONE ' + run.sector, ST.sectorPrize ? '+' + earn(ST.sectorPrize, 'skill') + tr(' DUST', ' STAUB') : tr('NEW ZONE', 'NEUE ZONE'), STAR[0]);
   flash = .2; sfx.sector();
 }
 function spawnWish() {
@@ -401,7 +411,7 @@ function spawnWish() {
   const next = planets.filter(p => !p.visited).sort((a, c) => c.y - a.y)[0];
   const y = next ? (blip.p.y + next.y) / 2 : blip.y - 90, left = Math.random() < .5;
   wish = {x: left ? x0 - 12 : x0 + viewW + 12, y0: y, y, vx: (left ? 1 : -1) * 62 * ST.wishSlow, t: 0};
-  addText(tr('WISHING STAR!', 'WUNSCHSTERN!'), blip.x, blip.y - 30, FIRE[1], 1.2);
+  addText(tr('SHOOTING STAR!', 'STERNSCHNUPPE!'), blip.x, blip.y - 30, FIRE[1], 1.2);
   sfx.wish();
 }
 function vacuum() {
@@ -428,11 +438,12 @@ function warp(gt) {
   b.x = t.x; b.y = t.y + t.R;
   camY = camT = t.y - viewH * .62;
   flash = .35; sfx.warp();
-  addText('WARP +' + K, b.x, b.y - 22, RARE[0], 1.2);
+  addText('PORTAL +' + K, b.x, b.y - 22, RARE[0], 1.2);
   if (ST.warpDust) earn(ST.warpDust, 'skill', b.x, b.y - 12);
   if (Math.random() < ST.warpCore) gainCore(1, b.x, b.y - 20);
 }
 function die() {
+  if (CH().god && state === 'play') { godSave(); return }
   if (run.lives > 0) { revive(); return }
   blip.mode = 'dead'; state = 'dying'; deadAt = time; shake = 4;
   burst(blip.x, blip.y, FIRE, 46, 260, 1.1);
@@ -454,8 +465,72 @@ function revive() {
   if (ST.emberShell) run.shells++;
   rings.push({t: 0, col: FIRE[1], max: p.R * 2.2, p});
   burst(b.x, b.y, FIRE, 30, 200, .8);
-  showBanner(tr('PHOENIX!', 'PHÖNIX!'), run.lives ? tr(run.lives + ' LEFT', 'NOCH ' + run.lives) : tr('LAST LIFE', 'LETZTES LEBEN'), FIRE[2]);
+  showBanner('RESPAWN!', run.lives ? tr(run.lives + ' LEFT', 'NOCH ' + run.lives) : tr('LAST LIFE', 'LETZTES LEBEN'), FIRE[2]);
   shake = 2; sfx.phoenix();
+}
+function godSave() { // god mode: you just pop back on the last planet
+  const b = blip, p = b.from && planets.includes(b.from) ? b.from : b.p;
+  Object.assign(b, {mode: 'orbit', p, a: -Math.PI / 2, dir: 1, rad: p.R, loop: 0, mined: 0, inv: .8, from: null});
+  b.x = p.x; b.y = p.y - p.R;
+  camT = p.y - viewH * .62;
+  rings.push({t: 0, col: GREEN[1], max: p.R * 2, p});
+  burst(b.x, b.y, GREEN, 20, 150, .6);
+  addText(tr('GOD MODE', 'GOD-MODUS'), b.x, b.y - 16, GREEN[1], 1);
+  sfx.bounce();
+}
+function startEgg() {
+  const b = blip;
+  egg = {t: 0, p: b.from, cx: x0 + viewW + 300, cy: b.y, hit: 0};
+  b.mode = 'egg'; shake = 1.5; sfx.glitch();
+}
+function updEgg(dt) {
+  const b = blip, e = egg;
+  e.t += dt;
+  if (e.hit) {
+    e.hit += dt; glitch = Math.max(glitch, .5);
+    if (Math.random() < dt * 60) { const a = rand(0, TAU), v = rand(40, 200); parts.push({x: e.cx, y: b.y + rand(-30, 30), vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: rand(.3, .8), cols: GREEN, big: true}) }
+    if (e.hit > .9 && typeof openCheats === 'function') { e.hit = -1; openCheats('game') }
+    return;
+  }
+  // bend toward flying straight to the right, keep the speed
+  const sp = Math.max(170, Math.hypot(b.vx, b.vy)), va = Math.atan2(b.vy, b.vx), na = va + clamp(angDiff(0, va), -dt * 2.4, dt * 2.4);
+  b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  // first Blip hits the edge, then the screen starts moving with it (and catches up so you see the crack coming)
+  const f = clamp(e.t / 1.4, 0, 1), hold = (viewW - 8) + (viewW * .38 - (viewW - 8)) * f * f * (3 - 2 * f);
+  camX = Math.max(camX, b.x - x0 - hold);
+  camT = b.y - viewH * .5;
+  e.cy += (b.y - e.cy) * Math.min(1, dt * .8);
+  const near = 1 - clamp((e.cx - b.x) / 300, 0, 1);
+  glitch = Math.max(glitch, near * near * .35);
+  if (Math.random() < dt * (8 + near * 30)) parts.push({x: e.cx + rand(-6, 6), y: e.cy + rand(-viewH * .6, viewH * .6), vx: rand(-50, -10), vy: rand(-15, 15), life: 0, max: rand(.4, 1), cols: GREEN, big: false});
+  if (near > .3) sfx.hiss();
+  if (b.x >= e.cx - 3) { // into the crack!
+    e.hit = .001; b.vx = b.vy = 0; b.x = e.cx;
+    flash = .25; shake = 3; glitch = 1; sfx.glitch();
+    burst(b.x, b.y, GREEN, 40, 240, .9);
+    if (!SV.crack) { SV.crack = 1; saveGame() }
+  }
+}
+// back from the cheat menu: Blip lands on the planet it left from, cheats switched on
+function eggBack() {
+  const b = blip, p = egg && planets.includes(egg.p) ? egg.p : b.from && planets.includes(b.from) ? b.from : b.p;
+  egg = null; camX = 0; glitch = 0;
+  const old = ST; ST = stats();
+  if (ST.zoom !== old.zoom) resize();
+  for (const q of planets) if (q.base) q.R = q.base * ST.ringMul;
+  if (ST.gold >= 1) for (const q of planets) if (!q.visited && !q.gold) { q.gold = true; q.pal = GOLD_PAL; q.ring = true }
+  if (ST.rockFrom > 1e8) rocks = [];
+  if (ST.nudges > old.nudges) run.nudges += ST.nudges - old.nudges;
+  if (ST.bounces > old.bounces) run.bounces += ST.bounces - old.bounces;
+  if (ST.lives > old.lives) run.lives += ST.lives - old.lives;
+  if (ST.shells > old.shells) run.shells += ST.shells - old.shells;
+  spriteCache.clear();
+  Object.assign(b, {mode: 'orbit', p, a: -Math.PI / 2, dir: 1, rad: p.R, loop: 0, mined: 0, inv: 1, from: null, vx: 0, vy: 0});
+  b.x = p.x; b.y = p.y - p.R;
+  camY = camT = p.y - viewH * .62;
+  rings.push({t: 0, col: GREEN[1], max: p.R * 2.2, p});
+  flash = .3;
 }
 function endRun() {
   if (state === 'over' || !run) return;
@@ -471,6 +546,7 @@ function endRun() {
 }
 
 function update(dt) {
+  if (CH().slowmo) dt *= .5;
   time += dt;
   const b = blip, play = state === 'play';
   for (const p of planets) if (p.move) p.x = p.bx + Math.sin(time * p.sp + p.ph) * p.move;
@@ -486,9 +562,10 @@ function update(dt) {
     b.x = b.p.x + Math.cos(b.a) * b.rad;
     b.y = b.p.y + Math.sin(b.a) * b.rad;
     camT = b.p.y - viewH * .62;
+    if (play && typeof autoTick === 'function') autoTick();
     if (play) {
       if (run.streak > 0 && b.loop > TAU * 1.5) {
-        if (ST.streakShow && run.streak > 1) addText(tr('STREAK LOST', 'SERIE WEG'), b.x, b.y - 12, STAR[1], 1);
+        if (ST.streakShow && run.streak > 1) addText(tr('STREAK GONE', 'SERIE WEG'), b.x, b.y - 12, STAR[1], 1);
         run.streak = 0; run.odNext = ST.odNeed;
       }
       const p = b.p;
@@ -511,7 +588,8 @@ function update(dt) {
       b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp;
     }
     b.x += b.vx * dt; b.y += b.vy * dt; b.t += dt;
-    if (run.bounces > 0) {
+    if (play && !egg && b.from && b.from.n === eggN && b.vx > 0 && b.x > x0 + viewW - 3) startEgg();
+    if (b.mode === 'fly' && run.bounces > 0) {
       const L = x0 + 3, Rr = x0 + viewW - 3;
       if ((b.x < L && b.vx < 0) || (b.x > Rr && b.vx > 0)) {
         b.vx = -b.vx; b.x = clamp(b.x, L, Rr); run.bounces--; b.bounced = true; b.t = Math.min(b.t, 3);
@@ -521,11 +599,11 @@ function update(dt) {
         shake = 1.5; sfx.bounce();
       }
     }
-    for (const rk of rocks) {
+    if (b.mode === 'fly') for (const rk of rocks) {
       if (rk.dead || Math.hypot(b.x - rk.x, b.y - rk.y) > rk.r + 4) continue;
-      if (ST.iron || run.odT > 0) smash(rk);
+      if (ST.iron || run.odT > 0 || CH().god) smash(rk);
       else if (b.inv > 0) continue;
-      else if (run.shells > 0) { run.shells--; smash(rk); b.inv = .4; addText(tr('SHELL!', 'PANZER!'), b.x, b.y - 14, CAT.tough[0], 1); sfx.shell() }
+      else if (run.shells > 0) { run.shells--; smash(rk); b.inv = .4; addText(tr('ARMOR!', 'RÜSTUNG!'), b.x, b.y - 14, CAT.tough[0], 1); sfx.shell() }
       else { die(); break }
     }
     if (b.mode === 'fly') for (const gt of gates) if (!gt.used && Math.hypot(b.x - gt.x, b.y - gt.y) < gt.r + 4) { warp(gt); break }
@@ -543,14 +621,14 @@ function update(dt) {
       }
     }
     if (b.mode === 'fly' && (b.x < x0 - 30 || b.x > x0 + viewW + 30 || b.y < camY - 40 || b.y > camY + viewH + 40 || b.t > 6)) die();
-  }
+  } else if (b.mode === 'egg') updEgg(dt);
   if (state === 'dying' && time - deadAt > .9) endRun();
   // fire trail
   if (b.mode !== 'dead') {
-    const n = b.mode === 'fly' ? 3 : 1;
+    const n = b.mode === 'orbit' ? 1 : 3, rb = CH().rainbow;
     for (let i = 0; i < n; i++) {
       const sp = rand(10, 40), a = rand(0, TAU);
-      parts.push({x: b.x + rand(-2, 2), y: b.y + rand(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(.25, .55), cols: FIRE, big: i === 0});
+      parts.push({x: b.x + rand(-2, 2), y: b.y + rand(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(.25, .55), cols: rb ? cyc(RAINBOW, time * 12 + i) : FIRE, big: i === 0});
     }
   }
   // moonlets, motes, rocks, the wishing star
@@ -583,7 +661,7 @@ function update(dt) {
   camY += (camT - camY) * Math.min(1, dt * 3.5);
   while (planets[planets.length - 1].y > camY - viewH) addPlanet();
   const keep = camY + viewH + 300;
-  planets = planets.filter(p => p === b.p || p === b.from || p.y < keep);
+  planets = planets.filter(p => p === b.p || p === b.from || (egg && p === egg.p) || p.y < keep);
   motes = motes.filter(m => !m.got && m.y < keep);
   rocks = rocks.filter(r => !r.dead && r.y < keep);
   gates = gates.filter(gt => !gt.used && gt.y < keep);
@@ -596,6 +674,7 @@ function update(dt) {
   texts = texts.filter(t => t.t < t.max);
   if (banner) { banner.t += dt; if (banner.t > 1.8) banner = null }
   flash = Math.max(0, flash - dt);
+  if (!egg) glitch = Math.max(0, glitch - dt * 2);
   shake = Math.max(0, shake - dt * 12);
   if (!shoot && Math.random() < dt / 7) shoot = {x: rand(0, cw), y: rand(0, ch * .5), t: 0};
   if (shoot) { shoot.t += dt; if (shoot.t > .5) shoot = null }
@@ -609,12 +688,12 @@ function collect(m, byMoon) {
 
 // ---------- drawing ----------
 let ox = 0, oy = 0;
-const px = x => R0((x - x0) * s) + ox, py = y => R0((y - camY) * s) + oy;
+const px = x => R0((x - x0 - camX) * s) + ox, py = y => R0((y - camY) * s) + oy;
 function rect(x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h) }
 
 function drawOrbit(p) {
   const target = !p.visited, rr = p.R * s, n = Math.max(10, R0(rr * TAU / (target ? 5 : 7)));
-  const cx = (p.x - x0) * s + ox, cy = (p.y - camY) * s + oy, spin = time * (target ? .5 : .2);
+  const cx = (p.x - x0 - camX) * s + ox, cy = (p.y - camY) * s + oy, spin = time * (target ? .5 : .2);
   for (let i = 0; i < n; i++) {
     const a = i / n * TAU + spin, x = R0(cx + Math.cos(a) * rr), y = R0(cy + Math.sin(a) * rr);
     if (target) rect(x, y, 2, 2, (i + Math.floor(time * 10)) % 6 < 2 ? STAR[0] : p.pal.c[1]);
@@ -669,7 +748,7 @@ function drawBlip() {
   if (b.mode === 'dead') return;
   if (b.inv > 0 && Math.floor(time * 12) % 2) return;
   const x = px(b.x), y = py(b.y), hot = run && run.odT > 0;
-  const C = hot ? HOT : FIRE;
+  const C = CH().rainbow && !COVER ? cyc(RAINBOW, time * 8) : hot ? HOT : FIRE;
   // round 7x7 body with a dark outline
   rect(x - 2, y - 4, 5, 1, INK); rect(x - 2, y + 4, 5, 1, INK); rect(x - 4, y - 2, 1, 5, INK); rect(x + 4, y - 2, 1, 5, INK);
   rect(x - 3, y - 3, 1, 1, INK); rect(x + 3, y - 3, 1, 1, INK); rect(x - 3, y + 3, 1, 1, INK); rect(x + 3, y + 3, 1, 1, INK);
@@ -711,6 +790,7 @@ function drawHUD() {
   if (cstr) { x += 8; drawMini('core', x, y, CORE_C[1], hs); x += 5 * hs + 3; drawText(cstr, x, y, CORE_C[0], hs, 'l') }
   y += 5 * hs + 5;
   if (ST.streakShow && run.streak >= 2) { drawText(tr('STREAK ', 'SERIE ') + run.streak, cw / 2, y, run.streak >= 10 ? FIRE[1] : FIRE[2], hs); y += 5 * hs + 5 }
+  if (Object.keys(CH()).some(k => CH()[k])) { drawText(tr('CHEATS ON', 'CHEATS AN'), cw / 2, y, GREEN[1], hs); y += 5 * hs + 5 }
   if (run.odT > 0) { // fire bar
     const bw = 40, f = run.odT / ST.odDur;
     rect(R0(cw / 2 - bw / 2) - 1, y - 1, bw + 2, 5, INK); rect(R0(cw / 2 - bw / 2), y, R0(bw * f), 3, Math.floor(time * 8) % 2 ? FIRE[1] : FIRE[2]);
@@ -730,16 +810,17 @@ function drawHUD() {
       drawText(String(n), ix + 5 * hs + 3, iy, n ? STAR[0] : STAR[2], hs, 'l');
       ix += iw + gap;
     }
-    if (ST.nudges && run.nudges && blip.mode === 'fly' && run.hops < 6) drawText(tr('TAP TO NUDGE', 'TIPP ZUM SCHUBSEN'), cw / 2, iy - 5 * hs - 6, RARE[0], hs);
+    if (ST.nudges && run.nudges && blip.mode === 'fly' && run.hops < 6) drawText(tr('TAP TO STEER', 'TIPP ZUM LENKEN'), cw / 2, iy - 5 * hs - 6, RARE[0], hs);
   }
 }
 
 function draw() {
   ox = shake ? R0(rand(-shake, shake)) : 0; oy = shake ? R0(rand(-shake, shake)) : 0;
   g.drawImage(skyCanvas, 0, 0);
+  if (CH().disco && !COVER) { g.globalAlpha = .2; rect(0, 0, cw, ch, cyc(RAINBOW, time * 2.5)[1]); g.globalAlpha = 1 }
   const camPx = camY * s;
   for (const st of stars) {
-    const x = R0(st.u * cw), y = R0(((st.v * ch - camPx * st.d) % ch + ch) % ch);
+    const x = R0(((st.u * cw - camX * s * st.d) % cw + cw) % cw), y = R0(((st.v * ch - camPx * st.d) % ch + ch) % ch);
     if (st.big) {
       const on = Math.sin(time * 2 + st.tw) > -.4;
       rect(x, y, 1, 1, on ? STAR[0] : STAR[1]);
@@ -750,6 +831,8 @@ function draw() {
   for (const gt of gates) drawGate(gt);
   for (const p of planets) drawOrbit(p);
   for (const p of planets) drawPlanet(p);
+  if (egg) drawCrack();
+  else if (state === 'play' && blip.mode !== 'dead' && ((blip.mode === 'orbit' && blip.p.n === eggN) || (blip.mode === 'fly' && blip.from && blip.from.n === eggN))) drawEdgeHint();
   if (state === 'play' || state === 'dying') for (const m of motes) drawMote(m);
   for (const rk of rocks) drawRock(rk);
   for (const r of rings) { // pop ring when Blip lands or blows up
@@ -771,7 +854,71 @@ function draw() {
     const on = banner.t > .4 || Math.floor(banner.t * 10) % 2 === 0, y = R0(ch * .3);
     if (on) { drawText(banner.str, cw / 2, y, banner.col, 3); if (banner.sub) drawText(banner.sub, cw / 2, y + 21, STAR[0], 2) }
   }
-  if (flash > 0) { g.globalAlpha = Math.min(1, flash * 2.5); rect(0, 0, cw, ch, STAR[0]); g.globalAlpha = 1 }
+  if (flash > 0) { g.globalAlpha = Math.min(1, flash * 2.5); rect(0, 0, cw, ch, egg ? GREEN[0] : STAR[0]); g.globalAlpha = 1 }
+  if (glitch > .02) drawGlitch(glitch);
+}
+// the crack in the universe: a jagged black tear full of green ones and zeros
+function crackEdge(sy, e) { // left/right edge (screen px) of the crack at screen row sy
+  const wy = (sy - oy) / s + camY, k = Math.floor(wy / 14), f = wy / 14 - k;
+  const zz = q => ((ih(q, 1, 9) % 1000) / 1000 - .5) * 30; // sharp lightning zig-zag
+  const cxs = (e.cx - x0 - camX) * s + ox + (zz(k) + (zz(k + 1) - zz(k)) * f) * s;
+  const w = (9 + noise(wy / 40, 4.2, 3) * 15 + (ih(Math.floor(wy / 5), 7, 5) % 3)) * Math.max(1, s * 2);
+  return [R0(cxs - w / 2), R0(cxs + w / 2)];
+}
+function drawCrack() {
+  const e = egg, top = py(e.cy - viewH * .9), bot = py(e.cy + viewH * .9);
+  const y0 = Math.max(0, top), y1 = Math.min(ch, bot);
+  if (y1 <= y0) return;
+  const rows = [];
+  for (let y = y0; y < y1; y++) {
+    const fade = Math.min(1, (y - top) / 40, (bot - y) / 40);
+    let [l, r] = crackEdge(y, e);
+    const sh = (r - l) * (1 - fade) * .5; l = R0(l + sh); r = R0(r - sh);
+    rows.push([l, r]);
+    if (r <= l) continue;
+    for (let d = 1; d <= 5; d++) { // dithered green haze around the tear
+      if (dith(l - d, y) < 1 - d / 5.5) rect(l - d - 1, y, 1, 1, GREEN[3]);
+      if (dith(r + d, y) < 1 - d / 5.5) rect(r + d, y, 1, 1, GREEN[3]);
+    }
+    rect(l, y, r - l, 1, '#000');
+    rect(l - 1, y, 1, 1, Math.floor(time * 9 + y * .3) % 5 ? GREEN[1] : GREEN[0]);
+    rect(r, y, 1, 1, Math.floor(time * 7 + y * .2) % 4 ? GREEN[1] : GREEN[0]);
+    if (ih(y, Math.floor(time * 12), 2) % 37 === 0) rect(r + 1, y, R0(rand(4, 22)), 1, GREEN[2]); // glitchy splinters
+    else if (ih(y, Math.floor(time * 12), 3) % 53 === 0) rect(l - R0(rand(4, 22)), y, R0(rand(3, 10)), 1, GREEN[2]);
+  }
+  // falling 0s and 1s, green on black
+  const L = Math.min(...rows.map(r => r[0])), Rr = Math.max(...rows.map(r => r[1]));
+  for (let cx = L - (L % 5 + 5) % 5 + 1; cx < Rr; cx += 5) {
+    const col = Math.floor(cx / 5), spd = 14 + (ih(col, 3, 1) % 26), off = (time * spd + ih(col, 5, 2) % 60) % 7;
+    for (let sy = Math.floor(y0 / 7) * 7 - 7 + off; sy < y1; sy += 7) {
+      const iy = Math.floor(sy), slot = Math.round((sy - off) / 7), run2 = (slot + Math.floor(time * spd / 7)) % 11;
+      if (ih(col, slot, 6) % 10 > 6) continue; // gaps so the black shows
+      const bits = GLYPH[(ih(col, slot, Math.floor(time * 3 + col)) & 1) ? '1' : '0'];
+      const colr = run2 === 0 ? GREEN[0] : run2 < 3 ? GREEN[1] : ih(col, slot, 4) % 3 ? GREEN[3] : GREEN[2];
+      for (let i = 0; i < 15; i++) {
+        if (bits[i] !== '1') continue;
+        const x = cx + i % 3, y = iy + Math.floor(i / 3), r = rows[y - y0];
+        if (r && x >= r[0] && x < r[1]) rect(x, y, 1, 1, colr);
+      }
+    }
+  }
+}
+function drawEdgeHint() { // a tiny green flicker on the right edge of planet 12
+  const k = Math.floor(time * 6);
+  if (ih(k, 1, 77) % 3) return;
+  const cnt = 1 + ih(k, 2, 77) % 3;
+  for (let j = 0; j < cnt; j++) {
+    const y = 20 + ih(k, j + 3, 77) % Math.max(1, ch - 40), bits = GLYPH[ih(k, j, 78) & 1 ? '1' : '0'];
+    for (let i = 0; i < 15; i++) if (bits[i] === '1' && i % 3 > 0) rect(cw - 3 + (i % 3) - 1, y + Math.floor(i / 3), 1, 1, j ? GREEN[3] : GREEN[2]);
+  }
+}
+function drawGlitch(k) { // shift random slices of the picture sideways
+  const n = Math.round(2 + k * 14);
+  for (let i = 0; i < n; i++) {
+    const y = R0(rand(0, ch)), h = R0(rand(1, 3 + k * 8)), dx = R0(rand(-1, 1) * (2 + k * 14));
+    g.drawImage(cv, 0, y, cw, h, dx, y, cw, h);
+    if (Math.random() < k * .5) { g.globalAlpha = .35; rect(0, y, cw, 1, Math.random() < .7 ? GREEN[1] : '#ff3bd4'); g.globalAlpha = 1 }
+  }
 }
 
 // small demo picture in the "how to play" box

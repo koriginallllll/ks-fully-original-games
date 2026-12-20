@@ -19,14 +19,15 @@ function showStart() {
   $('scur').innerHTML = curHTML(SV.dust, SV.cores);
   $('sbest').textContent = SV.runs ? tr('best: ', 'Rekord: ') + best + tr(' planets  ·  runs: ', ' Planeten  ·  Runden: ') + SV.runs : '';
   $('wipe').hidden = !SV.runs;
+  $('scheat').hidden = !SV.crack;
   badge($('supg'));
 }
-const LOOT = DE ? [['head', 'Vorsprung'], ['planets', 'Planeten'], ['motes', 'Staubkörnchen'], ['bulls', 'Volltreffer'], ['gold', 'Goldene Planeten'], ['skill', 'Tricks + Fähigkeiten'], ['piggy', 'Sparschwein']]
-  : [['head', 'Head start'], ['planets', 'Planets'], ['motes', 'Dust motes'], ['bulls', 'Bullseyes'], ['gold', 'Golden planets'], ['skill', 'Tricks + abilities'], ['piggy', 'Piggy Bank']];
+const LOOT = DE ? [['head', 'Intro geskippt'], ['planets', 'Planeten'], ['motes', 'Staubkörnchen'], ['bulls', 'Headshots'], ['gold', 'Goldene Planeten'], ['skill', 'Tricks + Fähigkeiten'], ['piggy', 'Sparschwein++']]
+  : [['head', 'Skipped intro'], ['planets', 'Planets'], ['motes', 'Dust motes'], ['bulls', 'Headshots'], ['gold', 'Golden planets'], ['skill', 'Tricks + abilities'], ['piggy', 'Piggy Bank++']];
 function showEnd() {
   $('final').textContent = score;
-  $('endtitle').textContent = score >= 80 ? tr('Galaxy hero!', 'Galaxie-Held!') : score >= 40 ? tr('Space legend!', 'Weltraum-Legende!') : score >= 15 ? tr('So close!', 'So knapp!') : tr('Lost in space!', 'Im All verloren!');
-  $('nb').innerHTML = run.isNew && score > 0 ? '<span class="newbest">' + tr('NEW BEST!', 'NEUER REKORD!') + '</span>' : '<span class="dim">' + tr('best: ', 'Rekord: ') + best + '</span>';
+  $('endtitle').textContent = score >= 80 ? tr('Literally GOATED!', 'Absolut GOAT!') : score >= 40 ? tr('Space legend fr!', 'Weltraum-Legende fr!') : score >= 15 ? tr('Sooo close bro!', 'Sooo knapp, Bro!') : tr('Lost in space lol', 'Im All verloren lol');
+  $('nb').innerHTML = run.isNew && score > 0 ? '<span class="newbest">' + tr('NEW BEST LETS GO!', 'NEUER REKORD, LETS GO!') + '</span>' : '<span class="dim">' + tr('best: ', 'Rekord: ') + best + '</span>';
   let h = '';
   for (const [k, label] of LOOT) if (run.by[k]) h += `<div><span>${label}</span><span>+${fmt(run.by[k])}</span></div>`;
   h += `<div class="tot"><span>${tr('Stardust', 'Sternenstaub')}</span><span>${DUST_SVG}+${fmt(run.total)}</span></div>`;
@@ -239,7 +240,7 @@ function showInfo(n) {
     $('iicon').innerHTML = pixSVG(ICONS.q, '#5d5891', INK);
     $('iname').textContent = '???'; $('iname').style.color = '#a9a3d6';
     $('ilv').textContent = kind;
-    $('idesc').textContent = n.shape === 'sq' ? tr('Buy the upgrade next to it to find out what this is.', 'Kauf das Upgrade daneben, dann siehst du, was das ist.') : tr('Something rare is hiding here. Keep upgrading toward it!', 'Hier versteckt sich etwas Seltenes. Upgrade weiter in diese Richtung!');
+    $('idesc').textContent = n.shape === 'sq' ? tr('Buy the one next to it to see what this is.', 'Kauf das daneben, dann siehst du, was das ist.') : tr('Somethin rare is hidin here... keep upgradin this way bro!', 'Hier versteckt sich was Seltenes... upgrade weiter in die Richtung, Bro!');
     $('ifx').innerHTML = '';
     btn.innerHTML = tr('LOCKED', 'GESPERRT'); btn.className = 'go off';
     return;
@@ -330,12 +331,12 @@ $('tback').innerHTML = $('back').innerHTML;
 $('mute').innerHTML = muteIcon();
 
 addEventListener('pointerdown', e => {
-  if (state !== 'play' || treeOpen || e.target.closest('button')) return;
+  if (state !== 'play' || treeOpen || cheatOpen || e.target.closest('button')) return;
   audioOn();
   if (blip.mode === 'orbit') launch(); else if (blip.mode === 'fly') nudge();
 });
 addEventListener('keydown', e => {
-  if ((e.code !== 'Space' && e.code !== 'Enter') || treeOpen) return;
+  if ((e.code !== 'Space' && e.code !== 'Enter') || treeOpen || cheatOpen) return;
   e.preventDefault();
   if (state === 'play') { if (blip.mode === 'orbit') launch(); else nudge() }
   else if (state === 'start' || state === 'over') startRun();
@@ -359,7 +360,7 @@ $('mute').addEventListener('click', () => {
   let armed = 0;
   $('wipe').addEventListener('click', () => {
     if (Date.now() - armed < 3000) {
-      Object.assign(SV, {dust: 0, cores: 0, lv: {}, runs: 0, total: 0, pend: null}); saveGame();
+      Object.assign(SV, {dust: 0, cores: 0, lv: {}, runs: 0, total: 0, pend: null, cheats: {}, crack: 0, autoOn: 0}); delete SV.lvBak; saveGame();
       armed = 0; $('wipe').textContent = tr('reset progress', 'Fortschritt löschen'); showStart(); return;
     }
     armed = Date.now(); $('wipe').textContent = tr('tap again to wipe ALL upgrades', 'nochmal tippen, dann sind ALLE Upgrades weg');
@@ -370,19 +371,23 @@ document.addEventListener('visibilitychange', () => { last = performance.now() }
 
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(1 / 30, (now - last) / 1000);
+  const dt = Math.max(0, Math.min(1 / 30, (now - last) / 1000)); // rAF time can be a hair before `last`
   last = now;
   if (treeOpen) treeFrame(dt);
+  else if (cheatOpen) cheatFrame(dt);
   else {
-    if (SPEED > 1) for (let i = 0; i < SPEED; i++) { if (hook) hook(); update(1 / 60) }
-    else { if (hook) hook(); update(dt) }
+    const sub = autoOn() && state === 'play' ? 4 : 1; // finer steps while the autopilot drives
+    if (SPEED > 1) for (let i = 0; i < SPEED; i++) { if (hook) hook(); for (let k = 0; k < sub; k++) update(1 / 60 / sub) }
+    else { if (hook) hook(); for (let k = 0; k < sub; k++) update(dt / sub) }
     draw();
   }
+  cheatSync();
   requestAnimationFrame(frame);
 }
 
 if (DEBUG) window.blipDebug = {
-  get: () => ({blip, planets, score, state, run, motes, rocks, gates, wish, ST, camY, viewH, viewW, x0, treeOpen, TP, tcx, tcy}),
+  get: () => ({blip, planets, score, state, run, motes, rocks, gates, wish, ST, camY, viewH, viewW, x0, treeOpen, TP, tcx, tcy, camX, egg, eggN, cheatOpen, glitch}),
+  openCheats, closeCheats, setCheat, useCheat, autoPlan, simLaunch, CHEATS,
   launch, nudge, startRun, openTree, closeTree, endRun, select: id => select(NODE[id]), zoomAt,
   SV, NODES, NODE, stats, canBuy, buy, saveGame, affordable,
   setHook: f => { hook = f },

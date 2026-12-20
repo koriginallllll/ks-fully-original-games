@@ -101,6 +101,40 @@ button{font:inherit;color:inherit;cursor:pointer}
 #buy svg{width:20px;height:20px}
 .shake{animation:shk .3s steps(3)}
 @keyframes shk{33%{transform:translateX(-6px)}66%{transform:translateX(6px)}}
+
+/* ---- secret cheat menu (the crack in the universe) ---- */
+#cheats{position:fixed;inset:0;z-index:6;background:#000;color:#5dff8a}
+#cheats[hidden]{display:none}
+#mc{position:absolute;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;image-rendering:crisp-edges;opacity:.55}
+.cbox{position:absolute;inset:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;box-sizing:border-box;
+  padding:calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 12px)}
+.ctop{flex:none;padding:10px 12px;background:#000;border:3px solid #22b04c;box-shadow:0 4px 0 #0e5c2a}
+#ctitle{margin:0;font-size:28px;line-height:1.1;font-weight:700;color:#d8ffe0;text-shadow:3px 3px 0 #0e5c2a;white-space:nowrap;overflow:hidden}
+#ctitle::after{content:attr(data-cur)}
+#csub{margin:4px 0 0;font-size:15px;color:#22b04c}
+#ccur{display:flex;gap:18px;margin-top:6px;font-size:18px;color:#d8ffe0}
+#clist{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:12px 0;display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px}
+.crow{flex:none;display:grid;grid-template-columns:1fr auto;grid-template-areas:"n t" "d t";column-gap:10px;align-items:center;text-align:left;
+  padding:9px 10px;background:#000;border:3px solid #0e5c2a;color:#5dff8a;box-shadow:0 3px 0 #0e5c2a}
+.crow:active{transform:translateY(2px);box-shadow:0 1px 0 #0e5c2a}
+.cn{grid-area:n;font-weight:700;font-size:19px;line-height:1.1;color:#d8ffe0}
+.cd{grid-area:d;font-size:14px;line-height:1.25;color:#22b04c;margin-top:3px}
+.ct{grid-area:t;min-width:48px;padding:5px 6px;border:3px solid #22b04c;text-align:center;font-weight:700;font-size:16px;color:#22b04c}
+.crow.on{border-color:#5dff8a;background:#03240f}
+.crow.on .ct{background:#5dff8a;border-color:#d8ffe0;color:#000}
+.crow.act .ct{color:#d8ffe0;border-style:dashed}
+.crow.pop{animation:cpop .35s steps(3)}
+@keyframes cpop{50%{background:#5dff8a;color:#000}}
+.crow[data-id=tesla] .cn{color:#ffffff}
+.cbot{flex:none;display:flex;gap:10px}
+.cbot .go{margin:0;height:52px;font-size:20px;background:#22b04c;color:#000;box-shadow:inset 0 4px 0 #5dff8a,inset 0 -5px 0 #0e5c2a,0 6px 0 #0e5c2a;border-color:#000}
+.cbot .go:active{box-shadow:inset 0 4px 0 #5dff8a,inset 0 -5px 0 #0e5c2a,0 2px 0 #0e5c2a}
+.cheatlink{color:#22b04c;text-decoration:none;font-weight:700;letter-spacing:1px}
+#auto{position:fixed;z-index:2;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 74px);height:46px;padding:0 12px;
+  border:3px solid #000;background:#0b2a14;color:#5dff8a;font-weight:700;font-size:17px;box-shadow:inset 0 3px 0 #14532a,0 4px 0 #000}
+#auto.on{background:#5dff8a;color:#000;box-shadow:inset 0 3px 0 #d8ffe0,inset 0 -4px 0 #22b04c,0 4px 0 #000}
+#auto:active{transform:translateY(3px)}
+#auto[hidden]{display:none}
 @media (max-height:640px){.card h1{font-size:38px}.big{font-size:52px}.how{margin:8px 0 4px}.go{height:50px}}
 </style>
 </head>
@@ -117,12 +151,13 @@ button{font:inherit;color:inherit;cursor:pointer}
     <h1>Blip Hop</h1>
     <div class="how">
       <canvas id="howc" width="36" height="36"></canvas>
-      <div data-de="&lt;b&gt;Tippe&lt;/b&gt;, um loszulassen. Lande im nächsten Ring. Sammle Sternenstaub, rüste Blip auf und komm immer weiter!"><b>Tap</b> to let go. Land inside the next ring. Grab stardust, then upgrade Blip and go further!</div>
+      <div data-de="&lt;b&gt;Tipp&lt;/b&gt;, um Blip loszuschießen. Lande im nächsten Ring. Farm Sternenstaub, upgrade, komm weiter. Repeat, Bro!"><b>Tap</b> to yeet Blip. Land inside the next ring. Farm stardust, upgrade, go further. Repeat bro!</div>
     </div>
     <div class="curs" id="scur"></div>
     <button class="go" id="play" data-de="SPIELEN">PLAY</button>
     <button class="go alt" id="supg">UPGRADES<span class="badge" hidden>!</span></button>
     <p class="small" id="sbest"></p>
+    <button class="link cheatlink" id="scheat" hidden data-de="0101 cheats">0101 cheats</button>
     <button class="link" id="wipe" hidden data-de="Fortschritt löschen">reset progress</button>
   </div>
 </div>
@@ -136,7 +171,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="loot" id="loot"></div>
     <div class="row2">
       <button class="go alt" id="eupg">UPGRADES<span class="badge" hidden>!</span></button>
-      <button class="go" id="again" data-de="NOCHMAL!">AGAIN!</button>
+      <button class="go" id="again" data-de="NOCHMAL!">RUN IT BACK</button>
     </div>
     <button class="home" id="home" data-de="zurück zu den Spielen">back to games</button>
   </div>
@@ -150,7 +185,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="mini" id="tplay" data-de="SPIELEN">PLAY</button>
   </div>
   <div class="zoom"><button class="btn" id="zin" aria-label="zoom in" data-de-aria="reinzoomen"></button><button class="btn" id="zout" aria-label="zoom out" data-de-aria="rauszoomen"></button></div>
-  <div id="thint" data-de="Zum Umschauen ziehen. Tipp ein Upgrade an, um es zu sehen.&lt;br&gt;Achtecke sind seltene neue Fähigkeiten!">Drag to look around. Tap an upgrade to see it.<br>Octagons are rare new abilities!</div>
+  <div id="thint" data-de="Zum Umschauen ziehen. Tipp ein Upgrade an, um es anzuchecken.&lt;br&gt;Achtecke = seltene neue Kräfte!">Drag to look around. Tap an upgrade to check it out.<br>Octagons = rare new powers!</div>
   <div id="info" hidden>
     <div class="ihead">
       <div id="iicon"></div>
@@ -163,10 +198,26 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </div>
 
+<button id="auto" hidden>AUTO</button>
+
+<div id="cheats" hidden>
+  <canvas id="mc"></canvas>
+  <div class="cbox">
+    <div class="ctop">
+      <h2 id="ctitle" data-cur="_">&gt; CHEAT_CODES.exe</h2>
+      <p id="csub" data-de="du hast den Riss im Universum gefunden. sag's keinem">u found the crack in the universe. don't tell nobody</p>
+      <div id="ccur"></div>
+    </div>
+    <div id="clist"></div>
+    <div class="cbot"><button class="go" id="cback">BACK TO SPACE</button></div>
+  </div>
+</div>
+
 <script src="tree.js"></script>
 <script src="de.js"></script>
 <script>if (DE) { document.querySelectorAll('[data-de]').forEach(e => e.innerHTML = e.dataset.de); document.querySelectorAll('[data-de-aria]').forEach(e => e.setAttribute('aria-label', e.dataset.deAria)) }</script>
 <script src="game.js"></script>
+<script src="cheats.js"></script>
 <script src="menu.js"></script>
 </body>
 </html>
