@@ -513,11 +513,10 @@ function updEgg(dt) {
   }
 }
 // back from the cheat menu: Blip lands on the planet it left from, cheats switched on
-function eggBack() {
-  const b = blip, p = egg && planets.includes(egg.p) ? egg.p : b.from && planets.includes(b.from) ? b.from : b.p;
-  egg = null; camX = 0; glitch = 0;
+// cheats switched in the middle of a run: re-read the stats and fix up the run
+function cheatsChanged() {
   const old = ST; ST = stats();
-  if (ST.zoom !== old.zoom) resize();
+  if (ST.zoom !== old.zoom) { resize(); const q = blip.mode === 'orbit' ? blip.p : blip.from || blip.p; camY = camT = q.y - viewH * .62 }
   for (const q of planets) if (q.base) q.R = q.base * ST.ringMul;
   if (ST.gold >= 1) for (const q of planets) if (!q.visited && !q.gold) { q.gold = true; q.pal = GOLD_PAL; q.ring = true }
   if (ST.rockFrom > 1e8) rocks = [];
@@ -526,6 +525,11 @@ function eggBack() {
   if (ST.lives > old.lives) run.lives += ST.lives - old.lives;
   if (ST.shells > old.shells) run.shells += ST.shells - old.shells;
   spriteCache.clear();
+}
+function eggBack() {
+  const b = blip, p = egg && planets.includes(egg.p) ? egg.p : b.from && planets.includes(b.from) ? b.from : b.p;
+  egg = null; camX = 0; glitch = 0;
+  cheatsChanged();
   Object.assign(b, {mode: 'orbit', p, a: -Math.PI / 2, dir: 1, rad: p.R, loop: 0, mined: 0, inv: 1, from: null, vx: 0, vy: 0});
   b.x = p.x; b.y = p.y - p.R;
   camY = camT = p.y - viewH * .62;
@@ -790,7 +794,6 @@ function drawHUD() {
   if (cstr) { x += 8; drawMini('core', x, y, CORE_C[1], hs); x += 5 * hs + 3; drawText(cstr, x, y, CORE_C[0], hs, 'l') }
   y += 5 * hs + 5;
   if (ST.streakShow && run.streak >= 2) { drawText(tr('STREAK ', 'SERIE ') + run.streak, cw / 2, y, run.streak >= 10 ? FIRE[1] : FIRE[2], hs); y += 5 * hs + 5 }
-  if (Object.keys(CH()).some(k => CH()[k])) { drawText(tr('CHEATS ON', 'CHEATS AN'), cw / 2, y, GREEN[1], hs); y += 5 * hs + 5 }
   if (run.odT > 0) { // fire bar
     const bw = 40, f = run.odT / ST.odDur;
     rect(R0(cw / 2 - bw / 2) - 1, y - 1, bw + 2, 5, INK); rect(R0(cw / 2 - bw / 2), y, R0(bw * f), 3, Math.floor(time * 8) % 2 ? FIRE[1] : FIRE[2]);

@@ -82,7 +82,7 @@ function renderCheats() {
 function openCheats(from) {
   cheatFrom = from; cheatOpen = true; audioOn();
   $('cheats').hidden = false; $('start').hidden = true; $('end').hidden = true;
-  $('cback').textContent = from === 'game' ? tr('BACK TO SPACE', 'ZURÜCK INS ALL') : tr('BACK', 'ZURÜCK');
+  $('cback').textContent = from === 'game' || from === 'run' ? tr('BACK TO SPACE', 'ZURÜCK INS ALL') : tr('BACK', 'ZURÜCK');
   renderCheats(); mcResize();
   $('clist').scrollTop = 0;
   [523, 392, 659, 784, 1047].forEach((f, i) => beep(f, f * 1.01, .06, .04, i * .06));
@@ -90,7 +90,9 @@ function openCheats(from) {
 function closeCheats() {
   cheatOpen = false; $('cheats').hidden = true;
   if (cheatFrom === 'game' && state === 'play' && egg) eggBack();
-  else if (state !== 'play') showStart();
+  else if (state === 'play') cheatsChanged(); // opened with the button in the middle of a run
+  else if (cheatFrom === 'end' && state === 'over') { $('end').hidden = false; badge($('eupg')) }
+  else showStart();
   last = performance.now();
 }
 
@@ -203,6 +205,8 @@ function autoTick() {
 // ---------- buttons ----------
 $('cback').addEventListener('click', closeCheats);
 $('scheat').addEventListener('click', () => openCheats('start'));
+$('echeat').addEventListener('click', () => openCheats('end'));
+$('hcheat').addEventListener('click', () => { if (state === 'play' && !egg) openCheats('run') });
 $('auto').addEventListener('click', () => {
   SV.autoOn = SV.autoOn ? 0 : 1; saveGame(); auto.plan = null;
   SV.autoOn ? sfx.buy() : sfx.tick();
@@ -210,11 +214,13 @@ $('auto').addEventListener('click', () => {
 let autoShown = null;
 function cheatSync() { // AUTO button in the HUD + the secret button on the start card
   const show = state === 'play' && !!(SV.cheats && SV.cheats.tesla) && !treeOpen && !cheatOpen;
-  const key = show + ':' + autoOn();
+  const hc = !!SV.crack && state === 'play' && !treeOpen && !cheatOpen && !egg; // once the crack is found the menu is always one tap away
+  const key = show + ':' + autoOn() + ':' + hc + ':' + anyCheat();
   if (key !== autoShown) {
     autoShown = key;
+    $('hcheat').hidden = !hc; $('hcheat').classList.toggle('on', anyCheat());
     const btn = $('auto');
     btn.hidden = !show; btn.classList.toggle('on', autoOn());
-    btn.textContent = autoOn() ? tr('AUTO: ON', 'AUTO: AN') : tr('AUTO: OFF', 'AUTO: AUS');
+    btn.setAttribute('aria-label', autoOn() ? tr('autopilot on', 'Autopilot an') : tr('autopilot off', 'Autopilot aus'));
   }
 }

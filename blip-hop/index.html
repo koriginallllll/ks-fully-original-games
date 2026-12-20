@@ -129,8 +129,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cbot{flex:none;display:flex;gap:10px}
 .cbot .go{margin:0;height:52px;font-size:20px;background:#22b04c;color:#000;box-shadow:inset 0 4px 0 #5dff8a,inset 0 -5px 0 #0e5c2a,0 6px 0 #0e5c2a;border-color:#000}
 .cbot .go:active{box-shadow:inset 0 4px 0 #5dff8a,inset 0 -5px 0 #0e5c2a,0 2px 0 #0e5c2a}
-.cheatlink{color:#22b04c;text-decoration:none;font-weight:700;letter-spacing:1px}
-#auto{position:fixed;z-index:2;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 74px);height:46px;padding:0 12px;
+.go.cheatgo{height:46px;font-size:20px;background:#0b2a14;color:#5dff8a;border-color:#000;box-shadow:inset 0 3px 0 #14532a,inset 0 -4px 0 #06170b,0 5px 0 var(--ink)}
+.go.cheatgo:active{box-shadow:inset 0 3px 0 #14532a,inset 0 -4px 0 #06170b,0 1px 0 var(--ink)}
+.go.cheatgo[hidden]{display:none}
+#hcheat{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 72px);right:calc(env(safe-area-inset-right) + 12px);background:#0b2a14;color:#5dff8a;font-weight:700;font-size:18px;
+  box-shadow:inset 0 3px 0 #14532a,0 4px 0 var(--ink)}
+#hcheat[hidden]{display:none}
+#hcheat.on{background:#5dff8a;color:#000;box-shadow:inset 0 3px 0 #d8ffe0,inset 0 -4px 0 #22b04c,0 4px 0 var(--ink)}
+#auto::after{content:' OFF';color:#22b04c}
+#auto.on::after{content:' ON';color:#000}
+html[lang=de] #auto::after{content:' AUS'}
+html[lang=de] #auto.on::after{content:' AN'}
+#auto{position:fixed;z-index:2;right:calc(env(safe-area-inset-right) + 12px);top:calc(env(safe-area-inset-top) + 136px);width:104px;height:46px;padding:0 6px;
   border:3px solid #000;background:#0b2a14;color:#5dff8a;font-weight:700;font-size:17px;box-shadow:inset 0 3px 0 #14532a,0 4px 0 #000}
 #auto.on{background:#5dff8a;color:#000;box-shadow:inset 0 3px 0 #d8ffe0,inset 0 -4px 0 #22b04c,0 4px 0 #000}
 #auto:active{transform:translateY(3px)}
@@ -157,7 +167,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <button class="go" id="play" data-de="SPIELEN">PLAY</button>
     <button class="go alt" id="supg">UPGRADES<span class="badge" hidden>!</span></button>
     <p class="small" id="sbest"></p>
-    <button class="link cheatlink" id="scheat" hidden data-de="0101 cheats">0101 cheats</button>
+    <button class="go cheatgo" id="scheat" hidden>0101 CHEATS</button>
     <button class="link" id="wipe" hidden data-de="Fortschritt löschen">reset progress</button>
   </div>
 </div>
@@ -173,6 +183,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <button class="go alt" id="eupg">UPGRADES<span class="badge" hidden>!</span></button>
       <button class="go" id="again" data-de="NOCHMAL!">RUN IT BACK</button>
     </div>
+    <button class="go cheatgo" id="echeat" hidden>0101 CHEATS</button>
     <button class="home" id="home" data-de="zurück zu den Spielen">back to games</button>
   </div>
 </div>
@@ -198,6 +209,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   </div>
 </div>
 
+<button class="btn" id="hcheat" hidden aria-label="cheat codes" data-de-aria="Cheat-Codes">01</button>
 <button id="auto" hidden>AUTO</button>
 
 <div id="cheats" hidden>

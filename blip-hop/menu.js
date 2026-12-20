@@ -33,6 +33,7 @@ function showEnd() {
   h += `<div class="tot"><span>${tr('Stardust', 'Sternenstaub')}</span><span>${DUST_SVG}+${fmt(run.total)}</span></div>`;
   if (run.cores) h += `<div class="tot core"><span>${tr('Comet cores', 'Kometenkerne')}</span><span>${CORE_SVG}+${run.cores}</span></div>`;
   $('loot').innerHTML = h;
+  $('echeat').hidden = !SV.crack;
   badge($('eupg'));
   $('end').hidden = false;
 }
