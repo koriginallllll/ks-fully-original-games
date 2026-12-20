@@ -65,7 +65,8 @@ const GLYPH = {
   P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010',
   U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010',
   Z: '111001010100111', 'Ä': '101010101111101', 'Ö': '101000111101111', 'Ü': '101000101101111', ',': '000000000010100', '+': '000010111010000', '-': '000000111000000', '!': '010010010000010', '%': '101001010100101',
-  'x': '000101010101000', '.': '000000000000010', ' ': '000000000000000', '/': '001001010100100', '?': '111001011000010'
+  'x': '000101010101000', '.': '000000000000010', ' ': '000000000000000', '/': '001001010100100', '?': '111001011000010',
+  ':': '000010000010000', '(': '001010010010001', ')': '100010010010100'
 };
 const textW = (str, sz) => str.length * 4 * sz - sz;
 function drawText(str, x, y, col, sz = 1, align = 'c') { // outlined bitmap text
@@ -205,6 +206,7 @@ function beep(f0, f1, dur, vol, at = 0, type = 'square') {
   v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0008, t + dur);
   o.connect(v); v.connect(ac.destination); o.start(t); o.stop(t + dur + .03);
 }
+function crunchAt(at) { if (!ac || muted || SPEED > 1) return; beep(160, 40, .12, .09, at, 'sine') } // kick drum
 function crunch(vol = .12) {
   if (!ac || muted || SPEED > 1) return;
   if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate * .5, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) }
@@ -235,6 +237,20 @@ const sfx = {
   nope: () => beep(160, 110, .14, .05),
   tick: () => beep(900, 900, .02, .025),
   glitch: () => { crunch(.1); for (let i = 0; i < 7; i++) { const f = 200 + Math.random() * 1600; beep(f, f * (Math.random() < .5 ? .5 : 2), .05, .04, i * .05) } },
+  six: () => [0, 1, 2, 3].forEach(i => beep(i % 2 ? 392 : 330, i % 2 ? 392 : 330, .12, .06, i * .18)),
+  party: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => beep(f, f, .07, .05, i * .06)),
+  perfect: () => { [1047, 1319, 1568, 2093].forEach((f, i) => beep(f, f, .09, .05, i * .05)); crunch(.04) },
+  ping: () => beep(1400, 1400, .05, .06),
+  snore: () => beep(110, 90, .35, .03, 0, 'triangle'),
+  dj: () => { // a little chiptune beat
+    const bass = [110, 110, 165, 147], lead = [880, 0, 988, 880, 0, 784, 659, 0, 880, 0, 1175, 988, 880, 0, 784, 880];
+    for (let i = 0; i < 32; i++) {
+      const t = i * .125;
+      if (i % 4 === 0) { crunchAt(t); beep(bass[(i / 8 | 0) % 4], bass[(i / 8 | 0) % 4] * .98, .22, .07, t, 'triangle') }
+      if (i % 4 === 2) beep(3000, 2000, .03, .02, t);
+      const f = lead[i % 16]; if (f && i >= 8) beep(f, f, .1, .04, t);
+    }
+  },
   hiss: () => { if (time - moteTick < .25) return; moteTick = time; beep(2400 + Math.random() * 800, 1800, .03, .012) }
 };
 
@@ -252,6 +268,12 @@ let camX = 0, egg = null, eggN = 12, glitch = 0;
 const GREEN = ['#d8ffe0', '#5dff8a', '#22b04c', '#0e5c2a'];
 const RAINBOW = [['#ffd0d0', '#ff4d6d', '#8c1c3a'], ['#ffe3c4', '#ff9a2e', '#8c4a14'], ['#fff6c4', '#ffe14a', '#8c7414'], ['#d8ffd0', '#5ce65c', '#1e6b2a'], ['#d0f0ff', '#4db8ff', '#1c4a8c'], ['#ead0ff', '#a66bff', '#4a1c8c']];
 const CH = () => SV.cheats || {};
+const BLOP = ['#d0f0ff', '#4db8ff', '#1c4a8c'], BLOP_TRAIL = ['#ffffff', '#d0f0ff', '#7fd0ff', '#4db8ff', '#2a6fc0', '#1c3a6e'];
+const PARTY = ['#ff4d6d', '#ffe14a', '#5ce65c', '#4db8ff', '#a66bff', '#ff9a2e'];
+// Christmas (Dec 24-26): snow + a Santa hat. ?date=12-25 fakes the day for testing
+const XMAS = (() => { const q = QS.get('date'), d = q ? new Date('2026-' + q + 'T12:00') : new Date(); return d.getMonth() === 11 && d.getDate() >= 24 && d.getDate() <= 26 })();
+let lastTouch = 0, flakes = [];
+const trophy = id => typeof unlockTrophy === 'function' ? unlockTrophy(id) : false;
 const cyc = (arr, v) => arr[((Math.floor(v) % arr.length) + arr.length) % arr.length];
 
 function newPlanet(x, y, n) {
@@ -264,7 +286,8 @@ function newPlanet(x, y, n) {
   return {
     id: nextId++, n, x, bx: x, y, R, base, r: base * rand(.44, .54), pal: gold ? GOLD_PAL : PLANETS[(n + 2) % PLANETS.length], gold,
     move, ph: rand(0, TAU), sp: rand(.6, 1.1), ring: gold || Math.random() < .3, visited: false,
-    craters: Array.from({length: 4}, () => [rand(-.6, .5), rand(-.6, .5), rand(.14, .26)])
+    craters: Array.from({length: 4}, () => [rand(-.6, .5), rand(-.6, .5), rand(.14, .26)]),
+    face: n === 50, e404: n === 404
   };
 }
 function addPlanet() {
@@ -314,10 +337,12 @@ function reset() {
   blip = {mode: 'orbit', p: planets[0], a: Math.PI * .75, dir: 1, rad: planets[0].R, x: 0, y: 0, vx: 0, vy: 0, t: 0, from: null, loop: 0, mined: 0, inv: 0, nudged: false, bounced: false};
   score = head; shake = 0; camX = 0; egg = null; glitch = 0;
   eggN = Math.max(12, Math.ceil(head / 12) * 12);
-  run = {dust: 0, cores: 0, by: {}, hops: 0, streak: 0, odNext: ST.odNeed, odT: 0, nudges: ST.nudges, bounces: ST.bounces, lives: ST.lives, shells: ST.shells, sector: Math.floor(head / 20) + 1, head};
+  lastTouch = time;
+  run = {t0: time, beastN: 0, sixT: 0, dizzyT: 0, djT: 0, dust: 0, cores: 0, by: {}, hops: 0, streak: 0, odNext: ST.odNeed, odT: 0, nudges: ST.nudges, bounces: ST.bounces, lives: ST.lives, shells: ST.shells, sector: Math.floor(head / 20) + 1, head};
   if (head) earn(head * ST.dustHop, 'head');
   skyPal = SKIES[(run.sector - 1) % SKIES.length]; buildSky();
   camY = camT = planets[0].y - viewH * .62;
+  if (XMAS && state !== 'cover') trophy('xmas');
 }
 
 const speed = () => Math.min(175 + score * 5 * ST.speedUp, 300) + Math.min(110, Math.max(0, score - 40) * 1.4 * ST.speedUp);
@@ -346,7 +371,7 @@ function launch() {
   const v = speed(), a = blip.a, b = blip;
   b.vx = -Math.sin(a) * b.dir * v;
   b.vy = Math.cos(a) * b.dir * v;
-  b.mode = 'fly'; b.t = 0; b.from = b.p; b.nudged = false; b.bounced = false;
+  b.mode = 'fly'; b.t = 0; b.from = b.p; b.nudged = false; b.bounced = false; b.wallL = b.wallR = b.ponged = 0; b.dizzy = 0;
   sfx.go();
 }
 function nudge() {
@@ -392,13 +417,34 @@ function newHop(p, bimp, quiet) {
   if (ST.shellRegrow && h % ST.shellRegrow === 0 && run.shells < ST.shells) run.shells++;
   if (ST.over && run.streak >= run.odNext) {
     run.odT = ST.odDur; run.odNext = run.streak + ST.odNeed;
+    if (++run.beastN >= 3) trophy('beast3');
     showBanner(tr('BEAST MODE!', 'BEAST-MODUS!'), 'x' + tr(ST.odMul, String(ST.odMul).replace('.', ',')) + tr(' DUST', ' STAUB'), FIRE[2]); sfx.over();
   }
   if (ST.wish && h % ST.wishEvery === 0) spawnWish();
   if (ST.vacuum && h % 5 === 0) vacuum();
   if (score % 20 === 0) newSector();
+  eggHop(p, bimp);
   if (!quiet) sfx.hop(score);
   SV.pend = {dust: run.dust, cores: run.cores}; saveGame(); // so a closed app still pays out
+}
+// ---------- Easter eggs + trophies on every new planet ----------
+function eggHop(p, bimp) {
+  const b = blip;
+  if (state !== 'play') return;
+  trophy('hop1');
+  for (const n of [25, 50, 100, 150]) if (score >= n) trophy('p' + n);
+  if ((run.bullN || 0) >= 10) trophy('head10');
+  if (run.cores >= 10) trophy('core10');
+  if (run.streak >= 30) trophy('streak30');
+  if (score === 67) { run.sixT = 3.2; showBanner('6 7', 'SIX SEVEN', FIRE[1]); sfx.six(); trophy('six') }
+  if (p.face) { addText('HI BLIP :)', b.x, b.y - 26, STAR[0], 1.6); trophy('face') }
+  if (score === 100) {
+    run.hat = 1; showBanner(tr('PLANET 100!', 'PLANET 100!'), 'PARTY TIME', FIRE[1]); sfx.party(); trophy('party');
+    for (let i = 0; i < 80; i++) { const a = rand(0, TAU), v = rand(60, 260); parts.push({x: b.x, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: 0, max: rand(.8, 1.6), cols: [PARTY[i % 6], PARTY[(i + 2) % 6]], big: true}) }
+  }
+  if (p.e404) { addText(tr('404 PLANET NOT FOUND', '404 PLANET NICHT GEFUNDEN'), b.x, b.y - 26, '#ff3bd4', 1.8); trophy('e404') }
+  if (isFinite(bimp) && bimp < p.R * .03) { showBanner(tr('PERFECT!', 'PERFEKT!'), '+25' + tr(' DUST', ' STAUB'), STAR[0]); earn(25, 'skill'); flash = .15; sfx.perfect(); trophy('perfect') }
+  if (!run.sped && run.hops >= 25 && time - run.t0 <= 30) { run.sped = 1; showBanner('SPEEDRUN!', (time - run.t0).toFixed(1).replace('.', DE ? ',' : '.') + ' SEC', CORE_C[0]); trophy('speed') }
 }
 function newSector() {
   run.sector = Math.floor(score / 20) + 1;
@@ -422,6 +468,7 @@ function smash(rk) {
   rk.dead = true;
   burst(rk.x, rk.y, ROCK_C, 18, 140, .6);
   run.rocks = (run.rocks || 0) + 1;
+  if (run.rocks >= 20) trophy('rock20');
   if (ST.rockBounty) earn(ST.rockBounty, 'skill', rk.x, rk.y - 6, true);
   sfx.crack();
 }
@@ -445,7 +492,7 @@ function warp(gt) {
 function die() {
   if (CH().god && state === 'play') { godSave(); return }
   if (run.lives > 0) { revive(); return }
-  blip.mode = 'dead'; state = 'dying'; deadAt = time; shake = 4;
+  blip.mode = 'dead'; state = 'dying'; deadAt = time; shake = 4; run.died = 1;
   burst(blip.x, blip.y, FIRE, 46, 260, 1.1);
   rings.push({x: blip.x, y: blip.y, t: 0, col: FIRE[0], max: 60});
   sfx.boom();
@@ -544,6 +591,9 @@ function endRun() {
   run.total = run.dust + piggy;
   SV.dust += run.total; SV.cores += run.cores; SV.runs++; SV.total += run.total; SV.pend = null;
   run.isNew = score > best;
+  if (run.died) { if (run.hops === 0) { SV.fails = (SV.fails || 0) + 1; if (SV.fails >= 3) { run.skill = 1; trophy('skill') } } else SV.fails = 0 }
+  if (SV.runs >= 50) trophy('runs50');
+  if (SV.total >= 100000) trophy('dust100k');
   if (run.isNew) { best = score; store.set(BEST_KEY, String(best)) }
   saveGame();
   if (typeof showEnd === 'function') showEnd();
@@ -567,6 +617,9 @@ function update(dt) {
     b.y = b.p.y + Math.sin(b.a) * b.rad;
     camT = b.p.y - viewH * .62;
     if (play && typeof autoTick === 'function') autoTick();
+    if (play && b.loop > TAU * 10 && !b.dizzy) { b.dizzy = 1; run.dizzyT = 5; addText(tr('DIZZY...', 'SCHWINDELIG...'), b.x, b.y - 16, STAR[0], 1.4); trophy('dizzy') }
+    if (play && !run.sleep && time - lastTouch > 45 && !(typeof autoOn === 'function' && autoOn())) { run.sleep = 1; run.zzz = 0; trophy('afk') }
+    if (run.sleep && (run.zzz -= dt) <= 0) { run.zzz = 1.3; addText('Z', b.x + 7, b.y - 10, STAR[0], 1.4); sfx.snore() }
     if (play) {
       if (run.streak > 0 && b.loop > TAU * 1.5) {
         if (ST.streakShow && run.streak > 1) addText(tr('STREAK GONE', 'SERIE WEG'), b.x, b.y - 12, STAR[1], 1);
@@ -597,6 +650,8 @@ function update(dt) {
       const L = x0 + 3, Rr = x0 + viewW - 3;
       if ((b.x < L && b.vx < 0) || (b.x > Rr && b.vx > 0)) {
         b.vx = -b.vx; b.x = clamp(b.x, L, Rr); run.bounces--; b.bounced = true; b.t = Math.min(b.t, 3);
+        if (b.x < WORLD / 2) b.wallL = 1; else b.wallR = 1;
+        if (b.wallL && b.wallR && !b.ponged) { b.ponged = 1; addText('PING PONG!', b.x, b.y - 20, STAR[0], 1.3); sfx.ping(); trophy('pong') }
         if (ST.bounceCash) earn(ST.bounceCash, 'skill', b.x, b.y - 8, true);
         burst(b.x, b.y, [STAR[0], RARE[0], RARE[1]], 12, 120, .4);
         for (let i = -6; i <= 6; i++) parts.push({x: b.x < WORLD / 2 ? L - 2 : Rr + 2, y: b.y + i * 3, vx: 0, vy: 0, life: 0, max: .35, cols: [STAR[0], RARE[0], RARE[1]], big: false});
@@ -626,13 +681,16 @@ function update(dt) {
     }
     if (b.mode === 'fly' && (b.x < x0 - 30 || b.x > x0 + viewW + 30 || b.y < camY - 40 || b.y > camY + viewH + 40 || b.t > 6)) die();
   } else if (b.mode === 'egg') updEgg(dt);
+  if (run.sixT > 0) run.sixT -= dt;
+  if (run.dizzyT > 0) run.dizzyT -= dt;
+  if (run.djT > 0) run.djT -= dt;
   if (state === 'dying' && time - deadAt > .9) endRun();
   // fire trail
   if (b.mode !== 'dead') {
     const n = b.mode === 'orbit' ? 1 : 3, rb = CH().rainbow;
     for (let i = 0; i < n; i++) {
       const sp = rand(10, 40), a = rand(0, TAU);
-      parts.push({x: b.x + rand(-2, 2), y: b.y + rand(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(.25, .55), cols: rb ? cyc(RAINBOW, time * 12 + i) : FIRE, big: i === 0});
+      parts.push({x: b.x + rand(-2, 2), y: b.y + rand(-2, 2), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: rand(.25, .55), cols: rb ? cyc(RAINBOW, time * 12 + i) : SV.blop ? BLOP_TRAIL : FIRE, big: i === 0});
     }
   }
   // moonlets, motes, rocks, the wishing star
@@ -705,8 +763,27 @@ function drawOrbit(p) {
   }
 }
 function drawPlanet(p) {
-  const sp = planetSprite(p), x = px(p.x), y = py(p.y);
+  const x = px(p.x), y = py(p.y);
+  if (p.e404) { // planet 404: a missing-texture box
+    const r = Math.max(4, R0(p.r * s)), t = Math.max(2, R0(r / 3));
+    rect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2, INK);
+    for (let yy = -r; yy < r; yy += t) for (let xx = -r; xx < r; xx += t) rect(x + xx, y + yy, Math.min(t, r - xx), Math.min(t, r - yy), ((xx / t | 0) + (yy / t | 0)) & 1 ? '#000' : '#ff3bd4');
+    drawText('404', x, y - 2, STAR[0], r > 14 ? 2 : 1);
+    if (Math.random() < .08) g.drawImage(cv, x - r, y + R0(rand(-r, r)), 2 * r, 2, x - r + R0(rand(-4, 4)), y + R0(rand(-r, r)), 2 * r, 2);
+    return;
+  }
+  const sp = planetSprite(p);
   g.drawImage(sp.c, x - sp.half, y - sp.half);
+  if (p.face) { // planet 50 watches Blip
+    const r = p.r * s, ax = blip ? blip.x - p.x : 0, ay = blip ? blip.y - p.y : 0, l = Math.hypot(ax, ay) || 1, lx = R0(ax / l), ly = R0(ay / l);
+    for (const q of [-1, 1]) {
+      const ex = R0(x + q * r * .38), ey = R0(y - r * .2), shut = Math.sin(time * 1.3 + 1) > .985;
+      rect(ex - 2, ey - 2, 5, shut ? 2 : 5, INK); if (!shut) { rect(ex - 1, ey - 1, 3, 3, '#ffffff'); rect(ex + lx, ey + ly, 1, 1, INK) }
+    }
+    const my = R0(y + r * .35);
+    if (p.visited) { rect(x - 3, my, 7, 1, INK); rect(x - 4, my - 1, 1, 1, INK); rect(x + 4, my - 1, 1, 1, INK) } // smile
+    else { rect(x - 1, my - 1, 3, 3, INK) } // "o"
+  }
   if (p.gold && !p.visited) for (let i = 0; i < 3; i++) { // golden twinkles
     const a = time * 1.3 + i * 2.1, rr = p.r * s + 4 + 2 * Math.sin(time * 3 + i), on = Math.sin(time * 6 + i * 2) > 0;
     const sx = R0(x + Math.cos(a) * rr), sy = R0(y + Math.sin(a) * rr);
@@ -748,26 +825,47 @@ function drawWish() {
   for (const [dx, dy] of pts) rect(x + dx, y + dy, 1, 1, dx === 0 && dy < 1 ? FIRE[0] : on ? FIRE[1] : FIRE[2]);
 }
 function drawBlip() {
-  const b = blip;
+  const b = blip, rn = run || {}, C0 = COVER ? {} : CH();
   if (b.mode === 'dead') return;
   if (b.inv > 0 && Math.floor(time * 12) % 2) return;
-  const x = px(b.x), y = py(b.y), hot = run && run.odT > 0;
-  const C = CH().rainbow && !COVER ? cyc(RAINBOW, time * 8) : hot ? HOT : FIRE;
+  let x = px(b.x), y = py(b.y);
+  if (rn.sixT > 0) y += Math.sin(time * 16) > 0 ? -2 : 2; // the 6 7 bob
+  const hot = rn.odT > 0;
+  const C = C0.rainbow ? cyc(RAINBOW, time * 8) : hot ? HOT : SV.blop && !COVER ? BLOP : FIRE;
+  if (C0.tiny) { rect(x - 2, y - 2, 5, 5, INK); rect(x - 1, y - 1, 3, 3, C[1]); rect(x - 1, y - 1, 1, 1, C[0]); return }
+  const k = C0.big ? 2 : 1, R = (dx, dy, w, h, col) => rect(x + dx * k, y + dy * k, w * k, h * k, col);
   // round 7x7 body with a dark outline
-  rect(x - 2, y - 4, 5, 1, INK); rect(x - 2, y + 4, 5, 1, INK); rect(x - 4, y - 2, 1, 5, INK); rect(x + 4, y - 2, 1, 5, INK);
-  rect(x - 3, y - 3, 1, 1, INK); rect(x + 3, y - 3, 1, 1, INK); rect(x - 3, y + 3, 1, 1, INK); rect(x + 3, y + 3, 1, 1, INK);
-  rect(x - 2, y - 3, 5, 7, C[1]); rect(x - 3, y - 2, 7, 5, C[1]);
-  rect(x - 2, y - 3, 3, 1, C[0]); rect(x - 3, y - 2, 2, 2, C[0]);
-  rect(x + 2, y + 1, 1, 2, C[2]); rect(x, y + 3, 2, 1, C[2]);
-  if (run && run.shells > 0 && state === 'play') { // shell: a little green rim
-    rect(x - 2, y - 5, 5, 1, CAT.tough[1]); rect(x - 2, y + 5, 5, 1, CAT.tough[1]); rect(x - 5, y - 2, 1, 5, CAT.tough[1]); rect(x + 5, y - 2, 1, 5, CAT.tough[1]);
+  R(-2, -4, 5, 1, INK); R(-2, 4, 5, 1, INK); R(-4, -2, 1, 5, INK); R(4, -2, 1, 5, INK);
+  R(-3, -3, 1, 1, INK); R(3, -3, 1, 1, INK); R(-3, 3, 1, 1, INK); R(3, 3, 1, 1, INK);
+  R(-2, -3, 5, 7, C[1]); R(-3, -2, 7, 5, C[1]);
+  R(-2, -3, 3, 1, C[0]); R(-3, -2, 2, 2, C[0]);
+  R(2, 1, 1, 2, C[2]); R(0, 3, 2, 1, C[2]);
+  if (rn.shells > 0 && state === 'play') { // armor: a little green rim
+    R(-2, -5, 5, 1, CAT.tough[1]); R(-2, 5, 5, 1, CAT.tough[1]); R(-5, -2, 1, 5, CAT.tough[1]); R(5, -2, 1, 5, CAT.tough[1]);
   }
-  // eyes look where Blip is going
+  // eyes look where Blip is going (closed when asleep, rolling when dizzy)
   let vx, vy;
   if (b.mode === 'orbit') { vx = -Math.sin(b.a) * b.dir; vy = Math.cos(b.a) * b.dir } else { const l = Math.hypot(b.vx, b.vy) || 1; vx = b.vx / l; vy = b.vy / l }
   const ex = R0(vx * 1.2), ey = R0(vy * 1.2), blink = Math.sin(time * 1.7) > .97;
   const side = [R0(-vy * 1.6), R0(vx * 1.6)];
-  for (const k of [1, -1]) rect(x + ex + side[0] * k, y + ey + side[1] * k, 1, blink ? 1 : 2, INK);
+  for (const q of [1, -1]) {
+    const cx = ex + side[0] * q, cy = ey + side[1] * q;
+    if (rn.sleep) R(cx - (q > 0 ? 0 : 1), cy + 1, 2, 1, INK);
+    else if (rn.dizzyT > 0) R(cx + R0(Math.cos(time * 14 + q * 2)), cy + R0(Math.sin(time * 14 + q * 2)), 1, 1, INK);
+    else R(cx, cy, 1, blink ? 1 : 2, INK);
+  }
+  if (rn.dizzyT > 0) for (let i = 0; i < 3; i++) { const a = time * 6 + i * TAU / 3; rect(R0(x + Math.cos(a) * 8 * k), R0(y - 6 * k + Math.sin(a) * 2.5 * k), 1, 1, i ? FIRE[1] : FIRE[0]) }
+  // hats: party hat from planet 100, Santa hat at Christmas
+  if (rn.hat && state !== 'start') {
+    for (let r = 0; r < 4; r++) for (let c = -r; c <= r; c++) R(c, -5 - 3 + r, 1, 1, (c + r) % 2 ? PARTY[1] : PARTY[0]);
+    R(0, -9, 1, 1, '#ffffff');
+  } else if (XMAS && !COVER) {
+    R(-3, -5, 7, 1, '#ffffff'); R(-2, -6, 5, 1, '#e2363b'); R(-1, -7, 4, 1, '#e2363b'); R(1, -8, 3, 1, '#e2363b'); R(3, -9, 2, 2, '#ffffff');
+  }
+  if (rn.sixT > 0) { // 6 and 7 bobbing next to Blip
+    const up = Math.sin(time * 16) > 0 ? -3 : 3;
+    drawText('6', x - 11 * k, y - 3 + up, FIRE[1], 1); drawText('7', x + 11 * k, y - 3 - up, FIRE[1], 1);
+  }
 }
 function drawMoons() {
   if (state !== 'play' || blip.mode === 'dead') return;
@@ -785,7 +883,8 @@ function drawGuide() { // dotted "you'd fly here" line
 function drawDigits(n, cx, y, sz) { drawText(String(n), cx, y, FIRE[0], sz) }
 function drawHUD() {
   const top = R0(satTop / P) + 7, hs = P >= 3 ? 1 : 2;
-  drawDigits(score, cw / 2, top, 3);
+  if (SV.bin) { const bs = score.toString(2); drawText(bs, cw / 2, top, GREEN[1], textW(bs, 3) > cw - 70 ? 2 : 3) } // binary brain
+  else drawDigits(score, cw / 2, top, 3);
   let y = top + 21;
   // dust (and cores) picked up this run
   const dstr = String(run.dust), cstr = run.cores ? String(run.cores) : '';
@@ -819,6 +918,8 @@ function drawHUD() {
 
 function draw() {
   ox = shake ? R0(rand(-shake, shake)) : 0; oy = shake ? R0(rand(-shake, shake)) : 0;
+  if (run && run.dizzyT > 0) { ox += R0(Math.sin(time * 5) * 3 * Math.min(1, run.dizzyT)); oy += R0(Math.cos(time * 4) * 2 * Math.min(1, run.dizzyT)) }
+  if (run && run.sixT > 0) oy += Math.sin(time * 16) > 0 ? -2 : 2;
   g.drawImage(skyCanvas, 0, 0);
   if (CH().disco && !COVER) { g.globalAlpha = .2; rect(0, 0, cw, ch, cyc(RAINBOW, time * 2.5)[1]); g.globalAlpha = 1 }
   const camPx = camY * s;
@@ -829,6 +930,11 @@ function draw() {
       rect(x, y, 1, 1, on ? STAR[0] : STAR[1]);
       if (on) { rect(x - 1, y, 1, 1, STAR[2]); rect(x + 1, y, 1, 1, STAR[2]); rect(x, y - 1, 1, 1, STAR[2]); rect(x, y + 1, 1, 1, STAR[2]) }
     } else rect(x, y, 1, 1, st.d > .2 ? STAR[1] : STAR[2]);
+  }
+  if (run && run.djT > 0 && Math.floor(time * 8) % 2 === 0) { g.globalAlpha = .12; rect(0, 0, cw, ch, cyc(PARTY, time * 2)); g.globalAlpha = 1 } // DJ Blip
+  if (XMAS && !COVER) { // snow
+    if (!flakes.length) flakes = Array.from({length: 130}, () => ({u: Math.random(), v: Math.random(), sp: rand(14, 34), w: rand(0, TAU), big: Math.random() < .45}));
+    for (const f of flakes) { const fx = R0(((f.u * cw + Math.sin(time + f.w) * 3) % cw + cw) % cw), fy = R0((f.v * ch + time * f.sp) % ch); rect(fx, fy, f.big ? 2 : 1, f.big ? 2 : 1, '#ffffff') }
   }
   if (shoot) for (let i = 0; i < 8; i++) rect(R0(shoot.x + shoot.t * 160 - i * 2), R0(shoot.y + shoot.t * 80 - i), 1, 1, i < 2 ? STAR[0] : STAR[2]);
   for (const gt of gates) drawGate(gt);
