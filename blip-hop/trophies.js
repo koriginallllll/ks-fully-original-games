@@ -10,7 +10,7 @@ const ACH = [
   {id: 'buy1', r: 1, n: ['Shopping Spree', 'Shopping-Tour'], d: ['Buy ur first upgrade.', 'Kauf dein erstes Upgrade.']},
   {id: 'oct1', r: 2, n: ['Ooh Shiny', 'Ooh, glänzt'], d: ['Unlock ur first octagon power.', 'Schalte deine erste Achteck-Kraft frei.']},
   {id: 'leg1', r: 5, n: ['Legendary fr', 'Legendär fr'], d: ['Unlock a legendary power.', 'Schalte eine legendäre Kraft frei.']},
-  {id: 'maxall', r: 10, n: ['Tree Completed', 'Baum durchgespielt'], d: ['Max the WHOLE upgrade tree. No cheats.', 'Maxe den GANZEN Upgrade-Baum. Ohne Cheats.']},
+  {id: 'maxall', r: 10, n: ['Tree Completed', 'Baum durchgespielt'], d: ['Max the whole base upgrade tree (without the DLC). No cheats.', 'Maxe den ganzen normalen Upgrade-Baum (ohne DLC). Ohne Cheats.']},
   {id: 'head10', r: 3, n: ['Aimbot?', 'Aimbot?'], d: ['Get 10 headshots in one run.', '10 Headshots in einer Runde.']},
   {id: 'beast3', r: 3, n: ['Beast Beast Beast', 'Beast Beast Beast'], d: ['Go beast mode 3 times in one run.', '3-mal Beast-Modus in einer Runde.']},
   {id: 'core10', r: 3, n: ['Core Collector', 'Kern-Sammler'], d: ['Get 10 comet cores in one run.', '10 Kometenkerne in einer Runde.']},
@@ -18,6 +18,9 @@ const ACH = [
   {id: 'streak30', r: 5, n: ['Unstoppable', 'Unaufhaltsam'], d: ['Get a streak of 30.', 'Schaff ne Serie von 30.']},
   {id: 'runs50', r: 3, n: ['No Life', 'Kein Leben'], d: ['Play 50 runs.', 'Spiel 50 Runden.']},
   {id: 'dust100k', r: 5, n: ['Stonks', 'Stonks'], d: ['Earn 100,000 stardust in total.', 'Verdien insgesamt 100.000 Sternenstaub.']},
+  {id: 'dlc1', r: 3, n: ['Day One DLC', 'Day-One-DLC'], d: ['Open a DLC gate.', 'Öffne ein DLC-Tor.']},
+  {id: 'myth1', r: 8, n: ['Mythic fr', 'Mythisch fr'], d: ['Unlock a MYTHIC power.', 'Schalte ne MYTHISCHE Kraft frei.']},
+  {id: 'dlcall', r: 15, n: ['DLC Completionist', 'DLC durchgezockt'], d: ['Max every single DLC upgrade. No cheats.', 'Maxe jedes einzelne DLC-Upgrade. Ohne Cheats.']},
   // ---- secrets: name + how once found, a hint before ----
   {id: 'crack', s: 1, r: 5, n: ['Crack in the Universe', 'Riss im Universum'], d: ['On planet 12, fly off the right side of the screen.', 'Flieg auf Planet 12 rechts aus dem Bild.'],
     h: ['Planet 12 has something on its right side...', 'Planet 12 hat da was auf der rechten Seite...']},
@@ -60,7 +63,10 @@ function checkSaveTrophies(quiet) {
   if (NODES.some(n => L(n.id) > 0)) unlockTrophy('buy1', quiet);
   if (NODES.some(n => n.shape === 'oct' && L(n.id) > 0)) unlockTrophy('oct1', quiet);
   if (NODES.some(n => n.shape === 'leg' && L(n.id) > 0)) unlockTrophy('leg1', quiet);
-  if (!SV.lvBak && NODES.every(n => L(n.id) >= n.max)) unlockTrophy('maxall', quiet);
+  if (!SV.lvBak && NODES.every(n => n.dlc || L(n.id) >= n.max)) unlockTrophy('maxall', quiet);
+  if (NODES.some(n => n.shape === 'dlc' && L(n.id) > 0)) unlockTrophy('dlc1', quiet);
+  if (NODES.some(n => n.shape === 'myth' && L(n.id) > 0)) unlockTrophy('myth1', quiet);
+  if (!SV.lvBak && NODES.every(n => !n.dlc || L(n.id) >= n.max)) unlockTrophy('dlcall', quiet);
   if (SV.runs >= 50) unlockTrophy('runs50', quiet);
   if (SV.total >= 100000) unlockTrophy('dust100k', quiet);
   if (SV.crack) unlockTrophy('crack', quiet);
