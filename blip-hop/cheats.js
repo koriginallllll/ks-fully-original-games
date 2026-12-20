@@ -33,6 +33,10 @@ const CHEATS = [
     desc: ['Blip goes full rainbow n leaves a rainbow trail.', 'Blip wird komplett Regenbogen und zieht ne Regenbogen-Spur.']},
   {id: 'disco', name: ['Disco space', 'Disco-Weltall'],
     desc: ['Space flashes party colors. Unce unce unce.', 'Das All blinkt in Party-Farben. Unce unce unce.']},
+  {id: 'big', secret: 1, name: ['Big Blip', 'Big Blip'],
+    desc: ['SECRET CHEAT. Blip is twice as big. Chonky boy.', 'GEHEIMER CHEAT. Blip ist doppelt so groß. Dicker Junge.']},
+  {id: 'tiny', secret: 1, name: ['Tiny Blip', 'Tiny Blip'],
+    desc: ['SECRET CHEAT. Blip is teeny tiny.', 'GEHEIMER CHEAT. Blip ist winzig klein.']},
   {id: 'off', act: 1, name: ['All cheats off', 'Alle Cheats aus'],
     desc: ['Back to normal, legit Blip Hop.', 'Zurück zu normalem, ehrlichem Blip Hop.']}
 ];
@@ -59,20 +63,25 @@ function useCheat(id, row) {
   } else if (id === 'off') {
     for (const c of CHEATS) if (!c.act) setCheat(c.id, false);
     SV.cheats = {}; SV.autoOn = 0; saveGame(); sfx.nope();
-  } else { setCheat(id, !cheatOn(id)); cheatOn(id) ? sfx.buy() : sfx.tick() }
+  } else {
+    const on = !cheatOn(id);
+    if (on && (id === 'big' || id === 'tiny')) setCheat(id === 'big' ? 'tiny' : 'big', false); // can't be both
+    setCheat(id, on); on ? sfx.buy() : sfx.tick();
+  }
   renderCheats();
 }
 function renderCheats() {
   $('ccur').innerHTML = curHTML(SV.dust, SV.cores);
-  const list = $('clist');
-  if (!list.children.length) for (const c of CHEATS) {
+  const list = $('clist'), shown = CHEATS.filter(c => !c.secret || SV.secret);
+  if (list.children.length !== shown.length) { list.innerHTML = ''; for (const c of shown) {
     const b = document.createElement('button');
     b.className = 'crow' + (c.act ? ' act' : ''); b.dataset.id = c.id;
     b.innerHTML = `<span class="cn"></span><span class="cd"></span><span class="ct"></span>`;
     b.querySelector('.cn').textContent = L2(c.name); b.querySelector('.cd').textContent = L2(c.desc);
     b.addEventListener('click', () => useCheat(c.id, b));
+    if (c.secret) b.classList.add('secret');
     list.appendChild(b);
-  }
+  } }
   for (const b of list.children) {
     const c = CHEATS.find(q => q.id === b.dataset.id), on = !c.act && cheatOn(c.id);
     b.classList.toggle('on', on);
@@ -204,6 +213,15 @@ function autoTick() {
 
 // ---------- buttons ----------
 $('cback').addEventListener('click', closeCheats);
+{ let ts = []; // tap the title 5 times: secret cheats show up
+  $('ctitle').addEventListener('click', () => {
+    const now = performance.now(); ts = ts.filter(t => now - t < 3000); ts.push(now);
+    if (ts.length < 5) return;
+    ts = []; SV.secret = 1; saveGame(); renderCheats(); sfx.warp();
+    $('ctitle').classList.remove('glitchy'); void $('ctitle').offsetWidth; $('ctitle').classList.add('glitchy');
+    if (typeof unlockTrophy === 'function') unlockTrophy('inception');
+  });
+}
 $('scheat').addEventListener('click', () => openCheats('start'));
 $('echeat').addEventListener('click', () => openCheats('end'));
 $('hcheat').addEventListener('click', () => { if (state === 'play' && !egg) openCheats('run') });

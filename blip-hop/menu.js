@@ -20,6 +20,7 @@ function showStart() {
   $('sbest').textContent = SV.runs ? tr('best: ', 'Rekord: ') + best + tr(' planets  ·  runs: ', ' Planeten  ·  Runden: ') + SV.runs : '';
   $('wipe').hidden = !SV.runs;
   $('scheat').hidden = !SV.crack;
+  setTitle(); updTrophyBtns(); checkSaveTrophies();
   badge($('supg'));
 }
 const LOOT = DE ? [['head', 'Intro geskippt'], ['planets', 'Planeten'], ['motes', 'Staubkörnchen'], ['bulls', 'Headshots'], ['gold', 'Goldene Planeten'], ['skill', 'Tricks + Fähigkeiten'], ['piggy', 'Sparschwein++']]
@@ -34,6 +35,8 @@ function showEnd() {
   if (run.cores) h += `<div class="tot core"><span>${tr('Comet cores', 'Kometenkerne')}</span><span>${CORE_SVG}+${run.cores}</span></div>`;
   $('loot').innerHTML = h;
   $('echeat').hidden = !SV.crack;
+  if (run.skill) $('endtitle').textContent = 'SKILL ISSUE';
+  updTrophyBtns();
   badge($('eupg'));
   $('end').hidden = false;
 }
@@ -273,6 +276,7 @@ $('buy').addEventListener('click', () => {
   tpop[sel.id] = tTime;
   for (const n of NODES) if (!before.has(n.id) && nstate(n) === 'open') { tpop[n.id] = tTime; tburst(n.x * TU, n.y * TU, [STAR[0], STAR[1]], 10, 40) }
   rare ? sfx.big() : sfx.buy();
+  checkSaveTrophies();
   $('tcur').innerHTML = curHTML(SV.dust, SV.cores);
   showInfo(sel);
 });
@@ -332,12 +336,17 @@ $('tback').innerHTML = $('back').innerHTML;
 $('mute').innerHTML = muteIcon();
 
 addEventListener('pointerdown', e => {
-  if (state !== 'play' || treeOpen || cheatOpen || e.target.closest('button')) return;
+  lastTouch = time;
+  if (state !== 'play' || treeOpen || cheatOpen || trophyOpen || e.target.closest('button')) return;
   audioOn();
+  if (run.sleep) { run.sleep = 0; addText(tr('HUH?!', 'HÄ?!'), blip.x, blip.y - 14, STAR[0], 1.2); return } // that tap just wakes Blip up
+  scoreTapCheck(e);
   if (blip.mode === 'orbit') launch(); else if (blip.mode === 'fly') nudge();
 });
 addEventListener('keydown', e => {
-  if ((e.code !== 'Space' && e.code !== 'Enter') || treeOpen || cheatOpen) return;
+  lastTouch = time;
+  if ((e.code !== 'Space' && e.code !== 'Enter') || treeOpen || cheatOpen || trophyOpen) return;
+  if (state === 'play' && run.sleep) { run.sleep = 0; return }
   e.preventDefault();
   if (state === 'play') { if (blip.mode === 'orbit') launch(); else nudge() }
   else if (state === 'start' || state === 'over') startRun();
@@ -361,7 +370,7 @@ $('mute').addEventListener('click', () => {
   let armed = 0;
   $('wipe').addEventListener('click', () => {
     if (Date.now() - armed < 3000) {
-      Object.assign(SV, {dust: 0, cores: 0, lv: {}, runs: 0, total: 0, pend: null, cheats: {}, crack: 0, autoOn: 0}); delete SV.lvBak; saveGame();
+      Object.assign(SV, {dust: 0, cores: 0, lv: {}, runs: 0, total: 0, pend: null, cheats: {}, crack: 0, autoOn: 0, ach: {}, fails: 0, bin: 0, blop: 0, secret: 0}); delete SV.lvBak; saveGame(); setTitle(); drawHow();
       armed = 0; $('wipe').textContent = tr('reset progress', 'Fortschritt löschen'); showStart(); return;
     }
     armed = Date.now(); $('wipe').textContent = tr('tap again to wipe ALL upgrades', 'nochmal tippen, dann sind ALLE Upgrades weg');
@@ -376,6 +385,7 @@ function frame(now) {
   last = now;
   if (treeOpen) treeFrame(dt);
   else if (cheatOpen) cheatFrame(dt);
+  else if (trophyOpen) {}
   else {
     const sub = autoOn() && state === 'play' ? 4 : 1; // finer steps while the autopilot drives
     if (SPEED > 1) for (let i = 0; i < SPEED; i++) { if (hook) hook(); for (let k = 0; k < sub; k++) update(1 / 60 / sub) }
@@ -389,6 +399,7 @@ function frame(now) {
 if (DEBUG) window.blipDebug = {
   get: () => ({blip, planets, score, state, run, motes, rocks, gates, wish, ST, camY, viewH, viewW, x0, treeOpen, TP, tcx, tcy, camX, egg, eggN, cheatOpen, glitch}),
   openCheats, closeCheats, setCheat, useCheat, autoPlan, simLaunch, CHEATS,
+  ACH, unlockTrophy, openTrophies, closeTrophies, egg: () => ({lastTouch, XMAS}),
   launch, nudge, startRun, openTree, closeTree, endRun, select: id => select(NODE[id]), zoomAt,
   SV, NODES, NODE, stats, canBuy, buy, saveGame, affordable,
   setHook: f => { hook = f },
