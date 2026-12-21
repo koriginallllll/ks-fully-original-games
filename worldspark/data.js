@@ -84,35 +84,76 @@ const ANIMALS = [
 const TITAN = ANIMALS.findIndex(A => A.id === 'titan'), DRAKE = ANIMALS.findIndex(A => A.id === 'drake');
 
 // ---- eras and technology ----
+// vt = which look the buildings, boats and machines use (8 looks shared by 12 ages)
 const ERAS = [
-  {name:'Stone Age',     short:'Stone',  col:'#b8a58a', melee:'club',   ranged:null,      power:6,  armor:0,  boat:'raft'},
-  {name:'Bronze Age',    short:'Bronze', col:'#e0964a', melee:'bsword', ranged:'bow',     power:9,  armor:2,  boat:'canoe'},
-  {name:'Iron Age',      short:'Iron',   col:'#9aa6b2', melee:'spear',  ranged:'bow',     power:12, armor:4,  boat:'longboat'},
-  {name:'Age of Steel',  short:'Steel',  col:'#cfd9e4', melee:'ssword', ranged:'xbow',    power:16, armor:7,  boat:'cog'},
-  {name:'Age of Powder', short:'Powder', col:'#d9b48a', melee:'musket', ranged:'musket',  power:24, armor:8,  boat:'galleon'},
-  {name:'Age of Steam',  short:'Steam',  col:'#c9a07a', melee:'rifle',  ranged:'rifle',   power:32, armor:10, boat:'steamer'},
-  {name:'Age of Wires',  short:'Wires',  col:'#6fc3ef', melee:'arifle', ranged:'arifle',  power:44, armor:14, boat:'cruiser'},
-  {name:'Star Age',      short:'Star',   col:'#c4a2ff', melee:'laser',  ranged:'laser',   power:60, armor:20, boat:'hover'},
+  {id:'stone',  name:'Stone Age',       short:'Stone',   col:'#b8a58a', vt:0, de:'Steinzeit',      deS:'Stein'},
+  {id:'copper', name:'Copper Age',      short:'Copper',  col:'#d9774a', vt:0, de:'Kupferzeit',     deS:'Kupfer', late:1},
+  {id:'bronze', name:'Bronze Age',      short:'Bronze',  col:'#e0964a', vt:1, de:'Bronzezeit',     deS:'Bronze'},
+  {id:'iron',   name:'Iron Age',        short:'Iron',    col:'#9aa6b2', vt:2, de:'Eisenzeit',      deS:'Eisen'},
+  {id:'steel',  name:'Age of Steel',    short:'Steel',   col:'#cfd9e4', vt:3, de:'Stahlzeit',      deS:'Stahl'},
+  {id:'sail',   name:'Age of Sails',    short:'Sails',   col:'#e8d6a8', vt:3, de:'Segelzeit',      deS:'Segel', late:1},
+  {id:'powder', name:'Age of Powder',   short:'Powder',  col:'#d9b48a', vt:4, de:'Pulverzeit',     deS:'Pulver'},
+  {id:'steam',  name:'Age of Steam',    short:'Steam',   col:'#c9a07a', vt:5, de:'Dampfzeit',      deS:'Dampf'},
+  {id:'wires',  name:'Age of Wires',    short:'Wires',   col:'#6fc3ef', vt:6, de:'Kabelzeit',      deS:'Kabel'},
+  {id:'atom',   name:'Atomic Age',      short:'Atomic',  col:'#9be06a', vt:6, de:'Atomzeit',       deS:'Atom', late:1},
+  {id:'signal', name:'Age of Signals',  short:'Signals', col:'#5ad8c8', vt:7, de:'Signalzeit',     deS:'Signal', late:1},
+  {id:'star',   name:'Star Age',        short:'Star',    col:'#c4a2ff', vt:7, de:'Sternenzeit',    deS:'Sterne'},
 ];
-const WEAPONS = {
-  club:{name:'Stone club', range:.7}, bsword:{name:'Bronze sword', range:.75}, spear:{name:'Iron spear', range:1.0},
-  ssword:{name:'Steel sword', range:.8}, bow:{name:'Short bow', range:5, shot:'arrow'}, xbow:{name:'Crossbow', range:5.5, shot:'bolt'},
-  musket:{name:'Musket', range:5.5, shot:'ball'}, rifle:{name:'Rifle', range:6.5, shot:'bullet'}, arifle:{name:'Auto rifle', range:7, shot:'bullet'},
-  laser:{name:'Laser rifle', range:8, shot:'laser'},
-};
-// 4 discoveries per era. f = what it unlocks
+const E = Object.fromEntries(ERAS.map((e, i) => [e.id, i])); // E.powder = 6 etc.
+const vtOf = era => ERAS[Math.max(0, Math.min(ERAS.length - 1, era | 0))].vt;
+// 4 discoveries per age. f = what it unlocks. [name, what it does, effect, German name, German text]
 const TECHS = [
-  ['Fire', 'warmth and cooked food', {food:.1}], ['Stone Tools', 'better gathering', {gather:.15}], ['Mysticism', 'the first prophets can appear', {religion:1}], ['Farming', 'fields around villages', {fields:1}],
-  ['Bronze Working', 'bronze swords, barracks', {barracks:1}], ['Archery', 'warriors use bows', {archers:1}], ['Writing', 'libraries and scholars', {library:1}], ['The Wheel', 'traders travel faster', {trade:1}],
-  ['Iron Working', 'iron weapons, forges', {forge:1}], ['Masonry', 'stone walls and towers', {tower:1}], ['Sailing', 'boats: colonize other islands', {sail:1}], ['Currency', 'markets and real trade', {market:1}],
-  ['Steel', 'steel blades, tougher armour', {armor:1}], ['Philosophy', 'scholars think faster', {research:.2}], ['Castles', 'mighty town halls', {castle:1}], ['Medicine', 'people live longer', {life:.15}],
-  ['Gunpowder', 'muskets and cannons', {guns:1}], ['Printing', 'ideas spread fast', {research:.25}], ['Navigation', 'big ships cross oceans', {ocean:1}], ['Astronomy', 'star charts and observatories', {research:.15}],
-  ['Steam Power', 'factories and steamships', {factory:1}], ['Rifling', 'rifles that hit from far', {range:1}], ['Railways', 'everyone moves faster', {speed:.15}], ['Vaccines', 'plagues lose their teeth', {plague:1}],
-  ['Electricity', 'lights in every window', {research:.2}], ['Engines', 'armoured war machines', {tanks:1}], ['Flight', 'scouts in the sky', {speed:.1}], ['Computers', 'research explodes', {research:.35}],
-  ['Lasers', 'laser rifles', {laser:1}], ['Fusion', 'endless power', {food:.3}], ['Robotics', 'robot builders', {build:.5}], ['Starflight', 'the Ark to the stars', {ascend:1}],
+  ['Fire', 'warmth and cooked food', {food:.1}, 'Feuer', 'Wärme und gekochtes Essen'],
+  ['Stone Tools', 'better gathering', {gather:.15}, 'Steinwerkzeug', 'besseres Sammeln'],
+  ['Mysticism', 'the first prophets can appear', {religion:1}, 'Mystik', 'die ersten Propheten können auftauchen'],
+  ['Farming', 'fields around villages', {fields:1}, 'Ackerbau', 'Felder rund um die Dörfer'],
+  ['Pottery', 'jars keep the harvest fresh', {food:.08}, 'Töpferei', 'Krüge halten die Ernte frisch'],
+  ['Herding', 'tame woollies give milk and wool', {food:.07}, 'Viehzucht', 'zahme Wollis geben Milch und Wolle'],
+  ['Copper Smelting', 'the first smiths and forges', {forge:1}, 'Kupferschmelze', 'die ersten Schmiede und Schmieden'],
+  ['Weaving', 'cloth, nets and sacks', {gather:.08}, 'Weben', 'Stoff, Netze und Säcke'],
+  ['Bronze Working', 'bronze swords, barracks', {barracks:1}, 'Bronzeguss', 'Bronzeschwerter, Kasernen'],
+  ['Archery', 'warriors use bows', {archers:1}, 'Bogenschießen', 'Krieger benutzen Bögen'],
+  ['Writing', 'libraries and scholars', {library:1}, 'Schrift', 'Bibliotheken und Gelehrte'],
+  ['The Wheel', 'traders travel faster', {trade:1}, 'Das Rad', 'Händler reisen schneller'],
+  ['Iron Working', 'iron blades and tools', {gather:.1}, 'Eisenschmieden', 'Eisenklingen und Werkzeuge'],
+  ['Masonry', 'stone walls and towers', {tower:1}, 'Steinbau', 'Steinmauern und Türme'],
+  ['Sailing', 'boats: colonize other islands', {sail:1}, 'Segeln', 'Boote: andere Inseln besiedeln'],
+  ['Currency', 'markets and real trade', {market:1}, 'Geld', 'Märkte und echter Handel'],
+  ['Steel', 'steel blades, tougher armour', {armor:1}, 'Stahl', 'Stahlklingen, härtere Rüstung'],
+  ['Philosophy', 'scholars think faster', {research:.2}, 'Philosophie', 'Gelehrte denken schneller'],
+  ['Castles', 'mighty town halls', {castle:1}, 'Burgen', 'mächtige Rathäuser'],
+  ['Medicine', 'people live longer', {life:.15}, 'Medizin', 'die Leute leben länger'],
+  ['Navigation', 'big ships cross oceans', {ocean:1}, 'Navigation', 'große Schiffe überqueren Ozeane'],
+  ['Banking', 'gold works for you', {trade:.3}, 'Bankwesen', 'Gold arbeitet für dich'],
+  ['Optics', 'lenses and spyglasses', {research:.12}, 'Optik', 'Linsen und Fernrohre'],
+  ['Clockwork', 'gears make work easier', {build:.15}, 'Uhrwerk', 'Zahnräder machen die Arbeit leichter'],
+  ['Gunpowder', 'muskets and cannons', {guns:1}, 'Schießpulver', 'Musketen und Kanonen'],
+  ['Printing', 'ideas spread fast', {research:.2}, 'Buchdruck', 'Ideen verbreiten sich schnell'],
+  ['Astronomy', 'star charts and observatories', {research:.12}, 'Astronomie', 'Sternkarten und Sternwarten'],
+  ['Chemistry', 'better medicine and dyes', {life:.05}, 'Chemie', 'bessere Medizin und Farben'],
+  ['Steam Power', 'factories and steamships', {factory:1}, 'Dampfkraft', 'Fabriken und Dampfschiffe'],
+  ['Rifling', 'rifles that hit from far', {range:1}, 'Gezogene Läufe', 'Gewehre, die weit treffen'],
+  ['Railways', 'everyone moves faster', {speed:.15}, 'Eisenbahn', 'alle kommen schneller voran'],
+  ['Vaccines', 'plagues lose their teeth', {plague:1}, 'Impfungen', 'Seuchen verlieren ihren Schrecken'],
+  ['Electricity', 'lights in every window', {research:.15}, 'Elektrizität', 'Licht in jedem Fenster'],
+  ['Engines', 'armoured war machines', {tanks:1}, 'Motoren', 'gepanzerte Kriegsmaschinen'],
+  ['Flight', 'scouts in the sky', {speed:.1, flight:1}, 'Fliegen', 'Späher am Himmel'],
+  ['Radio', 'news crosses the world in a blink', {research:.12}, 'Funk', 'Nachrichten fliegen um die Welt'],
+  ['Atomic Theory', 'the tiny world inside things', {research:.15}, 'Atomlehre', 'die winzige Welt in allen Dingen'],
+  ['Antibiotics', 'wounds and plagues heal', {life:.1}, 'Antibiotika', 'Wunden und Seuchen heilen'],
+  ['Plastics', 'cheap things for everyone', {build:.2}, 'Kunststoff', 'billige Sachen für alle'],
+  ['Rocketry', 'the first rockets', {speed:.05}, 'Raketen', 'die ersten Raketen'],
+  ['Computers', 'research explodes', {research:.3}, 'Computer', 'die Forschung explodiert'],
+  ['Satellites', 'eyes above the world', {research:.15}, 'Satelliten', 'Augen über der Welt'],
+  ['Networks', 'the whole world trades at once', {trade:.4}, 'Netzwerke', 'die ganze Welt handelt gleichzeitig'],
+  ['Genetics', 'super crops', {food:.2}, 'Genetik', 'Super-Ernten'],
+  ['Lasers', 'laser rifles', {laser:1}, 'Laser', 'Lasergewehre'],
+  ['Fusion', 'endless power', {food:.3}, 'Kernfusion', 'Energie ohne Ende'],
+  ['Robotics', 'robot builders', {build:.5}, 'Robotik', 'Roboter-Baumeister'],
+  ['Starflight', 'the Ark to the stars', {ascend:1}, 'Sternenflug', 'die Arche zu den Sternen'],
 ];
 // knowledge needed for tech n (0-based): grows slowly
-const techCost = n => Math.round(30 * Math.pow(1.2, n) + n * 22);
+const techCost = n => Math.round(24 * Math.pow(1.115, n) + n * 18);
 
 // ---- personal traits ----
 const TRAITS = {
@@ -145,7 +186,7 @@ const JOBS = {
   hunter:{name:'Hunter', icon:'spear'}, fisher:{name:'Fisher', icon:'rod'},
   warrior:{name:'Warrior', icon:'sword'}, priest:{name:'Priest', icon:'staff'}, scholar:{name:'Scholar', icon:'book'},
   trader:{name:'Trader', icon:'bag'}, leader:{name:'Ruler', icon:'crown'}, settler:{name:'Settler', icon:'flag'},
-  wanderer:{name:'Wanderer', icon:'none'},
+  wanderer:{name:'Wanderer', icon:'none'}, smith:{name:'Smith', icon:'hammer'}, bandit:{name:'Outlaw', icon:'sword'},
 };
 
 // ---- buildings ----
@@ -163,16 +204,20 @@ const BUILD = {
   factory:{name:'Factory',    wood:20, stone:50, hp:400, need:'factory'},
   wonder: {name:'Wonder',     wood:120,stone:160,hp:1500},
 };
-// one wonder per era; a rich capital builds the one of its era
+// one wonder per age; a rich capital builds the one of its age. fx = what it does
 const WONDERS = [
-  {name:'Standing Stones', desc:'+faith, people are happier'},
-  {name:'Great Ziggurat', desc:'+knowledge'},
-  {name:'Bronze Colossus', desc:'+trade'},
-  {name:'Sky Cathedral', desc:'+faith, holy wars'},
-  {name:'Grand Observatory', desc:'+knowledge'},
-  {name:'Iron Clocktower', desc:'+building speed'},
-  {name:'Signal Spire', desc:'+knowledge, +trade'},
-  {name:'Star Ark', desc:'the way to the stars'},
+  {name:'Standing Stones', desc:'+faith, people are happier', de:'Steinkreis', deD:'+Glaube, die Leute sind glücklicher', fx:{happy:.05}},
+  {name:'Great Kiln', desc:'+food', de:'Großer Brennofen', deD:'+Essen', fx:{food:.1}},
+  {name:'Great Ziggurat', desc:'+knowledge', de:'Große Zikkurat', deD:'+Wissen', fx:{research:.15}},
+  {name:'Bronze Colossus', desc:'+trade', de:'Bronzekoloss', deD:'+Handel', fx:{trade:.3}},
+  {name:'Sky Cathedral', desc:'+faith, holy wars', de:'Himmelskathedrale', deD:'+Glaube, heilige Kriege', fx:{happy:.05}},
+  {name:'Lantern of the Waves', desc:'+trade, ships come home', de:'Laterne der Wellen', deD:'+Handel, Schiffe finden heim', fx:{trade:.3}},
+  {name:'Grand Observatory', desc:'+knowledge', de:'Große Sternwarte', deD:'+Wissen', fx:{research:.2}},
+  {name:'Iron Clocktower', desc:'+building speed', de:'Eiserner Uhrturm', deD:'+Baugeschwindigkeit', fx:{build:.25}},
+  {name:'Signal Spire', desc:'+knowledge, +trade', de:'Signalturm', deD:'+Wissen, +Handel', fx:{research:.2, trade:.2}},
+  {name:'Sun Furnace', desc:'+food, +knowledge', de:'Sonnenofen', deD:'+Essen, +Wissen', fx:{food:.15, research:.1}},
+  {name:'Dream Archive', desc:'+knowledge, people are happier', de:'Traumarchiv', deD:'+Wissen, glücklichere Leute', fx:{research:.2, happy:.05}},
+  {name:'Star Ark', desc:'the way to the stars', de:'Sternenarche', deD:'der Weg zu den Sternen', fx:{}},
 ];
 
 // ---- religion ----

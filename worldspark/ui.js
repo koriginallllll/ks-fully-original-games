@@ -85,8 +85,60 @@ const IC = {
   harmony: '<svg viewBox="0 0 40 40"><path d="M6 22c4-10 14-12 22-8l6-4-2 7c2 8-6 16-16 14-4-1-8-4-10-9z" fill="#f2f6fa"/><path d="M14 22c4 2 9 2 13-1" stroke="#b8c4d0" stroke-width="2" fill="none"/><circle cx="29" cy="15" r="1.4" fill="#2a2a30"/><path d="M8 30c-2 3-2 5 0 6" stroke="#7ab052" stroke-width="2.4" fill="none"/></svg>',
   rebel: '<svg viewBox="0 0 40 40"><path d="M10 36V5" stroke="#d8c8a8" stroke-width="3" stroke-linecap="round"/><path d="M11 6h20l-4 6 4 6H11z" fill="#e2453c"/><path d="M17 12l3-3 3 3-3 3z" fill="#ffd34a"/></svg>',
 };
-const EV_IC = {spark: '✨', crown: '👑', war: '⚔️', peace: '🕊️', ally: '🤝', sword: '🗡️', tech: '💡', era: '🌟', faith: '🙏', art: '🎨', culture: '🎭', lang: '💬', rebel: '✊', ruin: '🏚️', skull: '💀', star: '⭐', flag: '🚩', wonder: '🏛️', rocket: '🚀', quake: '〰️', volcano: '🌋', meteor: '☄️', plague: '🦠', fire: '🔥', dot: '•'};
-const EV_SND = {war: 'horn', peace: 'bell', era: 'era', faith: 'chime', rebel: 'horn', crown: 'crown', wonder: 'era', rocket: 'era'};
+// new power icons (hand-inked in the dock by a CSS outline)
+Object.assign(IC, {
+  forge: '<svg viewBox="0 0 40 40"><path d="M5 16h24c0 4-4 6-8 6v5h5v6H11v-6h5v-5c-6 0-10-2-11-6z" fill="#8a96a3"/><path d="M5 16h24v3H6z" fill="#b8c2cc"/><path d="M27 4l8 8-3 3-8-8z" fill="#7a5232"/><path d="M24 7l5-5 5 5-5 5z" fill="#5a646e"/><path d="M12 9l2-4M16 10l1-5M9 12l-3-2" stroke="#e8b83a" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  arm: '<svg viewBox="0 0 40 40"><path d="M20 4l13 5v9c0 9-6 15-13 18C13 33 7 27 7 18V9z" fill="#3f7fa0"/><path d="M20 4l13 5v9c0 9-6 15-13 18z" fill="#2f6280"/><path d="M20 11v17M13 18h14" stroke="#e8b83a" stroke-width="3.4" stroke-linecap="round"/></svg>',
+  bandits: '<svg viewBox="0 0 40 40"><path d="M20 4C10 4 7 14 7 22v12h26V22c0-8-3-18-13-18z" fill="#5e4a40"/><path d="M11 23h18v7H11z" fill="#8a2e2a"/><circle cx="15" cy="18" r="2.2" fill="#f3e9d2"/><circle cx="25" cy="18" r="2.2" fill="#f3e9d2"/><path d="M11 30l4 4 4-4 4 4 4-4" fill="none" stroke="#5a1e1a" stroke-width="1.6"/></svg>',
+  ep_calm: '<svg viewBox="0 0 40 40"><circle cx="20" cy="17" r="8" fill="#f2c45a"/><path d="M3 27c5-3 9-3 14 0s9 3 14 0 6-2 6-2v11H3z" fill="#6ab0c8"/><path d="M5 31c4-2 8-2 12 0s8 2 12 0" fill="none" stroke="#d8eef4" stroke-width="2" stroke-linecap="round"/></svg>',
+  ep_bloom: '<svg viewBox="0 0 40 40"><path d="M20 36V20" stroke="#4f8a3a" stroke-width="3"/><path d="M20 28c-6 0-9-4-9-7 5 0 9 3 9 7zM20 26c5 0 8-3 8-6-4 0-8 2-8 6z" fill="#6aa84a"/><g fill="#e87a9a"><circle cx="20" cy="9" r="4.5"/><circle cx="14" cy="14" r="4.5"/><circle cx="26" cy="14" r="4.5"/><circle cx="16" cy="20" r="4"/><circle cx="24" cy="20" r="4"/></g><circle cx="20" cy="15" r="3.5" fill="#f2c45a"/></svg>',
+  ep_night: '<svg viewBox="0 0 40 40"><path d="M26 5a14 14 0 1 0 9 23A12 12 0 0 1 26 5z" fill="#e8dcae"/><g fill="#f3e9d2"><circle cx="9" cy="9" r="1.8"/><circle cx="15" cy="5" r="1.3"/><circle cx="6" cy="18" r="1.3"/></g></svg>',
+  ep_frost: '<svg viewBox="0 0 40 40" stroke="#4a86b8" stroke-width="3.2" stroke-linecap="round"><path d="M20 4v32M6 12l28 16M34 12L6 28"/><path d="M15 6l5 4 5-4M15 34l5-4 5 4M5 17l6 0-3-5M35 23l-6 0 3 5M5 23l6 0-3 5M35 17l-6 0 3-5" fill="none" stroke-width="2.4"/></svg>',
+  ep_scorch: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="9" fill="#f2a03a"/><g stroke="#e0782a" stroke-width="3" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M32 8l-3.5 3.5M11.5 28.5L8 32"/></g></svg>',
+  ep_storm: '<svg viewBox="0 0 40 40"><path d="M10 22a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 1 12z" fill="#8a9ab0"/><path d="M21 21l-5 8h5l-3 8 9-11h-5l3-5z" fill="#f2d24a"/></svg>',
+  ep_redmoon: '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#c8452e"/><circle cx="14" cy="15" r="3.5" fill="#9a2e22"/><circle cx="25" cy="24" r="4.5" fill="#9a2e22"/><circle cx="23" cy="12" r="2" fill="#9a2e22"/></svg>',
+  ep_ash: '<svg viewBox="0 0 40 40"><path d="M3 36l11-16h12l11 16z" fill="#7a6a62"/><path d="M14 20h12l-3 4h-6z" fill="#e0782a"/><g fill="#8a8078"><circle cx="15" cy="10" r="4.5"/><circle cx="23" cy="7" r="5.5"/><circle cx="29" cy="12" r="3.5"/></g></svg>',
+});
+for (const k in IC) IC[k] = IC[k].replace(/#6ff0d6/g, '#3f9a8a').replace(/#ffd34a/g, '#e8b83a').replace(/#ff7a8a/g, '#d8606a').replace(/#b070ff/g, '#8a5ac8');
+// small inked event icons (history, toasts) instead of emoji
+const EVS = {
+  spark: '<path d="M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#e8b83a"/>',
+  crown: '<path d="M3 15V6l4 4 3-6 3 6 4-4v9z" fill="#e8b83a"/>',
+  war: '<path d="M4 4l11 11M16 4L5 15M3 13l4 4M17 13l-4 4"/>',
+  peace: '<path d="M4 17C8 12 12 8 17 4"/><path d="M8 12c-2-1-3-3-2-5 2 0 3 2 2 5zM11 9c2 1 4 0 5-2-2-1-4 0-5 2zM12 7c-1-2 0-4 2-5 1 2 0 4-2 5z" fill="#7cae5a"/>',
+  ally: '<circle cx="7.5" cy="10" r="4.5" fill="#e8d2a8"/><circle cx="12.5" cy="10" r="4.5"/>',
+  sword: '<path d="M14 3h3v3L8 15l-3-3z" fill="#c9d3de"/><path d="M4 11l5 5M3 17l2-2"/>',
+  tech: '<path d="M10 2a5.5 5.5 0 0 0-3 10v2h6v-2a5.5 5.5 0 0 0-3-10z" fill="#ffe08a"/><path d="M8 17h4"/>',
+  era: '<path d="M5.5 15a4.5 4.5 0 0 1 9 0z" fill="#f2b33d"/><path d="M3 15h14M10 4v3M4.5 7l2 2M15.5 7l-2 2"/>',
+  faith: '<path d="M10 2c3 4 4 6 4 8a4 4 0 0 1-8 0c0-2 1-4 4-8z" fill="#ffd77a"/><path d="M7 18h6"/>',
+  art: '<path d="M10 3a7 7 0 1 0 0 14c1.5 0 1.5-1.5.7-2.5-.8-1 0-2.5 1.3-2.5H15a3 3 0 0 0 2-3c0-3.5-3-6-7-6z" fill="#e8d2a8"/><circle cx="7" cy="8" r="1.2" fill="#c8452e"/><circle cx="10.5" cy="6.5" r="1.2" fill="#3f7fa0"/><circle cx="6.5" cy="11.5" r="1.2" fill="#7cae5a"/>',
+  culture: '<path d="M4 4h12v5a6 6 0 0 1-12 0z" fill="#efe6cf"/><path d="M7 8h2M11 8h2M8 12q2 1.5 4 0"/>',
+  lang: '<path d="M3 4h14v9H9l-4 3v-3H3z" fill="#bfe0d8"/><path d="M6 7.5h8M6 10h5"/>',
+  rebel: '<path d="M5 18V3"/><path d="M5 4h10l-3 3.5 3 3.5H5" fill="#c8452e"/>',
+  flag: '<path d="M5 18V3"/><path d="M5 4h10l-3 3.5 3 3.5H5" fill="#3f7fa0"/>',
+  ruin: '<path d="M6 17V8l2-2 1 2 2-2 1 1v10z" fill="#cfc4b0"/><path d="M3 17h14"/>',
+  skull: '<path d="M10 3a6 6 0 0 0-6 6c0 2 1 3 2 4v3h8v-3c1-1 2-2 2-4a6 6 0 0 0-6-6z" fill="#efe6cf"/><circle cx="7.6" cy="9.5" r="1.3" fill="#2b2018"/><circle cx="12.4" cy="9.5" r="1.3" fill="#2b2018"/>',
+  star: '<path d="M10 2.5l2.2 4.8 5.2.5-3.9 3.5 1.1 5.2L10 13.8l-4.6 2.7 1.1-5.2L2.6 7.8l5.2-.5z" fill="#e8b83a"/>',
+  wonder: '<path d="M2 8l8-5 8 5z" fill="#e8d2a8"/><path d="M4 9v6M8 9v6M12 9v6M16 9v6M2 17h16"/>',
+  rocket: '<path d="M10 2c3 3 3.5 7 2.5 11h-5C6.5 9 7 5 10 2z" fill="#eef3f8"/><path d="M7.5 13l-2.5 3h3M12.5 13l2.5 3h-3"/><path d="M9 15.5l1 3 1-3" fill="#f2a03a"/>',
+  quake: '<path d="M2 10h3l2-5 3 10 2-7 2 4h4"/>',
+  volcano: '<path d="M2 17l5-9h6l5 9z" fill="#8a7064"/><path d="M8.5 8l1.5-3 1.5 3" fill="#f2a03a"/>',
+  meteor: '<circle cx="7" cy="13" r="4" fill="#8a7064"/><path d="M10 10l7-7M10 13l5-3M7 9.5l3-6"/>',
+  plague: '<circle cx="10" cy="10" r="4.5" fill="#8cc63e"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M4.7 4.7l2.1 2.1M13.2 13.2l2.1 2.1M15.3 4.7l-2.1 2.1M4.7 15.3l2.1-2.1"/>',
+  fire: '<path d="M10 2c1 4 6 5 6 10a6 6 0 0 1-12 0c0-3 2-4 2.5-6.5C8 7 8.5 8 9.5 8 9 6 9 4 10 2z" fill="#f2a03a"/>',
+  forge: '<path d="M2 7h13c0 2-2 3-4 3v3h3v3H6v-3h3v-3C5 10 3 9 2 7z" fill="#8a96a3"/><path d="M14 2l4 4M15 5l-2 2" />',
+  epoch: '<path d="M5 2h10M5 18h10M6 2c0 5 8 5 8 8s-8 3-8 8M14 2c0 5-8 5-8 8s8 3 8 8"/><path d="M7.5 16.5h5L10 13z" fill="#e8b83a"/>',
+  outlaw: '<path d="M10 2c-5 0-7 5-7 10v5h14v-5c0-5-2-10-7-10z" fill="#5e4a40"/><path d="M6 12h8v3H6z" fill="#8a2e2a"/><circle cx="8" cy="9.5" r="1" fill="#f3e9d2" stroke="none"/><circle cx="12" cy="9.5" r="1" fill="#f3e9d2" stroke="none"/>',
+  town: '<path d="M2 17V10l4-4 4 4v7zM10 17v-5l4-4 4 4v5z" fill="#e8d2a8"/><path d="M5 17v-3h2v3"/>',
+  food: '<path d="M10 18V6"/><path d="M10 6c-2-1-2-3 0-4 2 1 2 3 0 4zM10 10c-3 0-4-2-4-3 2 0 4 1 4 3zM10 10c3 0 4-2 4-3-2 0-4 1-4 3zM10 14c-3 0-4-2-4-3 2 0 4 1 4 3zM10 14c3 0 4-2 4-3-2 0-4 1-4 3z" fill="#e0b040"/>',
+  wood: '<rect x="2" y="7" width="14" height="7" rx="3.5" fill="#9a6a3e"/><ellipse cx="15.5" cy="10.5" rx="2.5" ry="3.5" fill="#d8b070"/>',
+  stone: '<path d="M3 15l2-6 5-3 5 2 2 7z" fill="#a8a096"/><path d="M8 9l2 3"/>',
+  coin: '<circle cx="10" cy="10" r="6.5" fill="#e8b83a"/><path d="M10 6.5v7"/>',
+  people: '<circle cx="10" cy="6" r="3" fill="#f1c29a"/><path d="M4 18c0-5 3-7 6-7s6 2 6 7z" fill="#5b7bb0"/>',
+  dot: '<circle cx="10" cy="10" r="2.5" fill="#2b2018"/>',
+};
+const evIc = ic => `<svg class="evi" viewBox="0 0 20 20">${EVS[ic] || EVS.dot}</svg>`;
+const EV_SND = {war: 'horn', peace: 'bell', era: 'era', faith: 'chime', rebel: 'horn', crown: 'crown', wonder: 'era', rocket: 'era', epoch: 'era', forge: 'chime', outlaw: 'horn'};
 
 // portraits (drawn once with the vector art)
 const Port = {
@@ -95,9 +147,38 @@ const Port = {
     const key = ri + cloth + JSON.stringify(o);
     if (this.cache.has(key)) return this.cache.get(key);
     const c = mkCanvas(128, 128), g = c.getContext('2d');
-    g.translate(64, 112); g.scale(150, 150); g.lineJoin = 'round'; g.lineCap = 'round';
+    g.translate(64, 118); g.scale(130, 130); g.lineJoin = 'round'; g.lineCap = 'round';
     drawPerson(g, ri, Object.assign({cloth}, o));
+    inkLine(c, 3);
     const url = c.toDataURL(); this.cache.set(key, url); return url;
+  },
+  // draw something, measure it, then draw it again so it fills a square icon
+  fit(fn, S0 = 96) {
+    const N = 240, T = mkCanvas(N, N), tg = T.getContext('2d');
+    tg.translate(N / 2, N / 2); tg.scale(100, 100); tg.lineJoin = tg.lineCap = 'round'; fn(tg);
+    const d = tg.getImageData(0, 0, N, N).data; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y }
+    const c = mkCanvas(S0, S0), g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round';
+    if (x1 >= 0) {
+      const w = (x1 - x0 + 1) / 100, h = (y1 - y0 + 1) / 100, cx = (x0 + x1 + 1) / 200 - N / 200, cy = (y0 + y1 + 1) / 200 - N / 200;
+      const s = Math.min(S0 * .8 / w, S0 * .8 / h, S0 * 2.4);
+      g.translate(S0 / 2 - cx * s, S0 / 2 - cy * s); g.scale(s, s); fn(g);
+    }
+    inkLine(c, 2);
+    return c;
+  },
+  // an item's picture: weapons, tools, armour, helmets, charms
+  item(it) {
+    const K = Gear.K(it); if (!K) return '';
+    const leg = Gear.q(it) === 4 ? 1 : 0, mc = K.fixed || K.slot === 'a' || K.slot === 'h' ? '' : MATS[Gear.mat(it)].col;
+    const key = 'it' + Gear.kind(it) + mc + leg; let u = this.cache.get(key); if (u) return u;
+    const c = this.fit(g => {
+      if (K.slot === 'w' || K.slot === 't') drawItem(g, K.art, 0, 0, mc, leg);
+      else if (K.slot === 'a') { g.fillStyle = '#b8a888'; g.beginPath(); g.roundRect(-.12, -.42, .24, .27, .08); g.fill(); drawArmour(g, K.art, -.12, .24, '#b8a888') }
+      else if (K.slot === 'h') { g.fillStyle = '#e0c8a8'; g.beginPath(); g.arc(0, 0, .12, 0, 7); g.fill(); drawHelm(g, K.art, 0, .12) }
+      else drawCharm(g, K.art, mc);
+    });
+    u = c.toDataURL(); this.cache.set(key, u); return u;
   },
   // a realm's banner: its colour, a pattern and a sign
   bannerCanvas(k) {
@@ -115,19 +196,18 @@ const Port = {
     else if (f.p === 3) { g.beginPath(); g.moveTo(14, 70); g.lineTo(48, 50); g.lineTo(82, 70); g.lineTo(82, 86); g.lineTo(48, 66); g.lineTo(14, 86); g.fill() }
     else if (f.p === 4) { g.beginPath(); g.moveTo(14, 16); g.lineTo(34, 16); g.lineTo(82, 100); g.lineTo(82, 118); g.lineTo(70, 118); g.lineTo(14, 36); g.fill() }
     else if (f.p === 5) { g.lineWidth = 9; cloth(); g.strokeStyle = c2; g.stroke() }
-    const gr = g.createLinearGradient(14, 0, 82, 0); gr.addColorStop(0, 'rgba(255,255,255,.18)'); gr.addColorStop(.5, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)');
-    g.fillStyle = gr; g.fillRect(0, 0, 96, 128);
+    g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(62, 0, 34, 128);
     g.restore();
     drawSymbol(g, f.s, 48, f.p === 1 ? 82 : 56, 17, f.p === 2 ? '#f4ead6' : sign);
     if (f.p === 2) { g.save(); g.beginPath(); g.rect(14, 0, 34, 128); g.clip(); drawSymbol(g, f.s, 48, 56, 17, c2); g.restore() }
-    cloth(); g.lineWidth = 3; g.strokeStyle = 'rgba(10,14,24,.55)'; g.stroke();
+    cloth(); g.lineWidth = 4; g.strokeStyle = '#2b2018'; g.stroke();
     g.fillStyle = '#c9a25a'; g.beginPath(); g.roundRect(6, 9, 84, 9, 4); g.fill(); g.fillStyle = '#8a6a32'; g.beginPath(); g.arc(8, 13, 5, 0, 7); g.arc(88, 13, 5, 0, 7); g.fill();
     this.cache.set(key, c); return c;
   },
   banner(k) { const key = 'bnu' + k.col + JSON.stringify(k.flag || 0); let u = this.cache.get(key); if (!u) { u = this.bannerCanvas(k).toDataURL(); this.cache.set('bnu' + k.col + JSON.stringify(k.flag), u) } return u },
   animal(a) {
     const key = 'a' + a; if (this.cache.has(key)) return this.cache.get(key);
-    const c = mkCanvas(128, 128), g = c.getContext('2d'), big = ANIMALS[a].boss; const fl = ANIMALS[a].flier; g.translate(big ? (fl ? 62 : 60) : 64, big ? (fl ? 76 : 120) : 100); g.scale(big ? (fl ? 37 : 48) : 170, big ? (fl ? 37 : 48) : 170); drawAnimal(g, a, 0, false);
+    const c = mkCanvas(128, 128), g = c.getContext('2d'), big = ANIMALS[a].boss; const fl = ANIMALS[a].flier; g.translate(big ? (fl ? 62 : 60) : 64, big ? (fl ? 76 : 120) : 100); g.scale(big ? (fl ? 37 : 48) : 170, big ? (fl ? 37 : 48) : 170); g.lineJoin = g.lineCap = 'round'; drawAnimal(g, a, 0, false); inkLine(c, 3);
     const url = c.toDataURL(); this.cache.set(key, url); return url;
   },
 };
@@ -165,7 +245,9 @@ const UI = {
       if (br) { Powers.brush = (Powers.brush + 1) % 4; this.fillRow(); Snd.play('tap'); return }
       if (!b) return;
       Snd.play('tap');
-      this.setPower(this.power && this.power.id === b.dataset.p ? null : POWER[b.dataset.p]);
+      const P = POWER[b.dataset.p];
+      if (P.how === 'now') { const msg = Powers.now(P); if (msg) this.hint(msg); this.updateTop(); return }
+      this.setPower(this.power && this.power.id === b.dataset.p ? null : P);
     });
     this.cat = 'life'; this.fillRow();
     tabs.querySelector('[data-c="look"]').classList.add('on');
@@ -173,6 +255,7 @@ const UI = {
   powerIcon(p) {
     if (p.race != null) return `<img src="${Port.person(p.race, RACES[p.race].cloth)}" alt="">`;
     if (p.animal != null) return `<img src="${Port.animal(p.animal)}" alt="">`;
+    if (p.epoch) return IC['ep_' + p.epoch];
     return IC[p.id] || IC.bless;
   },
   fillRow() {
@@ -201,16 +284,18 @@ const UI = {
     $('speed').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.setSpeed(+b.dataset.s); Snd.play('tap') });
     $('bWorld').onclick = () => this.openAlmanac('realms');
     $('bHist').onclick = () => this.openAlmanac('history');
+    $('bEpoch').onclick = () => { const E = Ages.cur(), S = Sim.S; this.hint(`<b>${esc(Ages.name(E))}</b> · ${esc(Ages.txt(E))} ${tr('Since year', 'Seit Jahr')} ${S.epoch ? S.epoch.y : 0}.`) };
     $('bMap').onclick = e => this.popover(e.currentTarget, (GER ? [['realm', 'Reiche'], ['faith', 'Glauben'], ['tongue', 'Sprachen'], ['people', 'Völker'], ['era', 'Zeitalter'], ['none', 'Nur Karte']] : [['realm', 'Realms'], ['faith', 'Faiths'], ['tongue', 'Languages'], ['people', 'Peoples'], ['era', 'Ages'], ['none', 'Plain map']]).map(([m, n]) => ({t: n, on: Ren.mode === m, dot: {realm: '#e2453c', faith: '#ffd34a', tongue: '#6ff0d6', people: '#c79bff', era: '#e0964a', none: '#7a8a9a'}[m], fn: () => { Ren.mode = m; Sim.overlayDirty = true; this.hint(tr(`Map shows <b>${n.toLowerCase()}</b>`, `Karte zeigt: <b>${n}</b>`)) }})));
     $('bMenu').onclick = e => this.popover(e.currentTarget, [
-      {t: this.watch ? tr('🎬 Stop watch mode', '🎬 Zuschau-Modus aus') : tr('🎬 Watch mode (camera follows the action)', '🎬 Zuschau-Modus (die Kamera folgt der Action)'), fn: () => this.toggleWatch(!this.watch)},
-      {t: tr('✨ New world', '✨ Neue Welt'), fn: () => this.showStart(true)},
-      {t: tr('⏩ Skip 25 years', '⏩ 25 Jahre überspringen'), fn: () => this.skip(25)},
-      {t: tr('⏭ Skip 100 years', '⏭ 100 Jahre überspringen'), fn: () => this.skip(100)},
-      {t: tr('📖 Almanac (peoples, faiths, tongues)', '📖 Almanach (Völker, Glauben, Sprachen)'), fn: () => this.openAlmanac('peoples')},
-      {t: GER ? (Ren.showLabels ? '🏷 Namen ausblenden' : '🏷 Namen einblenden') : (Ren.showLabels ? '🏷 Hide' : '🏷 Show') + ' names', fn: () => { Ren.showLabels = !Ren.showLabels }},
-      {t: Snd.muted ? tr('🔈 Sound on', '🔈 Ton an') : tr('🔇 Sound off', '🔇 Ton aus'), fn: () => { Snd.muted = !Snd.muted; try { localStorage.setItem('kgames.mute', Snd.muted ? '1' : '0') } catch (e) {} }},
-      {t: tr('💾 Save now', '💾 Jetzt speichern'), fn: () => { this.save(); this.toast({ic: 'star', t: tr('World saved on this device.', 'Welt auf diesem Gerät gespeichert.')}) }},
+      {t: this.watch ? tr('Stop watch mode', 'Zuschau-Modus aus') : tr('Watch mode (camera follows the action)', 'Zuschau-Modus (die Kamera folgt der Action)'), dot: '#b8402e', fn: () => this.toggleWatch(!this.watch)},
+      {t: tr('Legends and epochs', 'Legenden und Weltalter'), dot: '#e8b83a', fn: () => this.openAlmanac('legends')},
+      {t: tr('Almanac (peoples, faiths, tongues)', 'Almanach (Völker, Glauben, Sprachen)'), dot: '#3f7fa0', fn: () => this.openAlmanac('peoples')},
+      {t: tr('Skip 25 years', '25 Jahre überspringen'), dot: '#d8c8a8', fn: () => this.skip(25)},
+      {t: tr('Skip 100 years', '100 Jahre überspringen'), dot: '#d8c8a8', fn: () => this.skip(100)},
+      {t: tr('New world', 'Neue Welt'), dot: '#4f8a3a', fn: () => this.showStart(true)},
+      {t: GER ? (Ren.showLabels ? 'Namen ausblenden' : 'Namen einblenden') : (Ren.showLabels ? 'Hide' : 'Show') + ' names', dot: '#f3e9d2', fn: () => { Ren.showLabels = !Ren.showLabels }},
+      {t: Snd.muted ? tr('Sound on', 'Ton an') : tr('Sound off', 'Ton aus'), dot: '#f3e9d2', fn: () => { Snd.muted = !Snd.muted; try { localStorage.setItem('kgames.mute', Snd.muted ? '1' : '0') } catch (e) {} }},
+      {t: tr('Save now', 'Jetzt speichern'), dot: '#f3e9d2', fn: () => { this.save(); this.toast({ic: 'star', t: tr('World saved on this device.', 'Welt auf diesem Gerät gespeichert.')}) }},
     ]);
     $('shClose').onclick = () => this.closeSheet();
     $('watchPill').onclick = () => { this.toggleWatch(false); this.fly = null };
@@ -328,12 +413,12 @@ const UI = {
     const sh = this.sheet; if (!sh) return;
     const body = $('shBody'), st = reset ? 0 : body.scrollTop;
     let title = '', html = '', tabs = '';
-    if (sh.kind === 'unit') { const u = Sim.U(sh.id); if (!u || u.dead) { html = `<p class="muted" style="font-size:15px;line-height:1.5">${GER ? (sh.name ? `<b style="color:#fff">${esc(sh.name)}</b> ist nicht mehr da${sh.age ? `, mit ${sh.age} Jahren` : ''}. Die Geschichte lebt im Geschichtsbuch weiter.` : 'Nicht mehr da.') : sh.name ? `<b style="color:#fff">${esc(sh.name)}</b> is gone now${sh.age ? `, at age ${sh.age}` : ''}. Their story lives on in the history book.` : 'They are gone now.'}</p>`; title = tr('Gone', 'Nicht mehr da') } else { sh.name = u.name; sh.age = Math.floor(u.age); html = this.unitHTML(u)[1]; title = u.r < 0 ? tr('Creature', 'Tier') : u.hero ? tr('Legend', 'Legende') : 'Person' } }
+    if (sh.kind === 'unit') { const u = Sim.U(sh.id); if (!u || u.dead) { html = `<p class="muted" style="font-size:15px;line-height:1.5">${GER ? (sh.name ? `<b style="color:#2b2018">${esc(sh.name)}</b> ist nicht mehr da${sh.age ? `, mit ${sh.age} Jahren` : ''}. Die Geschichte lebt im Geschichtsbuch weiter.` : 'Nicht mehr da.') : sh.name ? `<b style="color:#2b2018">${esc(sh.name)}</b> is gone now${sh.age ? `, at age ${sh.age}` : ''}. Their story lives on in the history book.` : 'They are gone now.'}</p>`; title = tr('Gone', 'Nicht mehr da') } else { sh.name = u.name; sh.age = Math.floor(u.age); html = this.unitHTML(u)[1]; title = u.r < 0 ? tr('Creature', 'Tier') : u.hero ? tr('Legend', 'Legende') : 'Person' } }
     else if (sh.kind === 'sett') { const s = Sim.ST(sh.id); if (!s) { html = `<p class="muted">${tr('This town is no more.', 'Diese Stadt gibt es nicht mehr.')}</p>`; title = tr('Ruins', 'Ruinen') } else { html = this.settHTML(s)[1]; title = this.settLevel(s.pop) } }
     else if (sh.kind === 'king') { const k = Sim.K(sh.id); if (!k) { html = `<p class="muted">${tr('This realm has fallen.', 'Dieses Reich ist untergegangen.')}</p>`; title = tr('Fallen', 'Untergegangen') } else { html = this.kingHTML(k)[1]; title = tr('Realm', 'Reich') } }
     else {
       title = tr('World almanac', 'Welt-Almanach');
-      tabs = (GER ? [['realms', 'Reiche'], ['peoples', 'Völker'], ['faiths', 'Glauben'], ['tongues', 'Sprachen'], ['history', 'Geschichte']] : [['realms', 'Realms'], ['peoples', 'Peoples'], ['faiths', 'Faiths'], ['tongues', 'Tongues'], ['history', 'History']]).map(([t, n]) => `<button data-tab="${t}" class="${sh.tab === t ? 'on' : ''}">${n}</button>`).join('');
+      tabs = (GER ? [['realms', 'Reiche'], ['legends', 'Legenden'], ['peoples', 'Völker'], ['faiths', 'Glauben'], ['tongues', 'Sprachen'], ['history', 'Geschichte']] : [['realms', 'Realms'], ['legends', 'Legends'], ['peoples', 'Peoples'], ['faiths', 'Faiths'], ['tongues', 'Tongues'], ['history', 'History']]).map(([t, n]) => `<button data-tab="${t}" class="${sh.tab === t ? 'on' : ''}">${n}</button>`).join('');
       html = this['alm_' + sh.tab]();
     }
     $('shTitle').textContent = title;
@@ -348,8 +433,9 @@ const UI = {
     }
   },
   sheetClick(e) {
-    const t = e.target.closest('[data-k],[data-s],[data-u],[data-act],[data-go]'); if (!t) return;
+    const t = e.target.closest('[data-k],[data-s],[data-u],[data-act],[data-go],[data-tab-go]'); if (!t) return;
     Snd.play('tap');
+    if (t.dataset.tabGo) { this.sheet.tab = t.dataset.tabGo; return this.renderSheet(true) }
     if (t.dataset.k) return this.inspectKing(Sim.K(+t.dataset.k));
     if (t.dataset.s) { const s = Sim.ST(+t.dataset.s); if (s) { this.flyTo(s.x + .5, s.y + .5, 14); this.inspectSett(s) } return }
     if (t.dataset.u) { const u = Sim.U(+t.dataset.u); if (u) { this.flyTo(u.x, u.y, 20); this.inspectUnit(u) } return }
@@ -366,7 +452,7 @@ const UI = {
   toggleWatch(on) {
     this.watch = on ? {hold: 0, next: 0} : null;
     $('watchPill').hidden = !on; document.body.classList.toggle('watching', !!on);
-    if (on) { this.closeSheet(); this.setPower(null); if (!this.speed) this.setSpeed(1); this.hint(tr('🎬 <b>Watch mode</b> · the camera follows wars, wonders and disasters. Tap the map to take over.', '🎬 <b>Zuschau-Modus</b> · die Kamera folgt Kriegen, Weltwundern und Katastrophen. Tipp auf die Karte, um zu übernehmen.')) }
+    if (on) { this.closeSheet(); this.setPower(null); if (!this.speed) this.setSpeed(1); this.hint(tr('<b>Watch mode</b> · the camera follows wars, wonders and disasters. Tap the map to take over.', '<b>Zuschau-Modus</b> · die Kamera folgt Kriegen, Weltwundern und Katastrophen. Tipp auf die Karte, um zu übernehmen.')) }
   },
   watchPick() {
     const S = Sim.S, rng = Math.random;
@@ -388,50 +474,110 @@ const UI = {
   kchip(k) { return k ? `<span class="kchip" data-k="${k.id}"><i style="background:${k.col}"></i>${esc(k.name)}</span>` : '' },
   schip(s) { return s ? `<span class="kchip" data-s="${s.id}"><i style="background:#cdb68c;border-radius:50%"></i>${esc(s.name)}</span>` : '' },
   traitChips(u) { return u.tr.map(t => { const T = TRAITS[t]; return `<span class="tr ${T.god ? 'god' : T.good ? 'good' : ''}" title="${esc(T.txt)}">${esc(T.name)}</span>` }).join('') || `<span class="muted">${tr('nothing special', 'nichts Besonderes')}</span>` },
+  // what a person looks like in their portrait (same as on the map)
+  lookOf(u) {
+    const k = u.k && Sim.K(u.k), child = u.age < u.adult;
+    const [item, mc, leg] = child ? [null, '', 0] : Ren.unitItem(u);
+    const hK = !child && u.hm ? Gear.K(u.hm) : null, aK = !child && u.ar ? Gear.K(u.ar) : null;
+    return {cloth: u.band ? '#5e4a40' : k ? k.col : RACES[u.r].cloth, item, mc, leg, child, helm: hK ? hK.art : null, arm: aK ? aK.art : null, crown: u.job === 'leader', hero: u.hero, bandit: !!u.band};
+  },
+  coinSvg: '<svg class="evi" viewBox="0 0 20 20" style="width:16px;height:16px;display:inline-block;vertical-align:-3px"><circle cx="10" cy="10" r="6.5" fill="#e8b83a"/><path d="M10 6.5v7"/></svg>',
+  slotHTML(it, label, wide) {
+    if (!it || !Gear.K(it)) return `<div class="slot${wide ? ' wide' : ''}"><div class="e"></div><div><small>${label}</small><span>${tr('nothing', 'nichts')}</span></div></div>`;
+    const q = Gear.q(it), R = Gear.lid(it) && Sim.relic(Gear.lid(it));
+    const nm = R ? esc(R.n) : esc(Gear.plain(it)), sub = (R ? esc(Gear.plain(it)) + ' · ' : '') + esc(Gear.tip(it));
+    return `<div class="slot${wide ? ' wide' : ''}${q === 4 ? ' leg' : ''}"><img src="${Port.item(it)}" alt=""><div><small>${label}</small><b class="q${q}">${nm}</b><span>${sub}</span></div></div>`;
+  },
+  bagHTML(u) {
+    const goods = [];
+    for (let i = 0; u.bag && i < u.bag.length; i += 2) { const G = GOODS[u.bag[i]]; if (G) goods.push(`<span><i style="background:${G.col}"></i>${esc(GER ? G.de : G.en)}${u.bag[i + 1] > 1 ? ' ×' + u.bag[i + 1] : ''}</span>`) }
+    return `<div class="bag"><b class="muted">${tr('Bag', 'Tasche')}</b><span>${this.coinSvg}${Math.floor(u.coin || 0)}</span>${goods.join('')}</div>`;
+  },
+  pchip(o) { return `<span class="kchip" data-u="${o.id}"><i style="background:${RACES[o.r].col};border-radius:50%"></i>${esc(o.name)}</span>` },
+  // one line of someone's life story
+  bioText(u, e) {
+    const [, kind, a] = e, it = typeof a === 'number' && a > 63 ? Gear.name(a, !GER) : '', A = esc(a);
+    switch (kind) {
+      case 'born': return a ? tr('Born into a family', 'In eine Familie geboren') : tr('Sparked into the world by a god', 'Von einem Gott in die Welt gesetzt');
+      case 'arm': return tr(`Was handed ${esc(it)}`, `Bekam: ${esc(it)}`);
+      case 'kill': return tr(`Defeated ${A}`, `Besiegte ${A}`);
+      case 'hero': return tr(`Became a legend: ${esc(u.name)} ${A}`, `Wurde zur Legende: ${esc(u.name)} ${A}`);
+      case 'mate': return tr(`Fell in love with ${A}`, `Verliebte sich in ${A}`);
+      case 'child': return tr(`Had a child: ${A}`, `Bekam ein Kind: ${A}`);
+      case 'widow': return tr(`Mourned ${A}, their love`, `Trauerte um ${A}, die große Liebe`);
+      case 'forge': return tr(`Forged ${A}, a legendary work`, `Schmiedete ${A}, ein legendäres Werk`);
+      case 'loot': return tr(`Took ${esc(it)} from a fallen foe`, `Erbeutete: ${esc(it)}`);
+      case 'heir': return tr(`Inherited ${esc(it)}`, `Erbte: ${esc(it)}`);
+      case 'gem': return tr('Found a gem deep in the mine', 'Fand einen Edelstein tief in der Mine');
+      case 'buy': return tr(`Bought ${esc(it)} at the market`, `Kaufte auf dem Markt: ${esc(it)}`);
+      case 'outlaw': return tr('Turned outlaw', 'Wurde gesetzlos');
+      case 'ruler': return tr(`Took the throne of the ${A}`, `Bestieg den Thron von ${A}`);
+      case 'god': return tr(`Was given ${esc(it)} by the gods`, `Bekam von den Göttern: ${esc(it)}`);
+    }
+    return '';
+  },
   unitHTML(u) {
     const S = Sim.S;
     if (u.r < 0) {
       const A = ANIMALS[u.a];
       return [A.name, `<div class="who"><img src="${Port.animal(u.a)}" alt=""><div><b>${A.name}</b><span>${esc(A.desc)}</span><span>${Math.floor(u.age)} ${tr('years old', 'Jahre alt')}</span></div></div>
-        <div class="card">${this.bar(tr('Health', 'Gesundheit'), u.hp, u.mhp, '#6fe08a', Math.ceil(u.hp))}${this.bar(tr('Kills', 'Siege'), u.kills, 10, '#ff6a5a', u.kills)}</div>
+        <div class="card">${this.bar(tr('Health', 'Gesundheit'), u.hp, u.mhp, '#6fbf5a', Math.ceil(u.hp))}${this.bar(tr('Kills', 'Siege'), u.kills, 10, '#c8452e', u.kills)}</div>
         <div class="acts"><button data-act="heal" class="teal">${tr('Heal', 'Heilen')}</button><button data-act="bless">${tr('Bless', 'Segnen')}</button></div>`];
     }
     const R = RACES[u.r], k = Sim.K(u.k), s = Sim.ST(u.s), L = Sim.langOf(u), rel = s && Sim.RL(s.rel);
     const child = u.age < u.adult, job = child ? tr('Child', 'Kind') : k && k.ruler === u.id ? Sim.rulerTitle(k) : (JOBS[u.job] || JOBS.wanderer).name;
-    const wp = Sim.weapon(u);
-    const port = Port.person(u.r, k ? k.col : R.cloth, {item: child ? null : Ren.unitItem(u, k), child, helm: u.job === 'warrior' && k ? k.era : null, crown: u.job === 'leader', hero: u.hero});
+    const look = this.lookOf(u), port = Port.person(u.r, look.cloth, look), st = Stats.of(u);
     let saying = '';
-    if (L) { const r = new RNG(u.id * 7 + 3), sy = Lang.say(L, r, u.job === 'warrior'); saying = GER ? `<div class="card"><h3>Lieblingsspruch</h3><div style="font-size:16px;font-weight:700">„${esc(sy.t)}“</div><div class="muted">heißt „${esc(sy.en)}“ auf ${esc(L.name)}</div></div>` : `<div class="card"><h3>Favourite saying</h3><div style="font-size:16px;font-weight:700">“${esc(sy.t)}”</div><div class="muted">means “${esc(sy.en)}” in ${esc(L.name)}</div></div>` }
-    const html = `<div class="who"><img src="${port}" alt=""><div><b>${esc(u.name)}${u.epi ? ' ' + esc(u.epi) : ''}</b><span>${R.one} · ${Math.floor(u.age)} ${tr('years', 'Jahre')} · ${esc(job)}</span><div>${this.kchip(k)}${this.schip(s)}</div></div></div>
-      <div class="card">
-        ${this.bar(tr('Health', 'Gesundheit'), u.hp, u.mhp, u.hp / u.mhp > .5 ? '#6fe08a' : '#ff6a5a', Math.ceil(u.hp) + '/' + Math.ceil(u.mhp))}
-        ${this.bar(tr('Strength', 'Stärke'), u.str, 26, '#ff9a5a', u.str.toFixed(1))}
-        ${this.bar(tr('Speed', 'Tempo'), u.spd, 2, '#6ac0f2', u.spd.toFixed(2))}
-        ${this.bar(tr('Smarts', 'Köpfchen'), u.int, 3, '#c79bff', u.int.toFixed(2))}
-        ${this.bar(tr('Level', 'Stufe'), u.lvl, 12, '#ffd34a', u.lvl)}
-        ${this.bar(tr('Victories', 'Siege'), u.kills, Math.max(10, u.kills), '#e2453c', u.kills)}
-      </div>
+    if (L) { const r = new RNG(u.id * 7 + 3), sy = Lang.say(L, r, u.job === 'warrior'); saying = GER ? `<div class="card"><h3>Lieblingsspruch</h3><div style="font:800 17px Fraunces,Georgia,serif">„${esc(sy.t)}“</div><div class="muted">heißt „${esc(sy.en)}“ auf ${esc(L.name)}</div></div>` : `<div class="card"><h3>Favourite saying</h3><div style="font:800 17px Fraunces,Georgia,serif">“${esc(sy.t)}”</div><div class="muted">means “${esc(sy.en)}” in ${esc(L.name)}</div></div>` }
+    const band = u.band && Sim.U(u.band);
+    const worth = [u.wp, u.tl, u.ar, u.hm, u.ch].reduce((m, it) => m + Gear.value(it), 0);
+    const gear = child ? '' : `<div class="card"><h3>${tr('Gear', 'Ausrüstung')}<small>${tr('worth', 'Wert')} ${fmt(worth)} ${this.coinSvg}</small></h3><div class="slots">
+      ${this.slotHTML(u.wp, tr('Weapon', 'Waffe'), true)}${this.slotHTML(u.tl, tr('Tool', 'Werkzeug'))}${this.slotHTML(u.ch, tr('Charm', 'Glücksbringer'))}${this.slotHTML(u.ar, tr('Armour', 'Rüstung'))}${this.slotHTML(u.hm, tr('Helmet', 'Helm'))}</div>${this.bagHTML(u)}</div>`;
+    const need = u.lvl * u.lvl * 12, f1 = v => v >= 10 ? Math.round(v) : v.toFixed(1);
+    const fight = `<div class="card"><h3>${tr('Fighting', 'Kampf')}<small>${tr('level', 'Stufe')} ${u.lvl} · ${u.kills} ${tr(u.kills === 1 ? 'victory' : 'victories', u.kills === 1 ? 'Sieg' : 'Siege')}</small></h3>
+      ${this.bar(tr('Health', 'Gesundheit'), u.hp, u.mhp, u.hp / u.mhp > .5 ? '#6fbf5a' : '#c8452e', Math.ceil(u.hp) + '/' + Math.ceil(u.mhp))}
+      ${u.lvl < 12 ? this.bar(tr('Experience', 'Erfahrung'), u.xp, need, '#8a6ad0', Math.floor(u.xp / need * 100) + '%') : ''}
+      <div class="sgrid"><div><b>${f1(st.dmg[0])}–${f1(st.dmg[1])}</b><span>${tr('damage', 'Schaden')}</span></div><div><b>${st.aps.toFixed(2)}</b><span>${tr('hits / sec', 'Treffer / s')}</span></div><div><b>${st.rng.toFixed(1)}</b><span>${tr('reach', 'Reichweite')}</span></div><div><b>${st.arm}%</b><span>${tr('armour', 'Rüstung')}</span></div>
+      <div><b>${st.crit}%</b><span>${tr('big hits', 'Volltreffer')}</span></div><div><b>${st.dodge}%</b><span>${tr('dodge', 'Ausweichen')}</span></div><div><b>${(+st.spd).toFixed(2)}</b><span>${tr('speed', 'Tempo')}</span></div><div><b>${(+st.int).toFixed(2)}</b><span>${tr('smarts', 'Köpfchen')}</span></div></div>
+      ${this.bar(tr('Strength', 'Stärke'), u.str, 26, '#d8803a', u.str.toFixed(1))}</div>`;
+    const skills = `<div class="card"><h3>${tr('Skills', 'Fähigkeiten')}</h3>${SKILLS.map((K, i) => this.bar(GER ? K.de : K.en, Sim.skill(u, i), 20, K.col, Sim.skill(u, i))).join('')}</div>`;
+    const mate = u.mate && Sim.U(u.mate), par = (u.parents || []).map(id => Sim.U(id)).filter(o => o && !o.dead && o.r >= 0);
+    const kids = u.kids ? S.units.filter(o => o.parents && o.parents.includes(u.id) && !o.dead) : [];
+    const fam = `<div class="card"><h3>${tr('Family', 'Familie')}</h3><dl class="kv">
+      <dt>${tr('Partner', 'Partner')}</dt><dd>${mate && !mate.dead ? this.pchip(mate) : '—'}</dd>
+      <dt>${tr('Parents', 'Eltern')}</dt><dd>${par.length ? par.map(o => this.pchip(o)).join('') : u.parents ? tr('passed on', 'verstorben') : tr('none, made by a god', 'keine, von einem Gott')}</dd>
+      <dt>${tr('Children', 'Kinder')}</dt><dd>${u.kids ? `${u.kids}${kids.length < u.kids ? tr(` (${kids.length} alive)`, ` (${kids.length} leben)`) : ''}` : '—'}</dd></dl>
+      ${kids.length ? `<div style="margin-top:6px">${kids.slice(0, 8).map(o => this.pchip(o)).join('')}</div>` : ''}</div>`;
+    const story = u.bio && u.bio.length ? `<div class="card"><h3>${tr('Life story', 'Lebensgeschichte')}</h3><ul class="story">${u.bio.map(e => { const t = this.bioText(u, e); return t ? `<li><b>${e[0]}</b><span>${t}</span></li>` : '' }).join('')}</ul></div>` : '';
+    const html = `<div class="who"><img src="${port}" alt=""><div><b>${esc(u.name)}${u.epi ? ' ' + esc(u.epi) : ''}</b><span>${R.one} · ${Math.floor(u.age)} ${tr('years', 'Jahre')} · ${esc(job)}</span><div>${this.kchip(k)}${this.schip(s)}${band && band !== u ? this.pchip(band) : ''}</div></div></div>
+      ${gear}${fight}${skills}
       <div class="card"><h3>${tr('Traits', 'Eigenschaften')}</h3>${this.traitChips(u)}</div>
+      ${fam}${story}
       <div class="card"><dl class="kv">
-        <dt>${tr('Born', 'Geboren')}</dt><dd>${tr('year', 'Jahr')} ${u.born}${u.parents ? tr(' · has parents', ' · hat Eltern') : tr(' · sparked by a god', ' · von einem Gott erschaffen')}</dd>
+        <dt>${tr('Born', 'Geboren')}</dt><dd>${tr('year', 'Jahr')} ${u.born}</dd>
         <dt>${tr('Speaks', 'Spricht')}</dt><dd>${L ? esc(L.name) : '—'}</dd>
         <dt>${tr('Faith', 'Glaube')}</dt><dd>${rel ? esc(rel.name) : tr('none yet', 'noch keiner')}</dd>
-        ${wp ? `<dt>${tr('Weapon', 'Waffe')}</dt><dd>${WEAPONS[wp].name}</dd>` : ''}
         <dt>${tr('Lives to', 'Wird etwa')}</dt><dd>${tr('about ', '')}${Math.round(u.life * (1 + (k ? k.bonus.life || 0 : 0)))}${tr('', ' Jahre alt')}${u.tr.includes('immortal') ? tr(' (never dies of age)', ' (stirbt nie an Altersschwäche)') : ''}</dd>
-        ${u.sick ? `<dt>${tr('Health', 'Gesundheit')}</dt><dd style="color:#8cc63e">${tr('sick with plague', 'hat die Seuche')}</dd>` : ''}
+        ${u.sick ? `<dt>${tr('Health', 'Gesundheit')}</dt><dd style="color:#4f8a3a">${tr('sick with plague', 'hat die Seuche')}</dd>` : ''}
       </dl></div>${saying}
-      <div class="acts"><button data-act="follow" class="teal">${tr('Follow', 'Folgen')}</button><button data-act="bless">${tr('Bless', 'Segnen')}</button><button data-act="hero">${tr('Make legend', 'Zur Legende')}</button><button data-act="heal" class="teal">${tr('Heal', 'Heilen')}</button><button data-act="immortal">${tr('Immortal', 'Unsterblich')}</button><button data-act="mad">${tr('Madness', 'Wahnsinn')}</button></div>`;
+      <div class="acts"><button data-act="follow" class="teal">${tr('Follow', 'Folgen')}</button><button data-act="forge" class="gold">${POWER.forge.name}</button><button data-act="bless">${tr('Bless', 'Segnen')}</button><button data-act="hero">${tr('Make legend', 'Zur Legende')}</button><button data-act="heal" class="teal">${tr('Heal', 'Heilen')}</button><button data-act="immortal">${tr('Immortal', 'Unsterblich')}</button><button data-act="mad">${tr('Madness', 'Wahnsinn')}</button></div>`;
     return [u.name, html];
   },
-  settLevel(p) { return (GER ? ['Lager', 'Dorf', 'Kleinstadt', 'Stadt', 'Großstadt'] : ['Camp', 'Village', 'Town', 'City', 'Great city'])[p < 10 ? 0 : p < 30 ? 1 : p < 70 ? 2 : p < 140 ? 3 : 4] },
+  settLevel(p) { return Ages.stageName(Ages.stage(p)) },
   settHTML(s) {
     const k = Sim.K(s.k), L = Sim.LG(s.lang), rel = Sim.RL(s.rel), res = Sim.res.get(s.id) || [];
     const races = {}; for (const u of res) races[u.r] = (races[u.r] || 0) + 1;
     const jobs = Object.entries(s.jobs || {}).sort((a, b) => b[1] - a[1]).map(([j, n]) => `<span class="tr good">${(JOBS[j] || JOBS.wanderer).name} ${n}</span>`).join('');
     const bc = {}; for (const id of s.blds) { const b = Sim.BL(id); if (b) bc[b.type] = (bc[b.type] || 0) + 1 }
     const blds = Object.entries(bc).map(([t, n]) => `<span class="tr god">${BUILD[t].name}${n > 1 ? ' ×' + n : ''}</span>`).join('');
-    const famous = res.filter(u => u.hero || u.famous || (k && k.ruler === u.id)).slice(0, 6).map(u => `<span class="kchip" data-u="${u.id}"><i style="background:${RACES[u.r].col};border-radius:50%"></i>${esc(u.name)}</span>`).join('');
+    const famous = res.filter(u => u.hero || u.famous || (k && k.ruler === u.id)).slice(0, 8).map(u => this.pchip(u)).join('');
+    const si = Ages.stage(s.pop), nx = STAGES[si + 1];
+    const stage = `<div class="card"><h3>${Ages.stageName(si)}<small>${tr('town stage', 'Stufe')} ${si + 1} / ${STAGES.length}</small></h3>${nx ? this.bar(tr('Next', 'Nächste'), s.pop - STAGES[si].min, nx.min - STAGES[si].min, '#3f7fa0', `${s.pop}/${nx.min}`) + `<div class="muted">${tr(`Becomes a ${nx.en.toLowerCase()} at ${nx.min} people`, `Wird ab ${nx.min} Leuten ${['Weiler', 'Dorf'].includes(nx.de) ? 'zum' : 'zur'} ${nx.de}`)}</div>` : `<div class="muted">${tr('As big as towns get.', 'Größer geht es nicht.')}</div>`}</div>`;
+    const arm = (s.arm || []).slice().sort((a, b) => Gear.score(b) - Gear.score(a));
+    const smiths = res.filter(u => u.job === 'smith').length;
+    const armoury = `<div class="card"><h3>${tr('Armoury', 'Waffenkammer')}<small>${arm.length} ${tr('items', 'Teile')} · ${smiths} ${tr(smiths === 1 ? 'smith' : 'smiths', smiths === 1 ? 'Schmied' : 'Schmiede')}</small></h3>${arm.length ? `<div class="slots">${arm.map(it => this.slotHTML(it, (KINDS[Gear.kind(it)].slot === 'w' ? tr('weapon', 'Waffe') : KINDS[Gear.kind(it)].slot === 'h' ? tr('helmet', 'Helm') : KINDS[Gear.kind(it)].slot === 'a' ? tr('armour', 'Rüstung') : tr('charm', 'Glücksbringer')))).join('')}</div>` : `<div class="muted">${k && k.flags.forge ? tr('Empty. Smiths fill it once the town has a forge.', 'Leer. Schmiede füllen sie, sobald die Stadt eine Schmiede hat.') : tr('Empty. Needs Copper Smelting and a forge.', 'Leer. Braucht Kupferschmelze und eine Schmiede.')}</div>`}</div>`;
     const html = `<div class="who"><div><b>${esc(s.name)}</b><span>${this.settLevel(s.pop)}${k && k.cap === s.id ? tr(' · capital', ' · Hauptstadt') : ''} · ${tr('founded year', 'gegründet im Jahr')} ${s.founded}</span><div>${this.kchip(k)}</div></div></div>
+      ${stage}
       <div class="card"><dl class="kv">
         <dt>${tr('People', 'Einwohner')}</dt><dd>${s.pop} / ${Sim.housing(s)} ${tr('homes', 'Wohnplätze')}</dd>
         <dt>${tr('Peoples', 'Völker')}</dt><dd>${Object.entries(races).map(([r, n]) => `${RACES[r].name} ${n}`).join(', ') || '—'}</dd>
@@ -439,31 +585,49 @@ const UI = {
         <dt>${tr('Faith', 'Glaube')}</dt><dd>${rel ? esc(rel.name) + ` (${Math.round((s.faith || 0) * 100)}%)` : tr('none', 'keiner')}</dd>
         <dt>${tr('Mood', 'Stimmung')}</dt><dd>${Math.round((s.happy ?? .6) * 100)}%${s.starve ? tr(' · starving!', ' · Hungersnot!') : ''}</dd>
       </dl></div>
-      <div class="card"><h3>${tr('Stores', 'Vorräte')}</h3><div class="row" style="justify-content:space-between;font-weight:700"><span>🌾 ${fmt(s.food)}</span><span>🪵 ${fmt(s.wood)}</span><span>🪨 ${fmt(s.stone)}</span><span>🪙 ${fmt(s.gold)}</span></div></div>
+      <div class="card"><h3>${tr('Stores', 'Vorräte')}</h3><div class="store"><span>${evIc('food')} ${fmt(s.food)}</span><span>${evIc('wood')} ${fmt(s.wood)}</span><span>${evIc('stone')} ${fmt(s.stone)}</span><span>${evIc('coin')} ${fmt(s.gold)}</span></div></div>
+      ${armoury}
       <div class="card"><h3>${tr('Jobs', 'Berufe')}</h3>${jobs || `<span class="muted">${tr('nobody', 'niemand')}</span>`}</div>
       <div class="card"><h3>${tr('Buildings', 'Gebäude')}</h3>${blds}</div>
       ${famous ? `<div class="card"><h3>${tr('Famous folk', 'Berühmte Leute')}</h3>${famous}</div>` : ''}
-      <div class="acts"><button data-act="home" class="teal">${tr('Go there', 'Hinfliegen')}</button><button data-act="bounty">${POWER.bounty.name}</button><button data-act="boom">${POWER.boom.name}</button><button data-act="inspire">${POWER.inspire.name}</button><button data-act="prophet">${POWER.prophet.name}</button><button data-act="tongue">${POWER.tongue.name}</button><button data-act="rebel">${POWER.rebel.name}</button></div>`;
+      <div class="acts"><button data-act="home" class="teal">${tr('Go there', 'Hinfliegen')}</button><button data-act="arm" class="gold">${POWER.arm.name}</button><button data-act="bounty">${POWER.bounty.name}</button><button data-act="boom">${POWER.boom.name}</button><button data-act="inspire">${POWER.inspire.name}</button><button data-act="prophet">${POWER.prophet.name}</button><button data-act="tongue">${POWER.tongue.name}</button><button data-act="rebel">${POWER.rebel.name}</button></div>`;
     return [s.name, html];
+  },
+  // legendary weapons, great fighters and the age of the world
+  alm_legends() {
+    const S = Sim.S, E = Ages.cur(), ep = S.epoch || {y: 0, len: 40};
+    const relics = (S.relics || []).slice().sort((a, b) => (a.lost ? 1 : 0) - (b.lost ? 1 : 0) || b.kills - a.kills || b.y - a.y);
+    const how = R => R.how === 'god' ? tr('forged by the gods', 'von den Göttern geschmiedet') : R.how === 'drake' ? tr(`made from an Ember Drake by ${R.by}`, `aus einem Glutdrachen gemacht von ${R.by}`) : R.how === 'titan' ? tr(`made from a Crag Titan by ${R.by}`, `aus einem Felstitanen gemacht von ${R.by}`) : tr(`forged by ${R.by}`, `geschmiedet von ${R.by}`);
+    const rl = relics.slice(0, 30).map(R => {
+      const own = R.own && Sim.U(R.own), at = R.at && Sim.ST(R.at);
+      const where = own && !own.dead ? `${tr('carried by', 'getragen von')} <span class="kchip" data-u="${own.id}" style="margin:0">${esc(own.name)}</span>` : at ? `${tr('rests in the armoury of', 'liegt in der Waffenkammer von')} ${esc(at.name)}` : tr(`lost in year ${R.lost || '?'}`, `verschollen seit Jahr ${R.lost || '?'}`);
+      return `<div class="rel"${R.lost ? ' style="opacity:.6"' : ''}><img src="${Port.item(R.it)}" alt=""><div style="flex:1"><b>${esc(R.n)}</b><span>${esc(Gear.plain(R.it))} · ${how(R)}, ${tr('year', 'Jahr')} ${R.y}${R.kn ? ' · ' + esc(R.kn) : ''}</span><span>${R.kills} ${tr('foes slain', 'besiegte Feinde')}${R.hist.length > 1 ? ' · ' + tr('owners', 'Besitzer') + ': ' + R.hist.map(esc).join(' → ') : ''}</span><span>${where}</span></div></div>`;
+    }).join('');
+    const top = S.units.filter(u => !u.dead && u.r >= 0 && u.kills > 0).sort((a, b) => b.kills * 3 + b.lvl - a.kills * 3 - a.lvl).slice(0, 10);
+    const tl = top.map(u => { const k = Sim.K(u.k), it = Gear.hand(u); return `<button class="li" data-u="${u.id}"><img src="${Port.person(u.r, this.lookOf(u).cloth, this.lookOf(u))}" alt="" style="width:40px;height:40px;flex:none"><span class="t"><b>${esc(u.name)}${u.epi ? ' ' + esc(u.epi) : ''}</b><span>${k ? esc(k.name) : u.band ? tr('outlaw', 'gesetzlos') : RACES[u.r].one} · ${tr('level', 'Stufe')} ${u.lvl}${it ? ' · ' + esc(Gear.name(it)) : ''}</span></span><span class="n">${u.kills}<br><small class="muted">${tr('victories', 'Siege')}</small></span></button>` }).join('');
+    const eps = EPOCHS.map(e => `<span class="tr ${e === E ? 'god' : 'good'}" style="${e === E ? '' : 'opacity:.65'}">${esc(Ages.name(e))}</span>`).join('');
+    return `<div class="card"><h3>${IC['ep_' + E.id].replace('<svg', '<svg style="width:26px;height:26px"')} ${esc(Ages.name(E))}<small>${tr('since year', 'seit Jahr')} ${ep.y}</small></h3><div style="font-weight:600">${esc(Ages.txt(E))}</div><div class="muted" style="margin-top:4px">${tr('World epochs change every few decades. You can start one yourself in the Epochs tab.', 'Weltalter wechseln alle paar Jahrzehnte. Du kannst selbst eins starten, im Tab Weltalter.')}</div><div style="margin-top:6px">${eps}</div></div>
+      <div class="card"><h3>${tr('Legendary things', 'Legendäre Dinge')}<small>${relics.length}</small></h3>${rl || `<div class="muted">${tr('None yet. Great smiths sometimes forge one, heroes make them from slain monsters, or use the Godforge power.', 'Noch keine. Große Schmiede schmieden manchmal eins, Helden machen sie aus erlegten Monstern, oder nutz die Götterschmiede.')}</div>`}</div>
+      <div class="card"><h3>${tr('Greatest fighters alive', 'Größte lebende Kämpfer')}</h3>${tl ? `<div class="list">${tl}</div>` : `<div class="muted">${tr('Nobody has won a fight yet.', 'Noch hat niemand einen Kampf gewonnen.')}</div>`}</div>`;
   },
   kingHTML(k) {
     const S = Sim.S, ruler = Sim.U(k.ruler), cap = Sim.ST(k.cap), L = Sim.LG(k.lang), rel = Sim.RL(k.rel);
     const next = k.tech < TECHS.length ? TECHS[k.tech] : null, need = next ? techCost(k.tech) : 1;
-    const techs = TECHS.map((t, n) => `<span class="${n < k.tech ? 'has' : n === k.tech ? 'next' : ''}" title="${esc(t[1])}">${esc(t[0])}</span>`).join('');
+    const techs = ERAS.map((e, ei) => ei > k.era + 2 ? '' : `<i>${esc(e.name)}</i>` + TECHS.slice(ei * 4, ei * 4 + 4).map((t, j) => { const n = ei * 4 + j; return `<span class="${n < k.tech ? 'has' : n === k.tech ? 'next' : ''}" title="${esc(t[1])}">${esc(t[0])}</span>` }).join('')).join('') + (k.era + 3 < ERAS.length ? `<i>… ${ERAS.length - k.era - 3} ${tr('more ages', 'weitere Zeitalter')}</i>` : '');
     let army = 0; for (const u of S.units) if (u.k === k.id && (u.job === 'warrior' || u.hero)) army++;
     const towns = S.setts.filter(s => s.k === k.id).sort((a, b) => b.pop - a.pop).map(s => `<span class="kchip" data-s="${s.id}"><i style="background:${k.col};border-radius:50%"></i>${esc(s.name)} ${s.pop}</span>`).join('');
     const rels = S.kings.filter(o => o !== k).map(o => {
       const d = S.dip[Sim.dkey(k.id, o.id)]; if (!d) return '';
-      const st = k.wars.includes(o.id) ? `<b style="color:#ff6a5a">${tr('at war', 'im Krieg')}</b>` : d.ally ? `<b style="color:#7be08a">${tr('allies', 'verbündet')}</b>` : d.truce > S.year ? `<span class="muted">${tr('truce', 'Waffenruhe')}</span>` : `<span class="muted">${d.op > 30 ? tr('friendly', 'freundlich') : d.op < -30 ? tr('hostile', 'feindlich') : 'neutral'}</span>`;
+      const st = k.wars.includes(o.id) ? `<b style="color:#b8402e">${tr('at war', 'im Krieg')}</b>` : d.ally ? `<b style="color:#4f8a3a">${tr('allies', 'verbündet')}</b>` : d.truce > S.year ? `<span class="muted">${tr('truce', 'Waffenruhe')}</span>` : `<span class="muted">${d.op > 30 ? tr('friendly', 'freundlich') : d.op < -30 ? tr('hostile', 'feindlich') : 'neutral'}</span>`;
       return `<div class="row" style="margin:4px 0">${this.kchip(o)}<span style="margin-left:auto">${st}</span></div>`;
     }).join('');
     const works = k.works.slice(-5).reverse().map(w => `<div style="margin:3px 0"><b>${GER ? '„' + esc(w.t) + '“' : '“' + esc(w.t) + '”'}</b> <span class="muted">${esc(w.f)} ${tr('by', 'von')} ${esc(w.by)}, ${tr('year', 'Jahr')} ${w.y}</span></div>`).join('');
     const words = L ? ['sun', 'water', 'fire', 'king', 'god', 'war', 'peace', 'friend', 'home'].map(c => `<div>${esc(L.lex[c])}<small>${GER ? CONCEPT_DE[c] : c}</small></div>`).join('') : '';
-    const html = `<div class="who"><img src="${Port.banner(k)}" alt="" style="width:60px;height:80px;border-radius:0;background:none"><div><b>${esc(k.name)}</b><span>${RACES[k.race].name} · ${tr('founded year', 'gegründet im Jahr')} ${k.founded}${k.rebel ? tr(' · born from rebellion', ' · aus einem Aufstand geboren') : ''}</span><span>${ruler ? `${Sim.rulerTitle(k)} <b style="display:inline;font:inherit;color:#fff" data-u="${ruler.id}">${esc(ruler.name)}</b>, ${tr('age', 'Alter')} ${Math.floor(ruler.age)}` : tr('no ruler right now', 'gerade kein Herrscher')}</span></div></div>
-      <div class="card"><h3>${ERAS[k.era].name}</h3>${next ? this.bar(tr('Learning', 'Forschung'), k.know, need, ERAS[k.era].col, Math.min(99, Math.floor(k.know / need * 100)) + '%') + `<div class="muted" style="margin-top:2px;font-size:13px">${tr('Next idea:', 'Nächste Idee:')} <b style="color:#fff">${next[0]}</b></div>` : `<div class="muted">${tr('Knows everything there is to know.', 'Weiß alles, was man wissen kann.')}</div>`}<div class="techs" style="margin-top:8px">${techs}</div>${k.ascended ? `<p style="color:#c4a2ff;font-weight:700">🚀 ${tr(`Launched the Star Ark in year ${k.ascended}!`, `Hat im Jahr ${k.ascended} die Sternenarche gestartet!`)}</p>` : ''}</div>
+    const html = `<div class="who"><img src="${Port.banner(k)}" alt="" style="width:60px;height:80px;border-radius:0;background:none"><div><b>${esc(k.name)}</b><span>${RACES[k.race].name} · ${tr('founded year', 'gegründet im Jahr')} ${k.founded}${k.rebel ? tr(' · born from rebellion', ' · aus einem Aufstand geboren') : ''}</span><span>${ruler ? `${Sim.rulerTitle(k)} <b style="display:inline;font:inherit;color:#2b2018;text-decoration:underline" data-u="${ruler.id}">${esc(ruler.name)}</b>, ${tr('age', 'Alter')} ${Math.floor(ruler.age)}` : tr('no ruler right now', 'gerade kein Herrscher')}</span></div></div>
+      <div class="card"><h3>${ERAS[k.era].name}</h3>${next ? this.bar(tr('Learning', 'Forschung'), k.know, need, ERAS[k.era].col, Math.min(99, Math.floor(k.know / need * 100)) + '%') + `<div class="muted" style="margin-top:2px">${tr('Next idea:', 'Nächste Idee:')} <b style="color:#2b2018">${next[0]}</b> · ${esc(next[1])}</div>` : `<div class="muted">${tr('Knows everything there is to know.', 'Weiß alles, was man wissen kann.')}</div>`}<div class="techs" style="margin-top:8px">${techs}</div>${k.ascended ? `<p style="color:#5a3a9a;font-weight:800">${tr(`Launched the Star Ark in year ${k.ascended}!`, `Hat im Jahr ${k.ascended} die Sternenarche gestartet!`)}</p>` : ''}</div>
       <div class="card"><dl class="kv">
         <dt>${tr('People', 'Einwohner')}</dt><dd>${k.pop}</dd><dt>${tr('Towns', 'Städte')}</dt><dd>${k.nset}</dd><dt>${tr('Army', 'Armee')}</dt><dd>${army} ${tr('soldiers', 'Soldaten')}</dd>
-        <dt>${tr('Enemies slain', 'Besiegte Feinde')}</dt><dd>${k.slain || 0}</dd><dt>${tr('Own fallen', 'Eigene Gefallene')}</dt><dd>${k.lost || 0}</dd><dt>${tr('Treasury', 'Schatzkammer')}</dt><dd>🪙 ${fmt(k.gold)}</dd>
+        <dt>${tr('Enemies slain', 'Besiegte Feinde')}</dt><dd>${k.slain || 0}</dd><dt>${tr('Own fallen', 'Eigene Gefallene')}</dt><dd>${k.lost || 0}</dd><dt>${tr('Treasury', 'Schatzkammer')}</dt><dd>${this.coinSvg} ${fmt(k.gold)}</dd>
         <dt>${tr('Wonders', 'Weltwunder')}</dt><dd>${(k.wonders || []).map(w => WONDERS[w].name).join(', ') || '—'}</dd>
       </dl></div>
       <div class="card"><h3>${tr('Culture', 'Kultur')}</h3>${k.culture.map(c => `<span class="tr good" title="${esc(CULTURE[c].txt)}">${CULTURE[c].name}</span>`).join('')}<div class="muted" style="margin-top:4px">${k.culture.map(c => CULTURE[c].txt).join(' · ')}</div>${works ? `<div style="margin-top:8px">${works}</div>` : ''}</div>
@@ -482,8 +646,9 @@ const UI = {
     const S = Sim.S;
     if (!S.kings.length) return `<p class="muted">${tr('No realms yet. Pick a people in the Life tab and drop a few of them on some nice green land.', 'Noch keine Reiche. Wähl ein Volk im Tab Leben und setz ein paar davon auf schönes grünes Land.')}</p>`;
     const ks = S.kings.slice().sort((a, b) => b.pop - a.pop);
-    return `<div class="muted" style="margin-bottom:8px">${tr(`Year ${S.year} · ${S.people} people · ${S.setts.length} towns · ${S.rels.length} faiths · ${S.langs.length} languages · ${S.stats.wars} wars so far`, `Jahr ${S.year} · ${S.people} Leute · ${S.setts.length} Städte · ${S.rels.length} Glauben · ${S.langs.length} Sprachen · bisher ${S.stats.wars} Kriege`)}</div>${this.popChart()}<div class="list">` +
-      ks.map(k => `<button class="li" data-k="${k.id}"><img src="${Port.banner(k)}" alt="" style="width:24px;height:32px;flex:none"><span class="t"><b>${esc(k.name)}</b><span>${RACES[k.race].name} · ${ERAS[k.era].name}${k.wars.length ? ` · <span style="color:#ff6a5a">${tr('at war', 'im Krieg')}</span>` : ''}</span></span><span class="n">${k.pop}<br><small class="muted">${k.nset} ${GER ? (k.nset === 1 ? 'Stadt' : 'Städte') : 'town' + (k.nset === 1 ? '' : 's')}</small></span></button>`).join('') + '</div>';
+    const E = Ages.cur();
+    return `<div class="card" style="display:flex;gap:10px;align-items:center;cursor:pointer" data-tab-go="legends">${IC['ep_' + E.id].replace('<svg', '<svg style="width:30px;height:30px;flex:none"')}<div><b class="serif" style="font-size:16px">${esc(Ages.name(E))}</b><div class="muted">${esc(Ages.txt(E))}</div></div></div><div class="muted" style="margin-bottom:8px">${tr(`Year ${S.year} · ${S.people} people · ${S.setts.length} towns · ${S.rels.length} faiths · ${S.langs.length} languages · ${S.stats.wars} wars so far`, `Jahr ${S.year} · ${S.people} Leute · ${S.setts.length} Städte · ${S.rels.length} Glauben · ${S.langs.length} Sprachen · bisher ${S.stats.wars} Kriege`)}</div>${this.popChart()}<div class="list">` +
+      ks.map(k => `<button class="li" data-k="${k.id}"><img src="${Port.banner(k)}" alt="" style="width:24px;height:32px;flex:none"><span class="t"><b>${esc(k.name)}</b><span>${RACES[k.race].name} · ${ERAS[k.era].name}${k.wars.length ? ` · <span style="color:#b8402e;font-weight:800">${tr('at war', 'im Krieg')}</span>` : ''}</span></span><span class="n">${k.pop}<br><small class="muted">${k.nset} ${GER ? (k.nset === 1 ? 'Stadt' : 'Städte') : 'town' + (k.nset === 1 ? '' : 's')}</small></span></button>`).join('') + '</div>';
   },
   // stacked population of every realm over time
   popChart() {
@@ -499,18 +664,18 @@ const UI = {
       let d = 'M' + X(0) + ',' + Y(top[0]); for (let j = 1; j < n; j++) d += 'L' + X(j) + ',' + Y(top[j]);
       for (let j = n - 1; j >= 0; j--) d += 'L' + X(j) + ',' + Y(base[j]);
       const info = KI[id] || ['#888', '?'];
-      paths += `<path d="${d}Z" fill="${info[0]}" fill-opacity=".85" stroke="rgba(10,14,24,.35)" stroke-width=".6"><title>${esc(info[1])}</title></path>`;
+      paths += `<path d="${d}Z" fill="${info[0]}" fill-opacity=".85" stroke="#2b2018" stroke-width=".7"><title>${esc(info[1])}</title></path>`;
       for (let j = 0; j < n; j++) base[j] = top[j];
     }
-    return `<div class="card" style="padding:10px 12px 8px"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:4px"><b style="color:#fff;font-size:13px">${tr('People in every realm', 'Leute in jedem Reich')}</b><span>${tr('up to', 'bis')} ${fmt(max)}</span></div>
-      <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" style="display:block;width:100%;height:120px;border-radius:8px;background:rgba(255,255,255,.04)">${paths}</svg>
+    return `<div class="card" style="padding:10px 12px 8px"><div class="row" style="justify-content:space-between;font-size:12px;color:var(--dim);margin-bottom:4px"><b style="color:#2b2018;font-size:14px">${tr('People in every realm', 'Leute in jedem Reich')}</b><span>${tr('up to', 'bis')} ${fmt(max)}</span></div>
+      <svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" style="display:block;width:100%;height:120px;border-radius:6px;background:#efe3c6;border:1.5px solid rgba(43,32,24,.4)">${paths}</svg>
       <div class="row" style="justify-content:space-between;font-size:11px;color:var(--dim);margin-top:3px"><span>${tr('year', 'Jahr')} ${H[0][0]}</span><span>${tr('year', 'Jahr')} ${H[n - 1][0]}</span></div></div>`;
   },
   alm_peoples() {
     const S = Sim.S, cnt = {};
     for (const u of S.units) if (u.r >= 0) cnt[u.r] = (cnt[u.r] || 0) + 1;
     const mx = {hp: 180, str: 17, spd: 1.45, int: 1.8, fert: 1.6, life: 220};
-    return RACES.map((R, i) => `<div class="card"><div class="who" style="margin-bottom:6px"><img src="${Port.person(i, R.cloth)}" alt=""><div><b>${R.name}</b><span>${esc(R.desc)}</span><span style="color:#ffe7b0">${esc(R.special)}</span><span>${cnt[i] || 0} ${tr('alive now', 'leben gerade')}</span></div></div>
+    return RACES.map((R, i) => `<div class="card"><div class="who" style="margin-bottom:6px"><img src="${Port.person(i, R.cloth)}" alt=""><div><b>${R.name}</b><span>${esc(R.desc)}</span><span style="color:#7a5410">${esc(R.special)}</span><span>${cnt[i] || 0} ${tr('alive now', 'leben gerade')}</span></div></div>
       ${this.bar(tr('Health', 'Gesundheit'), R.stats.hp, mx.hp, '#6fe08a', R.stats.hp)}${this.bar(tr('Strength', 'Stärke'), R.stats.str, mx.str, '#ff9a5a', R.stats.str)}${this.bar(tr('Speed', 'Tempo'), R.stats.spd, mx.spd, '#6ac0f2', R.stats.spd)}
       ${this.bar(tr('Smarts', 'Köpfchen'), R.stats.int, mx.int, '#c79bff', R.stats.int)}${this.bar(tr('Kids', 'Kinder'), R.stats.fert, mx.fert, '#ff9ab0', R.stats.fert)}${this.bar(tr('Lifespan', 'Lebensdauer'), R.stats.life, mx.life, '#ffd34a', R.stats.life + tr('y', ' J.'))}
       ${this.bar(tr('War-hungry', 'Kriegslust'), R.stats.aggr, 1, '#e2453c', Math.round(R.stats.aggr * 100) + '%')}
@@ -522,7 +687,7 @@ const UI = {
     const fol = {}; for (const s of S.setts) if (s.rel) fol[s.rel] = (fol[s.rel] || 0) + s.pop;
     return S.rels.slice().sort((a, b) => (fol[b.id] || 0) - (fol[a.id] || 0)).map(r => {
       const p = r.parent && Sim.RL(r.parent), home = Sim.ST(r.home);
-      return `<div class="card" style="${fol[r.id] ? '' : 'opacity:.55'}"><div class="row">${this.symSVG(r)}<div style="flex:1"><b style="font-size:15px">${esc(r.name)}</b><div class="muted">${tr('god', 'Gott')}: ${esc(r.god)} · ${tr('founded year', 'gegründet im Jahr')} ${r.founded} ${tr('by', 'von')} ${esc(r.founder)}${home ? tr(' in ', ' in ') + esc(home.name) : ''}${p ? tr(' · split from ', ' · abgespalten von ') + esc(p.name) : ''}</div></div><b style="color:#ffe7b0">${fol[r.id] || 0}</b></div>
+      return `<div class="card" style="${fol[r.id] ? '' : 'opacity:.55'}"><div class="row">${this.symSVG(r)}<div style="flex:1"><b style="font-size:15px">${esc(r.name)}</b><div class="muted">${tr('god', 'Gott')}: ${esc(r.god)} · ${tr('founded year', 'gegründet im Jahr')} ${r.founded} ${tr('by', 'von')} ${esc(r.founder)}${home ? tr(' in ', ' in ') + esc(home.name) : ''}${p ? tr(' · split from ', ' · abgespalten von ') + esc(p.name) : ''}</div></div><b style="color:#2b2018">${fol[r.id] || 0}</b></div>
         <div style="margin-top:6px">${r.tenets.map(t => `<span class="tr god" title="${esc(TENETS[t].txt)}">${TENETS[t].name}</span>`).join('')}</div><div class="muted">${r.tenets.map(t => TENETS[t].txt).join(' · ')}</div>${fol[r.id] ? '' : `<div class="muted">${tr('no followers left', 'keine Anhänger mehr')}</div>`}</div>`;
     }).join('');
   },
@@ -542,17 +707,17 @@ const UI = {
   },
   alm_history() {
     const S = Sim.S, f = this.histF || 'all';
-    const filt = {all: () => true, big: e => e.big, war: e => ['war', 'peace', 'sword', 'rebel', 'ally'].includes(e.ic), faith: e => e.ic === 'faith', tech: e => e.ic === 'tech' || e.ic === 'era' || e.ic === 'wonder' || e.ic === 'rocket', people: e => ['crown', 'skull', 'star', 'art', 'culture', 'lang'].includes(e.ic)};
+    const filt = {all: () => true, big: e => e.big, war: e => ['war', 'peace', 'sword', 'rebel', 'ally', 'outlaw'].includes(e.ic), faith: e => e.ic === 'faith', tech: e => ['tech', 'era', 'wonder', 'rocket', 'town', 'epoch'].includes(e.ic), people: e => ['crown', 'skull', 'star', 'art', 'culture', 'lang', 'forge'].includes(e.ic)};
     const chips = (GER ? [['all', 'Alles'], ['big', 'Große Momente'], ['war', 'Kriege'], ['tech', 'Erfindungen'], ['faith', 'Glaube'], ['people', 'Leute']] : [['all', 'All'], ['big', 'Big moments'], ['war', 'Wars'], ['tech', 'Inventions'], ['faith', 'Faith'], ['people', 'People']]).map(([k, n]) => `<button class="chip${f === k ? ' on' : ''}" data-hf="${k}" style="padding:6px 10px;font-size:12.5px">${n}</button>`).join('');
     const evs = S.chron.filter(filt[f]).slice(-160).reverse();
     setTimeout(() => $('shBody').querySelectorAll('[data-hf]').forEach(b => b.onclick = () => { this.histF = b.dataset.hf; this.renderSheet(true) }), 0);
-    return `<div class="chips" style="margin-bottom:8px">${chips}</div>` + evs.map(e => `<div class="ev${e.big ? ' big' : ''}" data-go="${e.x},${e.yy}"><span class="y">${e.y}</span><span class="i">${EV_IC[e.ic] || '•'}</span><span>${esc(e.t)}</span></div>`).join('');
+    return `<div class="chips" style="margin-bottom:8px">${chips}</div>` + evs.map(e => `<div class="ev${e.big ? ' big' : ''}" data-go="${e.x},${e.yy}"><span class="y">${e.y}</span><span class="i">${evIc(e.ic)}</span><span>${esc(e.t)}</span></div>`).join('');
   },
   // ---------------- toasts ----------------
   toast(e) {
     const box = $('toasts');
     const el = document.createElement('div'); el.className = 'toast glass';
-    el.innerHTML = `<span class="ic">${EV_IC[e.ic] || '•'}</span><span>${esc(e.t)}</span>`;
+    el.innerHTML = `<span class="ic">${evIc(e.ic)}</span><span>${esc(e.t)}</span>`;
     if (e.x >= 0) el.onclick = () => this.flyTo(e.x + .5, (e.yy ?? e.y) + .5, 12);
     box.appendChild(el);
     while (box.children.length > 3) box.firstChild.remove();
@@ -562,7 +727,7 @@ const UI = {
     const evs = Sim.events; if (!evs.length) return;
     for (const e of evs) {
       if (e.big && this.watch && e.x >= 0 && this.T >= this.watch.hold) { this.fly = {x: e.x + .5, y: e.yy + .5, z: e.ic === 'era' || e.ic === 'crown' ? 14 : 18, slow: 1}; this.watch.hold = this.T + 6; this.watch.next = this.T + 8 }
-      if (e.big) { this.toast(e); if (EV_SND[e.ic]) Snd.play(EV_SND[e.ic]); if (e.x >= 0 && e.ic === 'era') Ren.parts.push({t: 'text', txt: e.t.replace(GER ? /^.* erreicht die / : /^The .* entered the /, '').replace('!', ''), x: e.x + .5, y: e.yy - 1.5, life: 3, max: 3, size: 18, c: '#ffe7b0'}) }
+      if (e.big) { this.toast(e); if (EV_SND[e.ic]) Snd.play(EV_SND[e.ic]); if (e.x >= 0 && e.ic === 'era') Ren.parts.push({t: 'text', txt: e.t.replace(GER ? /^.* erreicht die / : /^The .* entered the /, '').replace('!', ''), x: e.x + .5, y: e.yy - 1.5, life: 3, max: 3, size: 18, c: '#f6eedb'}) }
       this.unseen++;
     }
     evs.length = 0;
@@ -616,6 +781,7 @@ const UI = {
   updateTop() {
     const S = Sim.S;
     $('tYear').textContent = tr('Year ', 'Jahr ') + S.year;
+    const E = Ages.cur(); if (this._ep !== E.id) { this._ep = E.id; $('eDot').style.background = E.col; $('eName').textContent = Ages.name(E) }
     let top = 0; for (const k of S.kings) top = Math.max(top, k.era);
     $('tInfo').textContent = GER ? `${S.kings.length} ${S.kings.length === 1 ? 'Reich' : 'Reiche'} · ${fmt(S.people || 0)} Leute · ${S.kings.length ? ERAS[top].name : 'noch niemand'}` : `${S.kings.length} realm${S.kings.length === 1 ? '' : 's'} · ${fmt(S.people || 0)} people · ${S.kings.length ? ERAS[top].name : 'no one yet'}`;
     if (this.started) { try { const b = +(localStorage.getItem('kgames.worldspark.best') || 0); if (S.year > b) localStorage.setItem('kgames.worldspark.best', S.year) } catch (e) {} }
@@ -717,7 +883,7 @@ const UI = {
       for (const u of live) for (const k in u) if (!keys.includes(k) && !skip[k]) keys.push(k);
       const ukeys = keys.filter(k => !skip[k]);
       const units = live.map(u => ukeys.map(k => k === 'st' && u.st === 'go' ? 'idle' : u[k] === undefined ? null : u[k]));
-      const data = Object.assign({}, S, {ver: 2, M: map, units, ukeys, rng: Sim.rng.s, saved: Date.now()});
+      const data = Object.assign({}, S, {ver: 3, M: map, units, ukeys, rng: Sim.rng.s, saved: Date.now()});
       const json = JSON.stringify(data, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v);
       localStorage.setItem(this.KEY, json);
       localStorage.setItem(this.KEY + '.info', JSON.stringify({year: S.year, kings: S.kings.length}));
@@ -727,7 +893,8 @@ const UI = {
   load() {
     try {
       const raw = localStorage.getItem(this.KEY); if (!raw) return false;
-      const d = JSON.parse(raw), m = d.M; if (d.ver !== 2) return false;
+      const d = JSON.parse(raw), m = d.M; if (d.ver !== 2 && d.ver !== 3) return false;
+      if (d.ver === 2) Ages.migrate(d);
       const M = {W: m.W, H: m.H, N: m.N, seed: m.seed, type: m.type, rivers: m.rivers, landSize: m.landSize};
       for (const [k, T] of Object.entries(MAP_ARRAYS)) M[k] = m[k] ? this.unpack(this.unb64(m[k]), T, m.N) : new T(m.N);
       const ks = d.ukeys; delete d.ukeys;

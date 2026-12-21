@@ -230,10 +230,9 @@ function treeSpots(x, y, n) {
   return out;
 }
 function rgb(c, m) { return `rgb(${Math.round(c[0] * m)},${Math.round(c[1] * m)},${Math.round(c[2] * m)})` }
-function drawTree(g, kind, x, y, s, v) {
+function drawTree(g, kind, x, y, s, v, noShadow) {
   const [c1, c2] = TREE_COL[kind], m = .9 + v * .2;
-  g.fillStyle = 'rgba(20,30,20,.26)';
-  g.beginPath(); g.ellipse(x + s * .06, y, s * (kind === 'acacia' ? .3 : .22), s * .085, 0, 0, 7); g.fill();
+  if (!noShadow) { g.fillStyle = 'rgba(20,30,20,.26)'; g.beginPath(); g.ellipse(x + s * .06, y, s * (kind === 'acacia' ? .3 : .22), s * .085, 0, 0, 7); g.fill() }
   switch (kind) {
     case 'round': case 'willow': case 'jungle': {
       const r = kind === 'jungle' ? .27 : .23;

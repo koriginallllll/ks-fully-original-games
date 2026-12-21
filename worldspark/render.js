@@ -1,6 +1,5 @@
 'use strict';
 // ===== Worldspark renderer: camera, map layers, people, effects, labels =====
-const TECH_ENGINES = TECHS.findIndex(t => t[0] === 'Engines') + 1, TECH_FLIGHT = TECHS.findIndex(t => t[0] === 'Flight') + 1;
 const Ren = {
   cv: null, g: null, dpr: 1, w: 0, h: 0,
   cam: {x: 0, y: 0, z: 6}, mode: 'realm', parts: [], clouds: [], time: 0,
@@ -207,11 +206,48 @@ const Ren = {
     this.drawParts(g, ox, oy, z, dt);
     this.drawPlanes(g, ox, oy, z, dt);
     if (!dots) this.drawBosses(g, ox, oy, z, dpr, x0, y0, x1, y1, true);
+    this.drawEpoch(g, ox, oy, z, x0, y0, x1, y1);
     if (z < 9) this.drawClouds(g, ox, oy, z, dt);
     if (this.showLabels) this.drawLabels(g, ox, oy, z);
     if (dots) this.drawBosses(g, ox, oy, z, dpr, x0, y0, x1, y1, false); // above the labels when zoomed out, so they're easy to find
     if (z >= 11) this.drawBubbles(g, ox, oy, z);
     this.drawSel(g, ox, oy, z);
+  },
+  // the mood of the current world epoch: tint, night with lamps, red moon, snow or ash
+  drawEpoch(g, ox, oy, z, x0, y0, x1, y1) {
+    if (typeof Ages === 'undefined') return;
+    const E = Ages.cur(), t = this.time, W = this.w, H = this.h;
+    if (E.tint) { g.fillStyle = E.tint; g.fillRect(0, 0, W, H) }
+    if (E.dark) {
+      if (E.red) { g.fillStyle = 'rgba(150,30,20,.16)'; g.fillRect(0, 0, W, H) }
+      g.fillStyle = E.red ? `rgba(40,6,14,${E.dark})` : `rgba(12,16,42,${E.dark})`; g.fillRect(0, 0, W, H);
+      if (z >= 2.5) { // lamps in the towns
+        g.globalCompositeOperation = 'lighter';
+        for (const b of Sim.S.blds) {
+          if (b.prog < 1 || b.x < x0 - 1 || b.x > x1 + 1 || b.y < y0 - 1 || b.y > y1 + 2) continue;
+          const x = (b.x + .5) * z + ox, y = (b.y + .55) * z + oy, f = .85 + .15 * Math.sin(t * 3 + b.id);
+          g.fillStyle = `rgba(255,160,60,${.13 * E.dark / .46})`; g.beginPath(); g.arc(x, y, z * .75 * f, 0, 7); g.fill();
+          if (z >= 7) { g.fillStyle = `rgba(255,205,120,${.7 * E.dark / .46})`; g.beginPath(); g.arc(x - z * .08, y - z * .15, Math.max(1, z * .045), 0, 7); g.fill() }
+        }
+        g.globalCompositeOperation = 'source-over';
+      }
+    }
+    if (E.red) { // the red moon
+      const mx = W - 80, my = 150, r = 24;
+      g.fillStyle = 'rgba(200,69,46,.14)'; g.beginPath(); g.arc(mx, my, r * 2, 0, 7); g.fill();
+      g.fillStyle = '#c8452e'; g.strokeStyle = '#2b2018'; g.lineWidth = 2.5; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = '#9a2e22'; for (const [dx, dy, rr] of [[-8, -6, 6], [7, 5, 4], [-2, 10, 3.5], [9, -9, 3]]) { g.beginPath(); g.arc(mx + dx, my + dy, rr, 0, 7); g.fill() }
+    }
+    if (E.snow || E.ashy) { // falling flakes, in screen space
+      g.fillStyle = E.snow ? 'rgba(255,255,255,.8)' : 'rgba(70,64,60,.55)';
+      g.beginPath();
+      for (let k = 0; k < 110; k++) {
+        const h1 = hash2(k, 1, 5), h2 = hash2(k, 2, 5), h3 = hash2(k, 3, 5), sp = 18 + h3 * 26;
+        const x = ((h1 * W + t * (8 + h2 * 14) + Math.sin(t + k) * 6) % W + W) % W, y = (h2 * H + t * sp) % H, r = 1 + h3 * 1.8;
+        g.moveTo(x + r, y); g.arc(x, y, r, 0, 7);
+      }
+      g.fill();
+    }
   },
   // planes over realms that learned to fly (just for show)
   planes: [],
@@ -219,9 +255,9 @@ const Ren = {
     const S = Sim.S, P = this.planes, sp = typeof UI !== 'undefined' ? Math.min(UI.speed, 2) : 1;
     if ((this._plT = (this._plT || 0) - dt) <= 0) {
       this._plT = 2;
-      for (let n = P.length - 1; n >= 0; n--) { const k = Sim.K(P[n].k); if (!k || k.tech < TECH_FLIGHT) P.splice(n, 1) }
+      for (let n = P.length - 1; n >= 0; n--) { const k = Sim.K(P[n].k); if (!k || !k.flags.flight) P.splice(n, 1) }
       for (const k of S.kings) {
-        if (k.tech < TECH_FLIGHT) continue;
+        if (!k.flags.flight) continue;
         const have = P.filter(p => p.k === k.id).length, want = Math.min(4, 1 + Math.floor(k.nset / 3));
         if (have < want) { const ss = S.setts.filter(s => s.k === k.id); if (ss.length) { const s = ss[(Math.random() * ss.length) | 0]; P.push({k: k.id, x: s.x + .5, y: s.y + .5, tx: s.x + .5, ty: s.y + .5, trail: []}) } }
       }
@@ -236,7 +272,7 @@ const Ren = {
         else { p.tx = clamp(p.x + (Math.random() - .5) * 60, 2, S.M.W - 2); p.ty = clamp(p.y + (Math.random() - .5) * 40, 2, S.M.H - 2) }
         dx = p.tx - p.x; dy = p.ty - p.y; d = Math.hypot(dx, dy) || 1;
       }
-      const v = (k.era >= 7 ? 9 : 5.5) * sp * dt;
+      const v = (vtOf(k.era) >= 7 ? 9 : 5.5) * sp * dt;
       p.a = Math.atan2(dy, dx); p.x += dx / d * Math.min(v, d); p.y += dy / d * Math.min(v, d);
       const tl = p.trail.length;
       if (!tl || Math.hypot(p.x - p.trail[tl - 2], p.y - p.trail[tl - 1]) > .35) { p.trail.push(p.x, p.y); if (p.trail.length > 20) p.trail.splice(0, 2) }
@@ -247,7 +283,7 @@ const Ren = {
         g.lineCap = 'round'; g.lineWidth = Math.max(1.5, sz * .07);
         const tr = p.trail, n2 = tr.length / 2;
         for (let n = 1; n < n2; n++) { // fading contrail
-          g.strokeStyle = `rgba(255,255,255,${(n / n2) * (k.era >= 7 ? .6 : .35)})`; g.beginPath();
+          g.strokeStyle = `rgba(255,255,255,${(n / n2) * (vtOf(k.era) >= 7 ? .6 : .35)})`; g.beginPath();
           g.moveTo(tr[n * 2 - 2] * z + ox - Math.cos(p.a) * sz * .4, tr[n * 2 - 1] * z + oy - Math.sin(p.a) * sz * .4);
           g.lineTo(tr[n * 2] * z + ox - Math.cos(p.a) * sz * .4, tr[n * 2 + 1] * z + oy - Math.sin(p.a) * sz * .4); g.stroke();
         }
@@ -255,7 +291,7 @@ const Ren = {
       // shadow on the ground, then the plane
       g.save(); g.translate(X + sz * .5, Y + sz * 1.1); g.rotate(p.a); g.scale(sz, sz * .9); g.globalAlpha = .22; g.fillStyle = '#0a1020';
       g.beginPath(); g.ellipse(0, 0, .42, .07, 0, 0, 7); g.fill(); g.fillRect(-.06, -.34, .14, .68); g.restore();
-      g.save(); g.translate(X, Y); g.rotate(p.a); g.scale(sz, sz); drawPlane(g, k.col, k.era, false); g.restore();
+      g.save(); g.translate(X, Y); g.rotate(p.a); g.scale(sz, sz); drawPlane(g, k.col, vtOf(k.era), false); g.restore();
     }
   },
   drawWater(g, x0, y0, x1, y1, z) {
@@ -280,7 +316,7 @@ const Ren = {
       const kind = BIOMES[M.b[i]].tree; if (!kind) continue;
       for (const [tx, ty, s, v] of treeSpots(x, y, n)) {
         const vb = (v * 4) | 0, sz = Math.round(s * 4) / 4;
-        const e = Spr.get('t' + kind + vb + sz, [-.45 * sz, -.9 * sz, .9 * sz, 1], gg => drawTree(gg, kind, 0, 0, sz, vb / 4 + .1));
+        const e = Spr.get('t' + kind + vb + sz, [-.45 * sz, -.9 * sz, .9 * sz, 1], gg => drawTree(gg, kind, 0, 0, sz, vb / 4 + .1, 1), [sz * .06, 0, sz * (kind === 'acacia' ? .3 : .22), sz * .085, 'rgba(30,40,20,.26)']);
         g.drawImage(e.c, Math.round(((x + tx) * z + ox) * dpr - e.ax), Math.round(((y + ty) * z + oy) * dpr - e.ay));
       }
     }
@@ -292,7 +328,7 @@ const Ren = {
     if (b.type === 'temple') { const r = Sim.RL(s.rel); extra = {c: r ? r.col : '#ffd34a', s: r ? r.sym : 'sun'}; key += extra.c + extra.s }
     if (b.type === 'wonder') { extra = {w: b.wonder || 0}; key += extra.w }
     const box = BUILD_BOX[b.type];
-    const e = Spr.get(key, box, gg => drawBuilding(gg, b.type, b.tier, race, col, extra));
+    const e = Spr.get(key, box, gg => drawBuilding(gg, b.type, b.tier, race, col, extra), [.05, -.03, .5, .12]);
     const X = Math.round(((b.x + .5) * z + ox) * dpr - e.ax), Y = Math.round(((b.y + .95) * z + oy) * dpr - e.ay);
     if (b.prog < 1) {
       const p = Math.max(.08, b.prog), h = e.c.height, cut = Math.round(h * (1 - p));
@@ -304,18 +340,14 @@ const Ren = {
       g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0, yt); g.moveTo(x1, yb); g.lineTo(x1, yt); g.moveTo(x0, (yb + yt) / 2); g.lineTo(x1, (yb + yt) / 2); g.stroke();
     } else g.drawImage(e.c, X, Y);
     if (b.hp < b.mhp * .5 && (this.time * 3 + b.id) % 1 < .5) { g.fillStyle = 'rgba(60,60,60,.35)'; g.beginPath(); g.arc(X + e.ax, Y + e.ay - z * dpr * .6, z * dpr * .2, 0, 7); g.fill() }
-    if ((b.type === 'factory' || (b.type === 'house' && b.tier === 5) || b.type === 'forge') && b.prog >= 1 && Math.random() < .03) this.parts.push({t: 'smoke', x: b.x + .5 + (b.type === 'factory' ? .39 : .18), y: b.y + .95 - (b.type === 'factory' ? 1.15 : .9), life: 2.4, max: 2.4, vy: -.35});
+    if ((b.type === 'factory' || (b.type === 'house' && vtOf(b.tier) === 5) || b.type === 'forge') && b.prog >= 1 && Math.random() < .03) this.parts.push({t: 'smoke', x: b.x + .5 + (b.type === 'factory' ? .39 : .18), y: b.y + .95 - (b.type === 'factory' ? 1.15 : .9), life: 2.4, max: 2.4, vy: -.35});
   },
-  unitItem(u, k) {
-    if (u.carry && u.st !== 'work') return u.ct === 'food' ? 'food' : u.ct === 'wood' ? 'wood' : u.ct === 'stone' ? 'stone' : 'gold';
-    switch (u.job) {
-      case 'warrior': return Sim.weapon(u);
-      case 'woodcutter': return 'axe'; case 'miner': return 'pick'; case 'farmer': return 'hoe'; case 'gatherer': return 'basket';
-      case 'builder': return 'hammer'; case 'hunter': return k && k.era >= 1 ? 'bow' : 'hunt'; case 'fisher': return 'rod';
-      case 'priest': return 'staff'; case 'scholar': return 'book'; case 'trader': return 'bag'; case 'settler': return 'flag';
-    }
-    if (u.hero) return Sim.weapon(u) || 'club';
-    return null;
+  // what a person holds right now: [art, material colour, legendary]
+  unitItem(u) {
+    if (u.carry && u.st !== 'work') return [u.ct === 'food' ? 'food' : u.ct === 'wood' ? 'wood' : u.ct === 'stone' ? 'stone' : 'gold', '', 0];
+    const it = Gear.hand(u); if (!it) return [null, '', 0];
+    const K = Gear.K(it); if (!K) return [null, '', 0];
+    return [K.art, K.fixed ? '' : MATS[Gear.mat(it)].col, Gear.q(it) === 4 ? 1 : 0];
   },
   drawUnit(g, u, ox, oy, z, dpr) {
     const flip = u.dir < 0;
@@ -326,23 +358,25 @@ const Ren = {
     if (u.r < 0) {
       if (u.a === TITAN) return this.drawTitan(g, u, X, Y, z, dpr, frame, flip);
       if (u.a === DRAKE) return this.drawDrake(g, u, (u.x * z + ox) * dpr, (u.y * z + oy) * dpr, z, dpr);
-      e = Spr.get('a' + u.a + frame + flip, [-.35, -.65, .7, .75], gg => drawAnimal(gg, u.a, frame, flip));
+      e = Spr.get('a' + u.a + frame + flip, [-.35, -.65, .7, .75], gg => drawAnimal(gg, u.a, frame, flip), [0, 0, .2, .06]);
     } else {
       const k = u.k && Sim.K(u.k), child = u.age < u.adult;
-      const cloth = k ? k.col : RACES[u.r].cloth, item = child ? null : this.unitItem(u, k);
-      const helm = !child && (u.job === 'warrior') && k ? k.era : null;
+      const cloth = u.band ? '#5e4a40' : k ? k.col : RACES[u.r].cloth;
+      const [item, mc, leg] = child ? [null, '', 0] : this.unitItem(u);
+      const hK = !child && u.hm ? Gear.K(u.hm) : null, aK = !child && u.ar ? Gear.K(u.ar) : null;
+      const helm = hK ? hK.art : null, arm = aK ? aK.art : null;
       const boat = Sim.onWater(u) && !RACES[u.r].swim;
       const crown = u.job === 'leader';
-      if (!boat && helm != null && k.tech >= TECH_ENGINES && u.id % 3 === 0 && !Sim.onWater(u)) {
-        const et = Spr.get('tank' + k.col + Math.min(k.era, 7) + flip + frame, [-.5, -.5, 1, .6], gg => drawTank(gg, k.col, k.era, flip, frame));
+      if (!boat && u.job === 'warrior' && k && k.flags.tanks && u.id % 3 === 0) {
+        const vt = vtOf(k.era), et = Spr.get('tank' + k.col + vt + flip + frame, [-.5, -.5, 1, .6], gg => drawTank(gg, k.col, vt, flip, frame), [0, .01, .42, .08]);
         if (u.hurt > 0) g.globalAlpha = .6;
         g.drawImage(et.c, Math.round(X - et.ax), Math.round(Y - et.ay)); g.globalAlpha = 1;
         return;
       }
-      const key = 'p' + u.r + cloth + item + (child ? 1 : 0) + frame + flip + helm + (boat ? 1 : 0) + (crown ? 1 : 0) + (u.hero ? 1 : 0);
-      e = Spr.get(key, [-.4, -.95, .8, 1.05], gg => drawPerson(gg, u.r, {cloth, item, child, frame, flip, helm, boat, crown, hero: u.hero}));
+      const key = 'p' + u.r + cloth + item + mc + leg + (child ? 1 : 0) + frame + flip + helm + arm + (boat ? 1 : 0) + (crown ? 1 : 0) + (u.hero ? 1 : 0) + (u.band ? 1 : 0);
+      e = Spr.get(key, [-.4, -.98, .8, 1.08], gg => drawPerson(gg, u.r, {cloth, item, mc, leg, child, frame, flip, helm, arm, boat, crown, hero: u.hero, bandit: u.band}), boat ? null : [0, 0, .2, .065]);
       if (boat) {
-        const era = k ? k.era : 0, eb = Spr.get('boat' + era + cloth + flip, [-.5, -.85, 1, .95], gg => drawBoat(gg, era, cloth, flip));
+        const era = k ? vtOf(k.era) : 0, eb = Spr.get('boat' + era + cloth + flip, [-.5, -.85, 1, .95], gg => drawBoat(gg, era, cloth, flip), [0, .02, .42, .08, 'rgba(255,255,255,.35)']);
         g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay + z * dpr * .1));
         g.drawImage(eb.c, Math.round(X - eb.ax), Math.round(Y - eb.ay + z * dpr * .06));
         return;
@@ -385,6 +419,7 @@ const Ren = {
   },
   drawTitan(g, u, X, Y, z, dpr, frame, flip) {
     const s = Math.max(z, 9) * dpr; // stays big enough to spot when zoomed out
+    g.fillStyle = 'rgba(30,22,14,.3)'; g.beginPath(); g.ellipse(X, Y, s * .95, s * .22, 0, 0, 7); g.fill();
     if (z >= 9) { const e = Spr.get('ti' + frame + flip, [-1.3, -2.35, 2.6, 2.6], gg => drawAnimal(gg, u.a, frame, flip)); g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay)) }
     else { g.save(); g.translate(X, Y); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; drawAnimal(g, u.a, frame, flip); g.restore() }
     if (u.hurt > 0) { g.fillStyle = 'rgba(255,80,60,.3)'; g.beginPath(); g.ellipse(X, Y - s * 1.2, s * .9, s * 1.1, 0, 0, 7); g.fill() }
@@ -549,6 +584,9 @@ const Ren = {
           break;
         }
         case 'text': g.font = `800 ${p.size || 16}px system-ui`; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = `rgba(10,14,24,${.8 * (1 - t)})`; g.strokeText(p.txt, X(p.x), Y(p.y) - t * 30); g.fillStyle = p.c || '#fff'; g.globalAlpha = 1 - t * t; g.fillText(p.txt, X(p.x), Y(p.y) - t * 30); g.globalAlpha = 1; break;
+        case 'miss': g.font = `italic 600 ${Math.max(9, z * .32)}px Alegreya Sans, system-ui`; g.textAlign = 'center'; g.globalAlpha = 1 - t; g.lineWidth = 3; g.strokeStyle = '#2b2018'; g.strokeText(GER ? 'daneben' : 'miss', X(p.x), Y(p.y - t * .5)); g.fillStyle = '#e8e0cc'; g.fillText(GER ? 'daneben' : 'miss', X(p.x), Y(p.y - t * .5)); g.globalAlpha = 1; break;
+        case 'crit': { const r = z * (.18 + t * .3); g.fillStyle = `rgba(255,190,70,${1 - t})`; g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + .3, rr = k % 2 ? r * .4 : r; g.lineTo(X(p.x) + Math.cos(a) * rr, Y(p.y) + Math.sin(a) * rr) } g.closePath(); g.fill(); g.strokeStyle = `rgba(43,32,24,${1 - t})`; g.lineWidth = 1.2; g.stroke(); break }
+        case 'heal': { const x = X(p.x), y = Y(p.y - t * .6), r = z * .09; g.globalAlpha = 1 - t; g.fillStyle = '#2b2018'; g.fillRect(x - r * 1.25, y - r * .55, r * 2.5, r * 1.1); g.fillRect(x - r * .55, y - r * 1.25, r * 1.1, r * 2.5); g.fillStyle = '#7fd06a'; g.fillRect(x - r, y - r * .3, r * 2, r * .6); g.fillRect(x - r * .3, y - r, r * .6, r * 2); g.globalAlpha = 1; break }
         case 'spark': g.fillStyle = p.c || '#ffd34a'; g.globalAlpha = 1 - t; g.beginPath(); g.arc(X(p.x + (p.vx || 0) * t), Y(p.y + (p.vy || -1) * t), z * .08, 0, 7); g.fill(); g.globalAlpha = 1; break;
       }
     }
@@ -566,13 +604,13 @@ const Ren = {
         if (!(k._lx >= 0)) continue;
         const x = k._lx * z + ox, y = k._ly * z + oy - 4;
         const fs = clamp(9 + Math.sqrt(k.pop) * .7, 11, 22);
-        g.font = `400 ${fs}px Lilita, system-ui`;
+        g.font = `700 ${fs}px Fraunces, Georgia, serif`;
         const hw = g.measureText(k.name).width / 2 + 4, r = [x - hw - (fs >= 13 ? fs * 1.1 : 0), y - fs * .7, x + hw, y + fs * 1.25];
         if (placed.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) continue;
         placed.push(r);
-        g.globalAlpha = a; g.lineWidth = 3.5; g.strokeStyle = 'rgba(12,16,26,.85)'; g.strokeText(k.name, x, y); g.fillStyle = '#fff6e6'; g.fillText(k.name, x, y);
+        g.globalAlpha = a; g.lineWidth = 4; g.strokeStyle = 'rgba(43,32,24,.9)'; g.strokeText(k.name, x, y); g.fillStyle = '#f6eedb'; g.fillText(k.name, x, y);
         if (typeof Port !== 'undefined' && fs >= 13) { const bh = fs * 1.35, bw = bh * .75; g.drawImage(Port.bannerCanvas(k), x - hw - bw - 2, y - bh * .62, bw, bh) }
-        g.font = '600 10px system-ui'; const sub = `${ERAS[k.era].short} · ${k.pop}`; g.strokeText(sub, x, y + fs * .8); g.fillStyle = k.col; g.fillText(sub, x, y + fs * .8);
+        g.font = '700 11px Alegreya Sans, system-ui'; const sub = `${ERAS[k.era].short} · ${k.pop}`; g.strokeText(sub, x, y + fs * .8); g.fillStyle = k.col; g.fillText(sub, x, y + fs * .8);
         g.globalAlpha = 1;
       }
     }
@@ -586,17 +624,18 @@ const Ren = {
         if (x < -80 || y < -30 || x > this.w + 80 || y > this.h + 30) continue;
         const k = Sim.K(s.k); if (!k) continue;
         const cap = k.cap === s.id, txt = s.name, fs = cap ? 13 : 12;
-        g.font = `700 ${fs}px system-ui`;
-        const tw = g.measureText(txt).width; g.font = '600 10px system-ui'; const nw = g.measureText(String(s.pop)).width; g.font = `700 ${fs}px system-ui`;
+        g.font = `800 ${fs}px Alegreya Sans, system-ui`;
+        const tw = g.measureText(txt).width; g.font = '700 10px Alegreya Sans, system-ui'; const nw = g.measureText(String(s.pop)).width; g.font = `800 ${fs}px Alegreya Sans, system-ui`;
         const pw = tw + nw + 30 + (cap ? 13 : 0), ph = 20, r = [x - pw / 2 - 2, y - ph / 2 - 2, x + pw / 2 + 2, y + ph / 2 + 2];
         if (placed.some(q => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1])) continue;
         placed.push(r);
-        g.fillStyle = 'rgba(14,18,28,.72)'; g.beginPath(); g.roundRect(x - pw / 2, y - ph / 2, pw, ph, 10); g.fill();
-        g.fillStyle = k.col; g.beginPath(); g.arc(x - pw / 2 + 10, y, 5, 0, 7); g.fill();
+        g.fillStyle = 'rgba(43,32,24,.5)'; g.beginPath(); g.roundRect(x - pw / 2 + 2, y - ph / 2 + 2, pw, ph, 4); g.fill();
+        g.fillStyle = '#f3e9d2'; g.strokeStyle = '#2b2018'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x - pw / 2, y - ph / 2, pw, ph, 4); g.fill(); g.stroke();
+        g.fillStyle = k.col; g.beginPath(); g.arc(x - pw / 2 + 10, y, 4.5, 0, 7); g.fill(); g.lineWidth = 1.2; g.stroke();
         let tx = x - pw / 2 + 18;
-        if (cap) { g.fillStyle = '#ffd34a'; g.beginPath(); g.moveTo(tx, y + 4); g.lineTo(tx, y - 3); g.lineTo(tx + 2.5, y); g.lineTo(tx + 5, y - 5); g.lineTo(tx + 7.5, y); g.lineTo(tx + 10, y - 3); g.lineTo(tx + 10, y + 4); g.fill(); tx += 13 }
-        g.textAlign = 'left'; g.fillStyle = '#fff6e6'; g.fillText(txt, tx, y + .5);
-        g.font = '600 10px system-ui'; g.fillStyle = '#a9b8c8'; g.fillText(String(s.pop), tx + tw + 4, y + .5);
+        if (cap) { g.fillStyle = '#e8b83a'; g.beginPath(); g.moveTo(tx, y + 4); g.lineTo(tx, y - 3); g.lineTo(tx + 2.5, y); g.lineTo(tx + 5, y - 5); g.lineTo(tx + 7.5, y); g.lineTo(tx + 10, y - 3); g.lineTo(tx + 10, y + 4); g.closePath(); g.fill(); g.lineWidth = 1; g.stroke(); tx += 13 }
+        g.textAlign = 'left'; g.fillStyle = '#2b2018'; g.fillText(txt, tx, y + .5);
+        g.font = '700 10px Alegreya Sans, system-ui'; g.fillStyle = '#7a6448'; g.fillText(String(s.pop), tx + tw + 4, y + .5);
         g.textAlign = 'center';
       }
       g.globalAlpha = 1;
@@ -608,12 +647,12 @@ const Ren = {
     for (const u of Sim.S.units) {
       if (!u.bub || u.x < x0 || u.x > x1 || u.y < y0 || u.y > y1) continue;
       const x = u.x * z + ox, y = (u.y - 1.15) * z + oy;
-      g.font = '700 12px system-ui'; const w1 = g.measureText(u.bub.t).width;
-      g.font = 'italic 500 10px system-ui'; const w2 = g.measureText(u.bub.en).width;
+      g.font = '800 12px Alegreya Sans, system-ui'; const w1 = g.measureText(u.bub.t).width;
+      g.font = 'italic 500 10px Alegreya Sans, system-ui'; const w2 = g.measureText(u.bub.en).width;
       const w = Math.max(w1, w2) + 16, h = 34;
-      g.fillStyle = 'rgba(255,250,240,.94)'; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, 9); g.moveTo(x - 5, y); g.lineTo(x, y + 6); g.lineTo(x + 5, y); g.fill();
-      g.fillStyle = '#1e2230'; g.font = '700 12px system-ui'; g.fillText(u.bub.t, x, y - h + 12);
-      g.fillStyle = '#6a7080'; g.font = 'italic 500 10px system-ui'; g.fillText(u.bub.en, x, y - h + 25);
+      g.fillStyle = '#f6eedb'; g.strokeStyle = '#2b2018'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x - w / 2 + 6, y - h); g.lineTo(x + w / 2 - 6, y - h); g.quadraticCurveTo(x + w / 2, y - h, x + w / 2, y - h + 6); g.lineTo(x + w / 2, y - 6); g.quadraticCurveTo(x + w / 2, y, x + w / 2 - 6, y); g.lineTo(x + 5, y); g.lineTo(x, y + 6); g.lineTo(x - 5, y); g.lineTo(x - w / 2 + 6, y); g.quadraticCurveTo(x - w / 2, y, x - w / 2, y - 6); g.lineTo(x - w / 2, y - h + 6); g.quadraticCurveTo(x - w / 2, y - h, x - w / 2 + 6, y - h); g.closePath(); g.fill(); g.stroke();
+      g.fillStyle = '#2b2018'; g.font = '800 12px Alegreya Sans, system-ui'; g.fillText(u.bub.t, x, y - h + 12);
+      g.fillStyle = '#7a6448'; g.font = 'italic 500 10px Alegreya Sans, system-ui'; g.fillText(u.bub.en, x, y - h + 25);
     }
   },
   drawSel(g, ox, oy, z) {
