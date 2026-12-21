@@ -77,8 +77,8 @@ const Sim = {
   blank() {
     return {id: 0, r: -1, a: -1, x: 0, y: 0, k: 0, s: 0, name: '', age: 0, life: 1, mhp: 1, hp: 1, str: 1, spd: 1, int: 1, tr: null, job: '', st: 'idle',
       think: 0, cd: 0, kills: 0, lvl: 1, xp: 0, born: 0, dir: 1, ox: 0, oy: 0, carry: 0, ct: '', path: null, pi: 0, tgt: 0, next: null, wk: '', wi: 0,
-      wtime: 0, wsp: 1, dest: 0, mv: 0, hurt: 0, bub: null, sick: 0, fly: 0, vx: 0, vy: 0, hero: 0, epi: '', mad: 0, dead: false, cause: '', adult: 1,
-      parents: null, famous: 0};
+      wtime: 0, wsp: 1, dest: 0, mv: 0, hurt: 0, bub: null, sick: 0, imm: 0, fly: 0, vx: 0, vy: 0, hero: 0, epi: '', mad: 0, dead: false, cause: '', adult: 1,
+      parents: null, famous: 0, wp: 0, tl: 0, ar: 0, hm: 0, ch: 0, bag: null, coin: 0, sk: null, mate: 0, kids: 0, bio: null, band: 0, hx: 0, hy: 0, gj: ''};
   },
   mkUnit(r, x, y, o = {}) {
     const S = this.S, rng = this.rng, R = RACES[r], st = R.stats;
@@ -99,6 +99,9 @@ const Sim = {
       ox: (rng.f() - .5) * .44, oy: (rng.f() - .5) * .3, adult: Math.min(20, Math.max(10, st.life * .16))});
     u.hp = u.mhp;
     if (age >= this.adultAge(u)) u.job = o.s ? 'gatherer' : 'wanderer';
+    this.rollSkills(u, o.parents);
+    u.coin = age > 15 ? rng.int(0, 6) : 0;
+    this.bio(u, 'born', o.parents ? 1 : 0);
     S.units.push(u); this.ix.u.set(u.id, u);
     return u;
   },
@@ -230,7 +233,7 @@ const Sim = {
     const M = this.S.M; if (M.b[i] <= 2 || M.bld[i] >= 0 || M.field[i] || M.pave[i] >= 2) return;
     const w = M.wear[i]; if (w < 255) M.wear[i] = w + 1;
     if (w + 1 < 18) return;
-    const k = u.k && this.K(u.k), era = k ? k.era : 0, lvl = era < 2 ? 1 : era < 5 ? 2 : 3;
+    const k = u.k && this.K(u.k), era = k ? k.era : 0, lvl = era < E.iron ? 1 : era < E.steam ? 2 : 3;
     if (M.road[i] < lvl) { M.road[i] = lvl; M.tr[i] = 0; this.markDirty(i) }
   },
   stepToward(u, tx, ty, dt) { // direct steering (for chasing)
@@ -273,7 +276,8 @@ const Sim = {
     if (u.hurt > 0) u.hurt -= dt;
     if (u.cd > 0) u.cd -= dt;
     if (u.bub && u.bub.until < this.S.t) u.bub = null;
-    if (u.sick) { u.sick -= dt; u.hp -= dt * 1.2; if (u.hp <= 0) return this.kill(u, null, 'plague'); if (u.sick <= 0) u.sick = 0 }
+    if (u.r >= 0 && (this.S.tick + u.id) % 20 === 0 && u.hp < u.mhp) this.selfCare(u);
+    if (u.sick) { u.sick -= dt; u.hp -= dt * 1.2; if (u.hp <= 0) return this.kill(u, null, 'plague'); if (u.sick <= 0) { u.sick = 0; u.imm = this.S.year + 25 } } // survivors stay immune for a while
     if (u.fly) { // thrown by a tornado
       u.fly -= dt; u.x += u.vx * dt; u.y += u.vy * dt; u.mv = 1;
       const M = this.S.M; u.x = clamp(u.x, .5, M.W - .5); u.y = clamp(u.y, .5, M.H - .5);
@@ -299,10 +303,11 @@ const Sim = {
       const an = a.r < 0 ? a : b; return !ANIMALS[an.a].prey;
     }
     if (a.mad || b.mad) return true;
+    if (a.job === 'bandit' || b.job === 'bandit') return a.job !== b.job && (a.k || b.k || a.r < 0 || b.r < 0) ? true : false;
     if (!a.k || !b.k || a.k === b.k) return false;
     const ka = this.K(a.k); return !!ka && ka.wars.includes(b.k);
   },
-  isFighter(u) { return u.job === 'warrior' || u.hero || u.mad || (u.r < 0 && !ANIMALS[u.a].prey) },
+  isFighter(u) { return u.job === 'warrior' || u.job === 'bandit' || u.hero || u.mad || (u.r < 0 && !ANIMALS[u.a].prey) },
   scan(u) {
     if (u.r < 0 && ANIMALS[u.a].prey) { // prey run from hunters
       let thr = null; this.near(u.x, u.y, 2.5, (o) => { if (o !== u && (o.r >= 0 || !ANIMALS[o.a].prey)) { thr = o; return false } });
@@ -314,6 +319,7 @@ const Sim = {
     let best = null, bd = 1e9;
     this.near(u.x, u.y, R, (o, d2) => {
       if (o === u || !this.hostile(u, o)) return;
+      if (u.job === 'warrior' && o.r >= 0 && o.age < o.adult) return; // soldiers spare children
       if (u.r < 0 && u.a === TITAN) { if (o.r < 0) return } // titans only care about people
       else if (u.r < 0 && o.r >= 0 && o.job === 'warrior' && this.rng.f() < .5) return; // prowlers avoid soldiers
       else if (u.r < 0 && o.r >= 0 && o.s && this.rng.f() < .7) return; // and mostly towns
@@ -333,34 +339,34 @@ const Sim = {
   },
   range(u) {
     if (u.r < 0) return u.a === TITAN ? 1.4 : u.a === DRAKE ? 4 : .7;
-    const k = u.k && this.K(u.k), era = k ? k.era : 0, E = ERAS[era];
-    if (u.job === 'warrior' || u.hero) {
-      const ranged = E.ranged && (era >= 4 || u.id % 3 === 0);
-      return ranged ? WEAPONS[E.ranged].range + (k.flags.range ? 1 : 0) : WEAPONS[E.melee].range;
-    }
-    if (u.job === 'hunter') return era >= 1 ? 3.5 : .8;
-    return .7;
+    const it = Gear.hand(u), K = it && Gear.K(it);
+    if (!K) return .7;
+    const k = u.k && this.K(u.k);
+    return K.rng + (K.gun && k && k.flags.range ? 1 : 0);
   },
-  weapon(u) {
-    if (u.r < 0) return null;
-    const k = u.k && this.K(u.k), era = k ? k.era : 0, E = ERAS[era];
-    if (u.job === 'warrior' || u.hero) return E.ranged && (era >= 4 || u.id % 3 === 0) ? E.ranged : E.melee;
-    return null;
-  },
-  damage(u) {
-    if (u.r < 0) return u.str * (.8 + this.rng.f() * .4);
-    const k = u.k && this.K(u.k), E = ERAS[k ? k.era : 0];
-    const armed = u.job === 'warrior' || u.hero || u.mad ? 1 : .35;
-    let d = u.str * .55 + E.power * armed;
-    if (RACES[u.r].id === 'ember') d *= 1.2;
+  weapon(u) { const it = u.r >= 0 && Gear.hand(u); return it ? Gear.K(it) : null },
+  // average hit before armour, without the dice
+  damageBase(u) {
+    if (u.r < 0) return u.str;
+    const k = u.k && this.K(u.k), it = Gear.hand(u);
+    let d = u.str * .55 + (it ? Gear.pow(it) : 2);
+    if (RACES[u.r].id === 'ember' && it) d *= 1.2;
     d *= 1 + (u.lvl - 1) * .09;
+    d *= 1 + (this.skill(u, 0) - 6) * .018;
     if (k && k.bonus.str) d *= 1 + k.bonus.str;
-    return d * (.8 + this.rng.f() * .4);
+    return d;
   },
+  damage(u) { return this.damageBase(u) * (.8 + this.rng.f() * .4) },
+  cooldown(u, ranged) {
+    const it = u.r >= 0 && Gear.hand(u), K = it && Gear.K(it), M = it ? MODS[Gear.mod(it)] : null;
+    return (ranged ? 1.6 : 1.1) * (K ? K.cd : 1) * (M && M.cd || 1) / Math.max(.6, Math.min(1.5, u.spd));
+  },
+  critChance(u) { if (u.r < 0) return .03; const K = this.weapon(u); return (K ? K.crit : .02) + Gear.modOf(u, 'crit') + this.skill(u, 0) * .003 },
+  dodge(u) { if (u.r < 0) return 0; return (this.has(u, 'lucky') ? .2 : 0) + Gear.modOf(u, 'dodge') + (RACES[u.r].id === 'sky' ? .05 : 0) },
   armor(t) {
     if (t.r < 0) return t.a === TITAN ? .55 : t.a === DRAKE ? .75 : 1;
-    const k = t.k && this.K(t.k), E = ERAS[k ? k.era : 0];
-    const a = E.armor * (t.job === 'warrior' || t.hero ? 1 : .4) + (k && k.flags.armor ? 3 : 0);
+    const k = t.k && this.K(t.k);
+    const a = Gear.armour(t) + (k ? vtOf(k.era) * .35 : 0) + (k && k.flags.armor && (t.ar || t.hm) ? 1.5 : 0);
     let m = 1 - a / (a + 22);
     if (RACES[t.r].id === 'stone') m *= .7;
     return m;
@@ -382,16 +388,20 @@ const Sim = {
   },
   attack(u, t, ranged) {
     const rng = this.rng;
-    u.cd = (ranged ? 1.6 : 1.1) / Math.max(.6, Math.min(1.5, u.spd));
-    const wp = this.weapon(u);
+    u.cd = this.cooldown(u, ranged);
+    const wp = this.weapon(u), it = u.r >= 0 ? Gear.hand(u) : 0, md = it ? MODS[Gear.mod(it)].id : '';
     const high = t.r < 0 && t.a === DRAKE; // drakes fly, so shots go up to them
-    if (ranged) this.emit({t: 'shot', x0: u.x, y0: u.y - .3, x1: t.x, y1: t.y - (high ? 2.1 : .25), w: wp ? (WEAPONS[wp].shot || 'arrow') : 'arrow', life: .35});
-    else this.emit({t: 'hit', x: t.x, y: t.y - (high ? 1.5 : .3), life: .3, c: u.r < 0 ? '#fff' : '#ffe9b0'});
-    if (wp === 'musket' || wp === 'rifle') this.emit({t: 'smoke', x: u.x + u.dir * .3, y: u.y - .35, life: .9});
-    if (this.has(t, 'lucky') && rng.f() < .2) return;
+    if (ranged) this.emit({t: 'shot', x0: u.x, y0: u.y - .3, x1: t.x, y1: t.y - (high ? 2.1 : .25), w: wp && wp.shot ? wp.shot : 'arrow', life: .35});
+    else this.emit({t: 'hit', x: t.x, y: t.y - (high ? 1.5 : .3), life: .3, c: u.r < 0 ? '#fff' : md === 'flaming' ? '#ff8a3a' : '#ffe9b0'});
+    if (wp && wp.gun && wp.shot !== 'laser' && wp.shot !== 'pulse') this.emit({t: 'smoke', x: u.x + u.dir * .3, y: u.y - .35, life: .9});
+    if (rng.f() < this.dodge(t)) { this.emit({t: 'miss', x: t.x, y: t.y - .8, life: .6}); return }
     let dmg = this.damage(u) * (ranged ? .8 : 1) * this.armor(t);
     if (t.r < 0 && u.r >= 0) dmg *= high && !ranged ? .5 : 1.4; // swords barely reach a drake
+    if (md === 'flaming' && t.r < 0) dmg *= 1.4;
+    if (md === 'holy' && (t.r < 0 && ANIMALS[t.a].boss || t.mad || t.job === 'bandit' || t.tr.includes('cursed'))) dmg *= 1.4;
+    if (rng.f() < this.critChance(u)) { dmg *= 1.8; this.emit({t: 'crit', x: t.x, y: t.y - .9, life: .7}) }
     t.hp -= dmg; t.hurt = .22;
+    if (md === 'thirsty') u.hp = Math.min(u.mhp, u.hp + dmg * .2);
     if (u.r < 0 && u.a === TITAN) { // a titan's fist hits everyone around
       this.emit({t: 'dust', x: t.x, y: t.y, life: 1});
       this.near(t.x, t.y, 1.3, o => { if (o !== t && o !== u && o.r >= 0 && !o.dead) { o.hp -= dmg * .5; o.hurt = .22; if (o.hp <= 0) this.kill(o, u, 'beast') } });
@@ -418,10 +428,16 @@ const Sim = {
     if (t.r >= 0) S.stats.died++;
     this.emit({t: 'die', x: t.x, y: t.y, life: 1.2, r: t.r, a: t.a});
     if (t.bld) { const b = this.BL(t.bld); if (b) b.busy = 0 }
+    if (t.r >= 0 || ANIMALS[t.a].boss) this.loot(by, t);
+    if (by && !by.dead && by.r >= 0) {
+      const hi = Gear.lid(Gear.hand(by)), R = hi && this.relic(hi); if (R) R.kills++;
+      if (t.r >= 0 || ANIMALS[t.a].boss) { this.train(by, 0, .12); if (t.r >= 0 && (by.kills < 3 || t.hero || (t.k && this.K(t.k) && this.K(t.k).ruler === t.id))) this.bio(by, 'kill', t.name) }
+    }
+    if (t.r >= 0) { this.dropGear(t); if (t.mate) { const m = this.U(t.mate); if (m && !m.dead) { m.mate = 0; this.bio(m, 'widow', t.name) } } }
     if (by && !by.dead) {
       by.kills++; by.xp += 10 + t.lvl * 4;
       while (by.xp >= by.lvl * by.lvl * 12 && by.lvl < 12 && !(by.r < 0 && ANIMALS[by.a].boss)) { by.lvl++; by.mhp *= 1.07; by.hp = Math.min(by.mhp, by.hp + by.mhp * .3); this.emit({t: 'lvl', x: by.x, y: by.y - .8, life: 1}) }
-      if (by.r >= 0 && by.kills >= 8 && !by.hero) this.makeHero(by);
+      if (by.r >= 0 && by.kills >= 8 && !by.hero && by.job !== 'bandit') this.makeHero(by);
     }
     if (t.r >= 0 && t.k) {
       const k = this.K(t.k);
@@ -439,6 +455,8 @@ const Sim = {
     const epis = GER ? ['der Kühne', 'der Rote', 'Eisenhand', 'der Ungebrochene', 'Sturmgeboren', 'der Wolf', 'Vielnarbe', 'der Furchtlose', 'Löwenherz', 'der Grimmige', 'Schnellklinge', 'die Mauer'] : ['the Bold', 'the Red', 'Ironhand', 'the Unbroken', 'Stormborn', 'the Wolf', 'Many-Scars', 'the Fearless', 'Lionheart', 'the Grim', 'Swiftblade', 'the Wall'];
     u.epi = this.rng.f() < .4 && L ? (GER ? `„${Lang.cap(L.lex.strong)}“` : `"${Lang.cap(L.lex.strong)}"`) : this.rng.pick(epis);
     this.addTrait(u, 'hero');
+    this.bio(u, 'hero', u.epi);
+    if (!u.ch || Gear.q(u.ch) < 2) u.ch = Gear.make(KIND.medal, MAT.gold, 2, MOD.lucky);
     this.log(tr(`${u.name} ${u.epi} became a legend${k ? ' of the ' + k.name : ''} after ${u.kills} victories.`, `${u.name} ${u.epi} wird nach ${u.kills} Siegen zur Legende${k ? ' von ' + k.name : ''}.`), {ic: 'star', k: u.k, x: u.x, y: u.y});
   },
   langOf(u) { const s = u.s && this.ST(u.s); return s ? this.LG(s.lang) : u.r >= 0 ? this.protoLang(RACES[u.r].id) : null },
@@ -451,7 +469,9 @@ const Sim = {
   think(u) {
     if (u.r < 0) return this.thinkAnimal(u);
     const s = u.s && this.ST(u.s);
+    if (u.gj !== u.job) { if (!u.sk) this.rollSkills(u); u.gj = u.job; this.jobGear(u) } else if (u.r >= 0 && this.rng.f() < .003) this.toolUp(u);
     if (u.mad) { this.wander(u, 6); return }
+    if (u.job === 'bandit') return this.thinkBandit(u);
     if (!s) return this.thinkWanderer(u);
     if (this.rng.f() < .008) this.speak(u, false);
     switch (u.job) {
@@ -459,6 +479,7 @@ const Sim = {
       case 'leader': return this.wanderNear(u, s, 2);
       case 'settler': return this.goTo(u, s.x, s.y, 'settle', true) || this.wanderNear(u, s, 3);
       case 'warrior': return this.thinkWarrior(u, s);
+      case 'smith': return this.thinkSmith(u, s);
       case 'builder': return this.thinkBuilder(u, s);
       case 'priest': return this.thinkPriest(u, s);
       case 'scholar': return this.thinkScholar(u, s);
@@ -497,11 +518,12 @@ const Sim = {
     if (!u.carry) return;
     const k = s.k && this.K(s.k);
     let n = u.carry;
-    if (u.ct === 'food') { s.food += n; if (k) k.bonus.food && (s.food += n * k.bonus.food) }
+    if (u.ct === 'food') { n *= Math.max(.3, 1 + Ages.mod('food')); s.food += n; if (k) k.bonus.food && (s.food += n * k.bonus.food) }
     else if (u.ct === 'wood') s.wood += n;
     else if (u.ct === 'stone') s.stone += n;
     else if (u.ct === 'gold') { s.gold += n; if (k) k.gold += n * .5 }
     u.carry = 0; u.ct = '';
+    this.wage(u, s);
   },
   arrive(u) {
     const nx = u.next; u.next = null;
@@ -560,8 +582,10 @@ const Sim = {
     const s = u.s && this.ST(u.s), M = this.S.M, i = u.wi, rng = this.rng;
     u.st = 'idle'; u.think = .1;
     if (!s) return;
-    const k = s.k && this.K(s.k), gb = 1 + (k ? k.bonus.gather || 0 : 0);
+    const k = s.k && this.K(s.k), gb = (1 + (k ? (k.bonus.gather || 0) + (k.stew || 0) : 0)) * Gear.toolMul(u);
+    if (u.wk !== 'build' && u.wk !== 'smith') this.pocket(u, u.wk);
     switch (u.wk) {
+      case 'smith': this.smithWork(u, s); u.think = .3; return;
       case 'farm': {
         if (!M.field[i]) { u.carry = 2; break }
         const fv = Math.max(.25, BIOMES[M.b[i]].farm + (M.riv[i] ? .4 : 0) + (this.nearRiver(i) ? .25 : 0));
@@ -572,11 +596,11 @@ const Sim = {
       case 'chop':
         if (M.tr[i] > 0) { M.tr[i]--; this.markDirty(i); u.carry = 6 * gb; u.ct = 'wood'; if (!M.tr[i]) { const c = this.sCache(s); c.trees = c.trees.filter(j => j !== i) } }
         break;
-      case 'mine': u.carry = 5 * gb; u.ct = 'stone'; if (rng.f() < .12 + (k && k.era >= 2 ? .1 : 0)) { u.carry = 4; u.ct = 'gold' } this.emit({t: 'dust', x: u.x, y: u.y, life: .6}); break;
+      case 'mine': u.carry = 5 * gb; u.ct = 'stone'; if (rng.f() < .12 + (k && k.era >= E.iron ? .1 : 0)) { u.carry = 4; u.ct = 'gold' } this.emit({t: 'dust', x: u.x, y: u.y, life: .6}); break;
       case 'fish': u.carry = (6 + rng.f() * 3) * (RACES[u.r].id === 'tide' ? 1.5 : 1) * (k && k.flags.sail ? 1.4 : 1); u.ct = 'food'; break;
       case 'build': return this.buildWork(u, s);
-      case 'study': if (k) k.know += .5 * u.int * (1 + (k.bonus.research || 0)) * (this.has(u, 'genius') ? 2 : 1); u.think = .3; return;
-      case 'pray': s.faith = Math.min(1, (s.faith || 0) + .02); s.happy = Math.min(1, s.happy + .01); return;
+      case 'study': if (k) k.know += .5 * u.int * (Gear.hasMod(u, 'wit') ? 1.25 : 1) * (1 + (k.bonus.research || 0)) * (this.has(u, 'genius') ? 2 : 1) * (Gear.bagTake(u, GOOD.scroll) ? 3 : 1); u.think = .3; return;
+      case 'pray': s.faith = Math.min(1, (s.faith || 0) + (Gear.bagTake(u, GOOD.candle) ? .05 : .02)); s.happy = Math.min(1, s.happy + .01); return;
     }
     if (u.carry) this.goHome(u);
   },
@@ -606,7 +630,8 @@ const Sim = {
   buildWork(u, s) {
     const b = this.BL(u.wi); if (!b) return;
     const k = s.k && this.K(s.k);
-    const sp = RACES[u.r].stats.build * (1 + (k ? k.bonus.build || 0 : 0)) * 2.5;
+    const sp = RACES[u.r].stats.build * (1 + (k ? k.bonus.build || 0 : 0)) * 2.5 * (1 + this.skill(u, 3) * .02) * Gear.toolMul(u);
+    this.train(u, 3, .01);
     this.emit({t: 'dust', x: b.x + .5, y: b.y + .7, life: .5});
     if (b.prog < 1) {
       b.prog += sp / this.buildTime(b.type);
@@ -620,6 +645,7 @@ const Sim = {
   buildTime(t) { return t === 'house' ? 6 : t === 'wonder' ? 70 : t === 'hall' ? 4 : 14 },
   thinkWarrior(u, s) {
     const k = this.K(u.k);
+    if (this.rng.f() < .12) this.refit(u);
     if (k && k.war && k.war.tgt) {
       const w = k.war, home = u.id % 4 === 0 && s.pop > 6; // a quarter stay to guard home
       if (!home) {
@@ -674,7 +700,7 @@ const Sim = {
         if (!old || this.S.year - (o.convLog || -99) > 25) o.convLog = this.S.year, this.log(tr(`${o.name} ${old ? 'turned from ' + old.name + ' to' : 'embraced'} ${rel.name}.`, old ? `${o.name} wechselt von „${old.name}“ zu „${rel.name}“.` : `${o.name} nimmt „${rel.name}“ an.`), {ic: 'faith', k: o.k, x: o.x, y: o.y});
       }
     }
-    this.speak(u, false);
+    this.speak(u, false); this.train(u, 1, .05);
     u.think = 1; u.dest = 0;
   },
   thinkScholar(u, s) {
@@ -702,7 +728,9 @@ const Sim = {
     if (!o || !s) return;
     const k1 = this.K(s.k), k2 = this.K(o.k);
     const dist = Math.abs(o.x - s.x) + Math.abs(o.y - s.y);
-    const val = (3 + dist * .25) * (k1 && k1.flags.market ? 1.6 : 1) * (this.has(u, 'greedy') ? 1.3 : 1) * (1 + (k1 ? k1.bonus.trade || 0 : 0));
+    const val = (3 + dist * .25) * (k1 && k1.flags.market ? 1.6 : 1) * (this.has(u, 'greedy') ? 1.3 : 1) * (1 + (k1 ? k1.bonus.trade || 0 : 0)) * (1 + this.skill(u, 1) * .02);
+    u.coin = (u.coin || 0) + Math.ceil(val * .15); this.train(u, 1, .04);
+    if (this.rng.f() < .25) Gear.bagAdd(u, this.rng.f() < .15 ? GOOD.gem : GOOD.spice);
     o.gold += val * .5; if (k2) k2.gold += val * .25;
     u.carry = val; u.ct = 'gold';
     if (k1 && k2 && k1 !== k2) {
@@ -835,7 +863,7 @@ const Sim = {
   housing(s) {
     const k = this.K(s.k), era = k ? k.era : 0;
     let n = 6;
-    for (const id of s.blds) { const b = this.BL(id); if (b && b.type === 'house' && b.prog >= 1) n += RACES[s.race].stats.house + Math.floor(b.tier / 2) }
+    for (const id of s.blds) { const b = this.BL(id); if (b && b.type === 'house' && b.prog >= 1) n += RACES[s.race].stats.house + Math.floor(vtOf(b.tier) / 2) }
     return n;
   },
   recount() {
@@ -870,17 +898,18 @@ const Sim = {
     s.starve = s.food < 0;
     if (s.food < 0) {
       s.food = 0;
-      if (rng.f() < .4) { const v = rng.pick(res); v.hp -= 7; if (v.hp <= 0) this.kill(v, null, 'hunger') }
+      if (rng.f() < .4) { const v = rng.pick(res); if (!Gear.bagTake(v, GOOD.ration) && !Gear.bagTake(v, GOOD.fish)) { v.hp -= 7; if (v.hp <= 0) this.kill(v, null, 'hunger') } }
     }
     s.food = Math.min(s.food, 60 + s.pop * 12);
     // babies
     const cap = this.housing(s);
     if (s.adults >= 2 && s.pop < cap && s.food > s.pop * .5) {
-      let fert = R.stats.fert * (1 + (this.relHas(s, 'fertility') ? .3 : 0)) * (s.blessT > S.t ? 2.5 : 1);
+      let fert = R.stats.fert * (1 + (this.relHas(s, 'fertility') ? .3 : 0) + Ages.mod('fert')) * (s.blessT > S.t ? 2.5 : 1);
       if (res.some(u => u.tr.includes('fertile'))) fert *= 1.2;
       const g = Math.max(0, 1 - Math.pow(S.people / S.maxUnits, 3));
       if (rng.f() < Math.min(.5, s.adults * .014 * fert * g)) this.birth(s, res);
     }
+    Ages.townStage(s);
     // jobs
     if (s.age % 4 === 0) this.balanceJobs(s, res, k);
     if (s.age % 5 === 2) this.planBuild(s, k);
@@ -892,11 +921,19 @@ const Sim = {
   },
   relHas(s, t) { const r = s.rel && this.RL(s.rel); return r ? r.tenets.includes(t) : false },
   birth(s, res) {
-    const rng = this.rng, adults = res.filter(u => u.job !== 'child');
-    const p1 = rng.pick(adults), p2 = rng.pick(adults);
+    const rng = this.rng, adults = res.filter(u => u.job !== 'child' && u.age < u.life * .75);
+    if (!adults.length) return;
+    const p1 = rng.pick(adults);
+    let p2 = p1.mate && this.U(p1.mate);
+    if (!p2 || p2.dead || p2.s !== s.id) {
+      p2 = adults.find(o => o !== p1 && !o.mate && o.r === p1.r && Math.abs(o.age - p1.age) < 20) || adults.find(o => o !== p1 && !o.mate) || rng.pick(adults);
+      if (p2 !== p1 && !p1.mate && !p2.mate) { p1.mate = p2.id; p2.mate = p1.id; this.bio(p1, 'mate', p2.name); this.bio(p2, 'mate', p1.name) }
+    }
     const r = rng.f() < .5 ? p1.r : p2.r;
-    const u = this.mkUnit(r, s.x, s.y + 1, {age: 0, s: s.id, k: s.k, lang: this.LG(s.lang), parents: [p1, p2]});
+    const u = this.mkUnit(r, s.x, s.y + 1, {age: 0, s: s.id, k: s.k, lang: this.LG(s.lang), parents: p1 === p2 ? [p1] : [p1, p2]});
     u.job = 'child'; u.parents = [p1.id, p2.id];
+    p1.kids = (p1.kids || 0) + 1; if (p2 !== p1) p2.kids = (p2.kids || 0) + 1;
+    if (p1.kids <= 3) this.bio(p1, 'child', u.name); if (p2 !== p1 && p2.kids <= 3) this.bio(p2, 'child', u.name);
     this.S.stats.born++;
     this.emit({t: 'born', x: u.x, y: u.y - .6, life: 1.1});
   },
@@ -917,7 +954,8 @@ const Sim = {
     want.trader = F.trade ? Math.round(n / (culture.includes('mercantile') ? 9 : 15)) : 0;
     const c = this.sCache(s);
     want.fisher = c.shore.length ? Math.round(n * (RACES[s.race].id === 'tide' ? .18 : .08)) : 0;
-    want.hunter = era < 3 ? Math.round(n * .07) : 0;
+    want.hunter = era < E.steel ? Math.round(n * .07) : 0;
+    want.smith = F.forge && s.blds.some(id => { const b = this.BL(id); return b && b.type === 'forge' && b.prog >= 1 }) ? Math.max(1, Math.round(n / 22)) : 0;
     const flex = new Set(['gatherer', 'farmer']);
     const food = F.fields ? 'farmer' : 'gatherer';
     let total = 0; for (const j in want) total += want[j];
@@ -929,7 +967,7 @@ const Sim = {
       if ((count[u.job] || 0) > (want[u.job] || 0) + 1 && u.st !== 'fight') { count[u.job]--; u.job = food; u.st = 'idle'; u.path = null; u.next = null }
     }
     // then fill what's missing, trying to pick people who suit the job
-    const pref = {warrior: ['strong', 'brave', 'bloodthirsty', 'tough'], priest: ['pious', 'charming', 'kind'], scholar: ['wise', 'genius'], trader: ['greedy', 'charming'], builder: ['strong']};
+    const pref = {warrior: ['strong', 'brave', 'bloodthirsty', 'tough'], priest: ['pious', 'charming', 'kind'], scholar: ['wise', 'genius'], trader: ['greedy', 'charming'], builder: ['strong'], smith: ['genius', 'strong', 'wise']};
     for (const j in want) {
       let need = (want[j] || 0) - (count[j] || 0);
       while (need > 0) {
@@ -955,7 +993,7 @@ const Sim = {
       if (M.own[i] !== s.id) continue;
       if (dy === 1 && dx === 0) continue; // the hall's doorstep
       // streets: a grid in later ages, a loose checker early on
-      if (era >= 3) { if (dy % 3 === 2 || dx % 4 === 3) continue } else if ((dx + dy) % 2 && d2 > 2) continue;
+      if (era >= E.steel) { if (dy % 3 === 2 || dx % 4 === 3) continue } else if ((dx + dy) % 2 && d2 > 2) continue;
       let water = M.b[i - 1] <= 2 || M.b[i + 1] <= 2 || M.b[i - M.W] <= 2 || M.b[i + M.W] <= 2;
       if (type === 'dock') { if (!water) continue } else if (water && type !== 'house') continue;
       let score = d2 + this.rng.f() * 3 + (M.field[i] ? 4 : 0);
@@ -1022,13 +1060,13 @@ const Sim = {
     if (!quiet) this.emit({t: 'build', x: b.x + .5, y: b.y + .5, life: .8});
     if (b.type === 'wonder') {
       const k = this.K(s.k);
-      if (k) { k.wonders = k.wonders || []; k.wonders.push(b.wonder); this.log(tr(`The ${WONDERS[b.wonder].name} was completed in ${s.name}! (${WONDERS[b.wonder].desc})`, `Weltwunder fertig: ${WONDERS[b.wonder].name} in ${s.name}! (${WONDERS[b.wonder].desc})`), {ic: 'wonder', k: k.id, x: b.x, y: b.y, big: true}); if (b.wonder === 7) k.ark = 1 }
+      if (k) { k.wonders = k.wonders || []; k.wonders.push(b.wonder); this.log(tr(`The ${WONDERS[b.wonder].name} was completed in ${s.name}! (${WONDERS[b.wonder].desc})`, `Weltwunder fertig: ${WONDERS[b.wonder].name} in ${s.name}! (${WONDERS[b.wonder].desc})`), {ic: 'wonder', k: k.id, x: b.x, y: b.y, big: true}); if (b.wonder === E.star) k.ark = 1; for (const [key, v] of Object.entries(WONDERS[b.wonder].fx || {})) if (key !== 'happy') k.bonus[key] = (k.bonus[key] || 0) + v }
     }
   },
-  paveLevel(era) { return era >= 6 ? 3 : era >= 3 ? 2 : 1 },
+  paveLevel(era) { return era >= E.wires ? 3 : era >= E.steel ? 2 : 1 },
   repave(b, s) {
     const M = this.S.M, k = this.K(s.k), lv = this.paveLevel(k ? k.era : 0);
-    const R = b.type === 'hall' || b.type === 'wonder' ? 1 : (b.type === 'house' && (k ? k.era : 0) < 2) ? 0 : 1;
+    const R = b.type === 'hall' || b.type === 'wonder' ? 1 : (b.type === 'house' && (k ? k.era : 0) < E.iron) ? 0 : 1;
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const x = b.x + dx, y = b.y + dy; if (x < 0 || y < 0 || x >= M.W || y >= M.H) continue;
       const i = y * M.W + x; if (M.b[i] <= 2) continue;
@@ -1049,7 +1087,7 @@ const Sim = {
   },
   radius(s) {
     const k = this.K(s.k);
-    return Math.min(13, 2.6 + Math.sqrt(s.pop || 1) * .78 + (k ? k.era * .22 : 0) + (s.blds.some(id => { const b = this.BL(id); return b && b.type === 'tower' && b.prog >= 1 }) ? 1.5 : 0));
+    return Math.min(13, 2.6 + Math.sqrt(s.pop || 1) * .78 + (k ? k.era * .15 : 0) + (s.blds.some(id => { const b = this.BL(id); return b && b.type === 'tower' && b.prog >= 1 }) ? 1.5 : 0));
   },
   claim(s) {
     const M = this.S.M, r = this.radius(s), R = Math.ceil(r);
@@ -1068,7 +1106,7 @@ const Sim = {
   tryExpand(s, k, res) {
     if (!k || s.pop < 20 || s.food < s.pop * 1.2 || this.rng.f() > .35) return;
     const S = this.S;
-    const maxSet = 2 + Math.floor(k.era * 1.6) + (k.culture.includes('expansionist') ? 3 : 0) + (RACES[k.race].id === 'tusk' ? 2 : 0);
+    const maxSet = 2 + Math.floor(k.era * 1.1) + (k.culture.includes('expansionist') ? 3 : 0) + (RACES[k.race].id === 'tusk' ? 2 : 0);
     if (k.nset >= maxSet) return;
     if (S.setts.length > S.maxUnits / 22) return;
     const site = this.findSite(s, k);

@@ -1,7 +1,7 @@
 'use strict';
 // ===== Worldspark god powers =====
 const CATS = [
-  {id: 'life', name: 'Life'}, {id: 'land', name: 'Land'}, {id: 'sky', name: 'Nature'}, {id: 'fate', name: 'Fate'}, {id: 'civ', name: 'Civ'},
+  {id: 'life', name: 'Life'}, {id: 'land', name: 'Land'}, {id: 'sky', name: 'Nature'}, {id: 'fate', name: 'Fate'}, {id: 'civ', name: 'Civ'}, {id: 'ages', name: 'Epochs'},
 ];
 const POWERS = [
   ...RACES.map((R, i) => ({id: 'r' + i, cat: 'life', name: R.name, race: i, how: 'drag', every: .2, tip: R.desc})),
@@ -32,6 +32,9 @@ const POWERS = [
   {id: 'immortal', cat: 'fate', name: 'Immortal', how: 'tap', tip: 'One person stops aging forever.'},
   {id: 'boom', cat: 'fate', name: 'Baby boom', how: 'tap', tip: 'A town has lots of babies for a while.'},
   {id: 'bounty', cat: 'fate', name: 'Bounty', how: 'tap', tip: 'Gift a town food, wood, stone and gold.'},
+  {id: 'forge', cat: 'fate', name: 'Godforge', how: 'tap', tip: 'Tap a person: the gods forge them a legendary weapon with its own name.'},
+  {id: 'arm', cat: 'fate', name: 'Armoury', how: 'tap', tip: 'Tap a town: its armoury fills with fine weapons and armour.'},
+  {id: 'bandits', cat: 'fate', name: 'Outlaws', how: 'tap', tip: 'A band of outlaws makes camp here and raids whoever comes by.'},
   {id: 'inspire', cat: 'civ', name: 'Inspire', how: 'tap', tip: 'A spark of genius: the realm learns a lot at once.'},
   {id: 'gift', cat: 'civ', name: 'Next age', how: 'tap', tip: 'Push a realm straight into its next age.'},
   {id: 'prophet', cat: 'civ', name: 'Prophet', how: 'tap', tip: 'A prophet starts a brand new faith in this town.'},
@@ -39,6 +42,7 @@ const POWERS = [
   {id: 'discord', cat: 'civ', name: 'Discord', how: 'tap', tip: 'This realm declares war on its nearest neighbour.'},
   {id: 'harmony', cat: 'civ', name: 'Harmony', how: 'tap', tip: 'This realm makes peace with everyone.'},
   {id: 'rebel', cat: 'civ', name: 'Rebellion', how: 'tap', tip: 'This town rises up and becomes its own realm.'},
+  ...EPOCHS.map(e => ({id: 'ep_' + e.id, cat: 'ages', name: GER ? e.de : e.en, how: 'now', epoch: e.id, tip: GER ? e.deT : e.txt})),
 ];
 if (GER) { for (const c of CATS) c.name = CATS_DE[c.id] || c.name; for (const p of POWERS) if (POWERS_DE[p.id]) [p.name, p.tip] = POWERS_DE[p.id] }
 const POWER = Object.fromEntries(POWERS.map(p => [p.id, p]));
@@ -145,6 +149,25 @@ const Powers = {
         if (n && first) Snd.play(p.id === 'curse' ? 'curse' : 'chime');
         return null;
       }
+      case 'forge': {
+        const u = this.unitAt(wx, wy, 1.6, true); if (!u) return tr('Tap right on a person.', 'Tipp genau auf eine Person.');
+        if (u.age < u.adult) return tr('That one is still a child.', 'Das ist noch ein Kind.');
+        const k = u.k && Sim.K(u.k), ranged = u.wp ? !!Gear.K(u.wp).shot : Sim.wantsRanged(u, k);
+        const base = Sim.eraWeapon(k, ranged, 4, MOD[rng.pick(['keen', 'heavy', 'swift', 'flaming', 'thirsty', 'holy'])]);
+        const R = Sim.newRelic(base, null, k, 'god');
+        if (u.wp && Gear.lid(u.wp)) Sim.relicOwner(u.wp, null, u.s && Sim.ST(u.s));
+        u.wp = R.it; Sim.relicOwner(R.it, u); u.famous = 1; Sim.bio(u, 'god', R.it);
+        Sim.log(tr(`The gods forged ${R.n} for ${u.name}.`, `Die Götter schmieden ${R.n} für ${u.name}.`), {ic: 'forge', k: u.k, x, y, big: true});
+        Sim.emit({t: 'convert', x: u.x, y: u.y - .3, life: 1.2, c: '#f2b33d'}); for (let n = 0; n < 6; n++) Sim.emit({t: 'spark', x: u.x + rng.range(-.3, .3), y: u.y - .5, life: .9, c: '#ffe9a0', vy: -1});
+        Snd.play('chime'); UI.inspectUnit(u);
+        return null;
+      }
+      case 'bandits': {
+        if (BIOMES[M.b[i]].cost === 0) return tr('Outlaws need land to camp on.', 'Banditen brauchen Land für ihr Lager.');
+        Sim.makeBandits(x, y, 5 + rng.int(0, 2));
+        Sim.log(tr(`A band of outlaws made camp${this.whereTxt(wx, wy)}.`, `Eine Bande Gesetzloser schlägt ihr Lager auf${this.whereTxt(wx, wy)}.`), {ic: 'outlaw', x, y, big: true});
+        Snd.play('horn'); return null;
+      }
       case 'hero': case 'mad': case 'immortal': {
         const u = this.unitAt(wx, wy, 1.6, true); if (!u) return tr('Tap right on a person.', 'Tipp genau auf eine Person.');
         if (p.id === 'hero') { if (!u.hero) { u.kills = Math.max(u.kills, 1); Sim.makeHero(u) } }
@@ -163,6 +186,17 @@ const Powers = {
     Sim.emit({t: 'convert', x: s.x + .5, y: s.y, life: 1.5, c: '#ffd34a'});
     switch (p.id) {
       case 'boom': s.blessT = S.t + 45; for (let n = 0; n < 6; n++) Sim.emit({t: 'born', x: s.x + rng.range(-1, 2), y: s.y + rng.range(-1, 1), life: 1.4}); Snd.play('chime'); return tr(`${s.name} is having a baby boom!`, `${s.name} hat einen Babyboom!`);
+      case 'arm': {
+        if (!s.arm) s.arm = [];
+        for (let n = 0; n < 6; n++) {
+          const q = rng.f() < .3 ? 3 : 2, slot = n % 3;
+          const it = slot === 0 ? Sim.eraWeapon(k, n === 3 && Sim.wantsRanged({id: 3}, k), q, Sim.rollMod(WEAPON_MODS.filter(m => m !== 'cursed'), .3)) : slot === 1 ? Sim.eraBody(k, q, Sim.rollMod(ARMOR_MODS, .25)) : Sim.eraHelm(k, q, 0);
+          if (s.arm.length >= 14) s.arm.shift();
+          s.arm.push(it);
+        }
+        for (let n = 0; n < 6; n++) Sim.emit({t: 'spark', x: s.x + rng.range(-1, 2), y: s.y, life: 1, c: '#c9d3de', vy: -1});
+        Snd.play('coins'); return tr(`The armoury of ${s.name} is full of fine gear.`, `Die Waffenkammer von ${s.name} ist voller guter Ausrüstung.`);
+      }
       case 'bounty': s.food += 250; s.wood += 120; s.stone += 120; s.gold += 80; for (let n = 0; n < 6; n++) Sim.emit({t: 'coin', x: s.x + rng.range(-1, 2), y: s.y, life: 1.2}); Snd.play('coins'); return tr(`${s.name} received a bounty.`, `${s.name} hat ein Geschenk bekommen.`);
       case 'inspire': if (!k) return null; k.know += techCost(k.tech) * .9; Sim.research(k); Snd.play('chime'); Sim.log(tr(`A spark of genius lit up the ${k.name}.`, `Ein Geistesblitz erleuchtet ${k.name}.`), {ic: 'tech', k: k.id, x: s.x, y: s.y}); return null;
       case 'gift': {
@@ -199,6 +233,11 @@ const Powers = {
         Sim.rebel(s, true); Snd.play('horn'); return null;
       }
     }
+    return null;
+  },
+  // powers that act at once, no tap on the map
+  now(p) {
+    if (p.epoch) { Ages.begin(p.epoch, true); Snd.play('era'); Ren.shake = .2; return `<b>${esc(p.name)}</b> · ${esc(p.tip)}` }
     return null;
   },
   whereTxt(wx, wy) { const s = this.settAt(wx, wy); return s && Math.hypot(s.x - wx, s.y - wy) < 14 ? tr(' near ', ' bei ') + s.name : '' },

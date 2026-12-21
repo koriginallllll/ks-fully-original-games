@@ -5,7 +5,7 @@ const TITLE_SETS = {
   tide:['Pod','Shoals','Sea Kingdom','Sea Empire'], stone:['Hold','Holds','Kingdom','Under-Empire'], sky:['Flock','Aerie','Sky Realm','Sky Empire'],
   glim:['Cluster','Lattice','Lattice','Radiance'], tusk:['Clan','Horde','Horde','Great Horde'],
 };
-const BONUS_KEYS = ['food', 'gather', 'research', 'life', 'speed', 'build'];
+const BONUS_KEYS = ['food', 'gather', 'research', 'life', 'speed', 'build', 'trade'];
 const RACE_TENETS = {hearth:['harvest','ancestors','tolerance'], moss:['nature','peace','harvest'], ember:['sacrifice','holywar','zeal'], tide:['sea','fertility','tolerance'],
   stone:['ancestors','fasting','holywar'], sky:['knowledge','zeal','peace'], glim:['knowledge','fasting','peace'], tusk:['sacrifice','fertility','holywar']};
 
@@ -80,11 +80,11 @@ Object.assign(Sim, {
   nameKingdom(k, quiet) {
     const R = RACES[k.race], set = TITLE_SETS[R.id];
     const tier = k.nset >= 7 ? 3 : k.nset >= 3 ? 2 : k.nset >= 2 ? 1 : 0;
-    const modern = k.era >= 5 && k.culture.some(c => c === 'mercantile' || c === 'scholarly' || c === 'honorable' || c === 'artisan');
+    const modern = k.era >= E.steam && k.culture.some(c => c === 'mercantile' || c === 'scholarly' || c === 'honorable' || c === 'artisan');
     let name;
     if (GER) name = deKingName(k, tier, modern);
     else if (k.rebel && tier < 2) name = `Free ${k.base}`;
-    else if (modern) name = `${k.era >= 7 ? 'Star ' : ''}${k.modern} of ${k.base}`;
+    else if (modern) name = `${k.era >= E.star ? 'Star ' : ''}${k.modern} of ${k.base}`;
     else { const t = set[Math.max(tier, k.tier || 0)]; name = (t.includes(' ') || t === 'Empire' || t === 'Horde' || t === 'Clan' || t === 'Tribe' || t === 'Pod' || t === 'Flock' || t === 'Cluster' || t === 'Grove' || t === 'Hold') ? `${k.adj} ${t}` : `${t} of ${k.base}` }
     k.tier = Math.max(k.tier || 0, tier);
     if (name !== k.name) {
@@ -92,14 +92,15 @@ Object.assign(Sim, {
       if (!quiet && old) this.log(tr(`The ${old} became the ${name}.`, `${old} heißt jetzt ${name}.`), {ic: 'crown', k: k.id, big: k.tier >= 2});
     }
   },
-  rulerTitle(k) { return RACES[k.race].ruler[k.era] },
+  rulerTitle(k) { return RACES[k.race].ruler[vtOf(k.era)] },
   crown(k, quiet) {
     const s = this.ST(k.cap); if (!s) return;
     const res = (this.res.get(s.id) || []).filter(u => u.job !== 'child' && !u.mad);
     if (!res.length) return;
     let best = null, bv = -1;
-    for (const u of res) { const v = u.age * .5 + u.lvl * 6 + u.kills * 2 + (u.tr.includes('ambitious') ? 8 : 0) + (u.tr.includes('charming') ? 5 : 0) + (u.hero ? 20 : 0); if (v > bv) { bv = v; best = u } }
+    for (const u of res) { const v = u.age * .5 + u.lvl * 6 + u.kills * 2 + (u.tr.includes('ambitious') ? 8 : 0) + (u.tr.includes('charming') ? 5 : 0) + (u.hero ? 20 : 0) + this.skill(u, 1) + this.skill(u, 2); if (v > bv) { bv = v; best = u } }
     best.job = 'leader'; best.st = 'idle'; best.path = null;
+    this.bio(best, 'ruler', k.name);
     k.ruler = best.id;
     if (!quiet) this.log(tr(`${best.name} was crowned ${this.rulerTitle(k)} of the ${k.name}.`, `${k.name}: ${best.name} ist jetzt ${this.rulerTitle(k)}.`), {ic: 'crown', k: k.id, x: best.x, y: best.y});
   },
@@ -138,13 +139,15 @@ Object.assign(Sim, {
       if (!this.ST(k.cap)) { this.checkKingdom(k); if (k.dead) continue }
       const r = this.U(k.ruler);
       if (!r || r.dead || r.k !== k.id) { k.ruler = 0; this.crown(k) }
+      const rr = this.U(k.ruler); k.stew = rr ? (this.skill(rr, 2) - 8) * .006 : 0;
       if (k.wars.length) this.warTick(k); else k.war = null;
     }
+    Ages.tick();
     // plague spreads person to person
     for (const u of S.units) {
       if (!u.sick || u.dead) continue;
       const vac = u.k && this.K(u.k) && this.K(u.k).flags.plague;
-      this.near(u.x, u.y, 1.3, o => { if (!o.sick && o !== u && o.r >= 0 && rng.f() < (vac ? .02 : .09)) o.sick = 18 + rng.f() * 10 });
+      this.near(u.x, u.y, 1.3, o => { if (!o.sick && o !== u && o.r >= 0 && !(o.imm > this.S.year) && rng.f() < (vac ? .02 : .09)) o.sick = 18 + rng.f() * 10 });
       if (vac) u.sick = Math.min(u.sick, 6);
     }
     this.hazards();
@@ -181,7 +184,7 @@ Object.assign(Sim, {
       if (o.k === k.id && (o.job === 'warrior' || o.hero) && Math.hypot(o.x - T.x - .5, o.y - T.y - .5) < 3.6) att++;
       else if (o.k === T.k && o.job !== 'child' && (o.job === 'warrior' || o.st === 'fight')) def++;
     });
-    if (att >= 1 && k.era >= 4 && rng.f() < .1) { // cannons!
+    if (att >= 1 && k.era >= E.powder && rng.f() < .1) { // cannons!
       const bs = T.blds.map(id => this.BL(id)).filter(Boolean), b = bs.length && rng.pick(bs);
       if (b) { this.emit({t: 'shot', x0: T.x + rng.range(-5, 5), y0: T.y + rng.range(-5, 5), x1: b.x + .5, y1: b.y + .3, w: 'shell', life: .6}); b.hp -= 60; if (rng.f() < .3) this.ignite(b.y * S.M.W + b.x); if (b.hp <= 0 && b.type !== 'hall') this.removeBuilding(b, true) }
     }
@@ -193,7 +196,7 @@ Object.assign(Sim, {
   dkey(a, b) { return a < b ? a + '_' + b : b + '_' + a },
   dipOf(a, b) { const key = this.dkey(a, b); return this.S.dip[key] || (this.S.dip[key] = {op: 0, war: 0, ally: 0, truce: 0, trade: 0, wars: 0, since: 0}) },
   atWar(a, b) { const k = this.K(a); return !!k && k.wars.includes(b) },
-  power(k) { let p = 0; for (const u of this.S.units) if (u.k === k.id && (u.job === 'warrior' || u.hero)) p += ERAS[k.era].power + u.str * .5; return p + k.pop * 2 },
+  power(k) { let p = 0; for (const u of this.S.units) if (u.k === k.id && (u.job === 'warrior' || u.hero)) p += Gear.pow(Gear.hand(u)) + Gear.armour(u) + u.str * .5; return p + k.pop * 2 },
   declareWar(a, b, why, noAllies) {
     if (a === b || a.wars.includes(b.id)) return;
     const S = this.S, d = this.dipOf(a.id, b.id);
@@ -235,7 +238,7 @@ Object.assign(Sim, {
       T -= d.wars * 6;
       for (const k of [A, Bk]) {
         const r = this.U(k.ruler);
-        if (r) { if (r.tr.includes('kind') || r.tr.includes('peaceful')) T += 8; if (r.tr.includes('cruel') || r.tr.includes('bloodthirsty')) T -= 10; if (r.tr.includes('charming')) T += 6 }
+        if (r) { if (r.tr.includes('kind') || r.tr.includes('peaceful')) T += 8; if (r.tr.includes('cruel') || r.tr.includes('bloodthirsty')) T -= 10; if (r.tr.includes('charming')) T += 6; T += (this.skill(r, 1) - 8) * .7 }
         if (k.culture.includes('isolationist')) T -= 8;
         if (k.culture.includes('honorable')) T += 4;
       }
@@ -261,6 +264,8 @@ Object.assign(Sim, {
         const R = RACES[X.race].stats, rel = this.RL(X.rel), ruler = this.U(X.ruler);
         let aggr = R.aggr + (X.culture.includes('martial') ? .25 : 0) + (rel && rel.tenets.includes('peace') ? -.35 : 0) + (rel && rel.tenets.includes('holywar') && X.rel !== Y.rel ? .3 : 0);
         if (ruler && ruler.tr.includes('bloodthirsty')) aggr += .3; if (ruler && ruler.tr.includes('peaceful')) aggr -= .3;
+        if (ruler) aggr += (this.skill(ruler, 0) - 8) * .01;
+        aggr += Ages.mod('war');
         if (aggr <= .05) continue;
         const pw = this.power(X) / Math.max(1, this.power(Y));
         const p = (d.op < -25 ? .1 : d.op < -5 ? .02 : 0) * aggr * clamp(pw, .3, 2.5);
@@ -352,7 +357,6 @@ Object.assign(Sim, {
     for (const s of S.setts) if (s.k === k.id) rate += (2 + s.pop * .1) * RACES[s.race].stats.int + (s.library ? 3 : 0) + (s.pop > 40 ? 2 : 0);
     let mul = 1 + (k.bonus.research || 0) + (k.culture.includes('scholarly') ? .25 : 0);
     const rel = this.RL(k.rel); if (rel && rel.tenets.includes('knowledge')) mul += .2;
-    if (k.wonders) { if (k.wonders.includes(1)) mul += .15; if (k.wonders.includes(4)) mul += .2; if (k.wonders.includes(6)) mul += .2 }
     k.know += rate * mul;
     let n = 0;
     while (k.tech < TECHS.length && k.know >= techCost(k.tech) && n++ < 3) {
@@ -365,7 +369,7 @@ Object.assign(Sim, {
     k.tech++;
     for (const key in f) { if (BONUS_KEYS.includes(key)) k.bonus[key] = (k.bonus[key] || 0) + f[key]; else k.flags[key] = 1 }
     const cap = this.ST(k.cap);
-    const newEra = Math.min(7, Math.floor(k.tech / 4));
+    const newEra = Math.min(ERAS.length - 1, Math.floor(k.tech / 4));
     if (newEra > k.era) {
       k.era = newEra;
       this.log(tr(`The ${k.name} entered the ${ERAS[k.era].name}!`, `${k.name} erreicht die ${ERAS[k.era].name}!`), {ic: 'era', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
@@ -389,7 +393,7 @@ Object.assign(Sim, {
     const S = this.S, rng = this.rng;
     for (const k of S.kings) {
       const cap = this.ST(k.cap); if (!cap) continue;
-      const art = .025 + (k.culture.includes('artisan') ? .05 : 0) + k.era * .006;
+      const art = .025 + (k.culture.includes('artisan') ? .05 : 0) + k.era * .004;
       if (k.pop >= 15 && rng.f() < art) {
         const res = (this.res.get(cap.id) || []).filter(u => u.job !== 'child');
         if (res.length) {
@@ -474,7 +478,7 @@ Object.assign(Sim, {
       if (S.year % 50 === 0) { const live = new Set(); for (const e of H) for (let i = 1; i < e.length; i += 2) live.add(e[i]); for (const id in KI) if (!live.has(+id)) delete KI[id] }
     }
     // getting older
-    const wild = [0, 0, 0, 0];
+    const wild = ANIMALS.map(() => 0);
     for (const u of S.units) {
       if (u.dead) continue;
       if (u.r < 0) { wild[u.a]++; u.age++; if (u.age > u.life) this.kill(u, null, 'old'); continue }
@@ -493,7 +497,8 @@ Object.assign(Sim, {
       if (wild[u.a] < cap && rng.f() < (A.prey ? .22 : .1)) { this.mkAnimal(u.a, u.x | 0, u.y | 0, 0); wild[u.a]++ }
     }
     if (wild[0] + wild[1] < 4 && rng.f() < .3) this.spawnWildlife(6);
-    for (const k of S.kings.slice()) { this.research(k); this.nameKingdom(k) }
+    for (const k of S.kings.slice()) { this.research(k); this.nameKingdom(k); const r = this.U(k.ruler); if (r) this.train(r, 2, .08) }
+    Ages.year();
     this.diplomacy();
     this.religionYear();
     if (S.year % 2 === 0) this.cultureYear();

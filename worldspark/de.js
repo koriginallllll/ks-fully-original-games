@@ -25,12 +25,15 @@ const deYears = n => n === 1 ? '1 Jahr' : n + ' Jahren';
 const deHow = (cause, by) => cause === 'battle' && by ? `wird von ${by.name} erschlagen` : cause === 'old' ? 'stirbt an Altersschwäche' : cause === 'plague' ? 'stirbt an der Seuche'
   : cause === 'hunger' ? 'verhungert' : cause === 'beast' ? 'wird von einem Tier gefressen' : 'stirbt';
 // realm names without articles, so they fit in every sentence: "Königreich Velar", "Freies Velar", "Sternen-Republik Velar"
-const deKingName = (k, tier, modern) => k.rebel && tier < 2 ? `Freies ${k.base}` : modern ? `${k.era >= 7 ? 'Sternen-' : ''}${MODERN_DE[k.modern] || k.modern} ${k.base}`
+const deKingName = (k, tier, modern) => k.rebel && tier < 2 ? `Freies ${k.base}` : modern ? `${k.era >= E.star ? 'Sternen-' : ''}${MODERN_DE[k.modern] || k.modern} ${k.base}`
   : `${TITLE_SETS_DE[RACES[k.race].id][Math.max(tier, k.tier || 0)]} ${k.base}`;
 const ART_WORDS_DE = ['Sonne', 'Mond', 'Fluss', 'Schwert', 'Krone', 'Stern', 'Berg', 'Flamme', 'Meer', 'Wind', 'Turm', 'Rose', 'Schatten', 'Wolf', 'Glocke', 'Ernte', 'Sturm', 'Laterne'];
 const ART_WORDS2_DE = ['Asche', 'Morgenrot', 'Eisen', 'Seide', 'Stein', 'Salz'];
-const CATS_DE = {life: 'Leben', land: 'Land', sky: 'Natur', fate: 'Schicksal', civ: 'Reiche'};
+const CATS_DE = {life: 'Leben', land: 'Land', sky: 'Natur', fate: 'Schicksal', civ: 'Reiche', ages: 'Weltalter'};
 const POWERS_DE = {
+  forge: ['Götterschmiede', 'Tipp auf eine Person: die Götter schmieden ihr eine legendäre Waffe mit eigenem Namen.'],
+  arm: ['Waffenkammer', 'Tipp auf eine Stadt: ihre Waffenkammer füllt sich mit guten Waffen und Rüstungen.'],
+  bandits: ['Banditen', 'Eine Bande Gesetzloser schlägt hier ihr Lager auf und überfällt alle, die vorbeikommen.'],
   raise: ['Anheben', 'Schieb den Boden nach oben. Mach Inseln und Hügel.'], lower: ['Absenken', 'Drück den Boden nach unten. Mach Seen und Meere.'],
   meadow: ['Wiese', 'Grünes Gras, das beste Land für Städte.'], trees: ['Wald', 'Lass Bäume wachsen. Holzfäller lieben das.'],
   desert: ['Wüste', 'Heißer Sand. Das Glutvolk mag ihn, sonst niemand.'], snow: ['Schnee', 'Kaltes Land. Glimmer fühlen sich hier zu Hause.'],
@@ -76,20 +79,8 @@ if (GER) {
     titan: ['Felstitan', 'Ein wandelnder Berg mit Magma-Adern. Er stampft Städte platt, bis eine Armee ihn zu Fall bringt.'],
     drake: ['Glutdrache', 'Eine geflügelte Feuerechse. Er kreist über Städten und setzt Dächer in Brand, bis Bogenschützen ihn abschießen.']};
   for (const A of ANIMALS) { const d = AD[A.id]; if (d) [A.name, A.desc] = d }
-  [['Steinzeit', 'Stein'], ['Bronzezeit', 'Bronze'], ['Eisenzeit', 'Eisen'], ['Stahlzeit', 'Stahl'], ['Pulverzeit', 'Pulver'], ['Dampfzeit', 'Dampf'], ['Kabelzeit', 'Kabel'], ['Sternenzeit', 'Sterne']]
-    .forEach(([n, s], i) => { ERAS[i].name = n; ERAS[i].short = s });
-  Object.assign(WEAPONS.club, {name: 'Steinkeule'}); Object.assign(WEAPONS.bsword, {name: 'Bronzeschwert'}); Object.assign(WEAPONS.spear, {name: 'Eisenspeer'});
-  Object.assign(WEAPONS.ssword, {name: 'Stahlschwert'}); Object.assign(WEAPONS.bow, {name: 'Kurzbogen'}); Object.assign(WEAPONS.xbow, {name: 'Armbrust'});
-  Object.assign(WEAPONS.musket, {name: 'Muskete'}); Object.assign(WEAPONS.rifle, {name: 'Gewehr'}); Object.assign(WEAPONS.arifle, {name: 'Sturmgewehr'}); Object.assign(WEAPONS.laser, {name: 'Lasergewehr'});
-  [['Feuer', 'Wärme und gekochtes Essen'], ['Steinwerkzeug', 'besseres Sammeln'], ['Mystik', 'die ersten Propheten können auftauchen'], ['Ackerbau', 'Felder rund um die Dörfer'],
-   ['Bronzeguss', 'Bronzeschwerter, Kasernen'], ['Bogenschießen', 'Krieger benutzen Bögen'], ['Schrift', 'Bibliotheken und Gelehrte'], ['Das Rad', 'Händler reisen schneller'],
-   ['Eisenschmieden', 'Eisenwaffen, Schmieden'], ['Steinbau', 'Steinmauern und Türme'], ['Segeln', 'Boote: andere Inseln besiedeln'], ['Geld', 'Märkte und echter Handel'],
-   ['Stahl', 'Stahlklingen, härtere Rüstung'], ['Philosophie', 'Gelehrte denken schneller'], ['Burgen', 'mächtige Rathäuser'], ['Medizin', 'die Leute leben länger'],
-   ['Schießpulver', 'Musketen und Kanonen'], ['Buchdruck', 'Ideen verbreiten sich schnell'], ['Navigation', 'große Schiffe überqueren Ozeane'], ['Astronomie', 'Sternkarten und Sternwarten'],
-   ['Dampfkraft', 'Fabriken und Dampfschiffe'], ['Gezogene Läufe', 'Gewehre, die weit treffen'], ['Eisenbahn', 'alle kommen schneller voran'], ['Impfungen', 'Seuchen verlieren ihren Schrecken'],
-   ['Elektrizität', 'Licht in jedem Fenster'], ['Motoren', 'gepanzerte Kriegsmaschinen'], ['Fliegen', 'Späher am Himmel'], ['Computer', 'die Forschung explodiert'],
-   ['Laser', 'Lasergewehre'], ['Kernfusion', 'Energie ohne Ende'], ['Robotik', 'Roboter-Baumeister'], ['Sternenflug', 'die Arche zu den Sternen']]
-    .forEach(([n, t], i) => { TECHS[i][0] = n; TECHS[i][1] = t });
+  for (const e of ERAS) { e.name = e.de; e.short = e.deS }
+  for (const t of TECHS) { t[0] = t[3]; t[1] = t[4] }
   const TD = {strong: ['Stark', '+30% Schaden'], weak: ['Schwach', '-25% Schaden'], swift: ['Flink', '+25% Tempo'], slow: ['Träge', '-20% Tempo'], wise: ['Weise', '+40% Köpfchen'],
     dim: ['Einfältig', '-30% Köpfchen'], tough: ['Zäh', '+30% Gesundheit'], frail: ['Gebrechlich', '-25% Gesundheit'], brave: ['Mutig', 'flieht nie'], coward: ['Feigling', 'rennt vor Kämpfen weg'],
     pious: ['Fromm', 'wird oft Priester'], greedy: ['Gierig', 'liebt Handel'], kind: ['Gütig', 'Nachbarn mögen das Reich'], cruel: ['Grausam', 'Nachbarn hassen das Reich'],
@@ -99,13 +90,11 @@ if (GER) {
     mad: ['Wahnsinnig', 'greift alle an'], prophet: ['Prophet', 'hat einen Glauben gegründet']};
   for (const k in TD) if (TRAITS[k]) [TRAITS[k].name, TRAITS[k].txt] = TD[k];
   const JD = {child: 'Kind', gatherer: 'Sammler', farmer: 'Bauer', woodcutter: 'Holzfäller', miner: 'Bergmann', builder: 'Baumeister', hunter: 'Jäger', fisher: 'Fischer',
-    warrior: 'Krieger', priest: 'Priester', scholar: 'Gelehrter', trader: 'Händler', leader: 'Herrscher', settler: 'Siedler', wanderer: 'Wanderer'};
+    warrior: 'Krieger', priest: 'Priester', scholar: 'Gelehrter', trader: 'Händler', leader: 'Herrscher', settler: 'Siedler', wanderer: 'Wanderer', smith: 'Schmied', bandit: 'Bandit'};
   for (const k in JD) if (JOBS[k]) JOBS[k].name = JD[k];
   const BD = {hall: 'Rathaus', house: 'Haus', temple: 'Tempel', library: 'Bibliothek', barracks: 'Kaserne', forge: 'Schmiede', market: 'Markt', tower: 'Wachturm', dock: 'Hafen', factory: 'Fabrik', wonder: 'Weltwunder'};
   for (const k in BD) if (BUILD[k]) BUILD[k].name = BD[k];
-  [['Steinkreis', '+Glaube, die Leute sind glücklicher'], ['Große Zikkurat', '+Wissen'], ['Bronzekoloss', '+Handel'], ['Himmelskathedrale', '+Glaube, heilige Kriege'],
-   ['Große Sternwarte', '+Wissen'], ['Eiserner Uhrturm', '+Baugeschwindigkeit'], ['Signalturm', '+Wissen, +Handel'], ['Sternenarche', 'der Weg zu den Sternen']]
-    .forEach(([n, d], i) => { WONDERS[i].name = n; WONDERS[i].desc = d });
+  for (const w of WONDERS) { w.name = w.de; w.desc = w.deD }
   const ND = {peace: ['Friedensschwur', 'Gläubige hassen es, Kriege anzufangen'], holywar: ['Heiliger Krieg', 'Krieg gegen andere Glauben'], nature: ['Grüner Bund', 'Wälder wachsen schneller nach'],
     ancestors: ['Ahnenriten', 'Alte werden geehrt, Herrscher leben länger'], harvest: ['Erntesegen', '+20% Essen'], knowledge: ['Wahrheitssucher', '+20% Forschung'],
     sea: ['Meeresbund', '+Handel, liebt Seeleute'], fertility: ['Fruchtbarkeitsriten', '+30% Geburten'], zeal: ['Missionseifer', 'breitet sich doppelt so schnell aus'],
