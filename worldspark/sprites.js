@@ -26,17 +26,30 @@ function mix(c1, c2, t) { const a = rgbOf(c1), b = rgbOf(c2); return `rgb(${a[0]
 
 // ---------------- sprite cache ----------------
 const Spr = {
-  cache: new Map(), sb: 0,
+  // sprites are drawn once per zoom step and cached. When the zoom changes, the new size is built a few per frame
+  // (a small time budget) and the old ones are shown stretched until then, so zooming never stalls the game
+  cache: new Map(), old: new Map(), sb: 0, t0: 0, budget: 5,
   setScale(px) { // px = screen pixels per tile
     const sb = Math.pow(2, Math.round(Math.log2(Math.max(2, px)) * 3) / 3);
-    if (sb !== this.sb) { this.sb = sb; this.cache.clear() }
+    if (sb !== this.sb) {
+      this.sb = sb;
+      for (const [k, e] of this.cache) { const o = this.old.get(k); if (o) this.free(o); this.old.set(k, e) }
+      this.cache = new Map();
+      for (const [k, e] of this.old) if (e.s === sb) { this.cache.set(k, e); this.old.delete(k) } // zooming back: reuse
+      if (this.old.size > 2600) { for (const e of this.old.values()) this.free(e); this.old.clear() }
+    }
+    this.t0 = performance.now();
     return sb;
   },
+  free(e) { e.c.width = e.c.height = 0 }, // frees the memory right away (iPad keeps it otherwise)
   // box = [left, top, width, height] in tiles around the anchor
   // sh = ground shadow [x, y, rx, ry, colour] drawn under the sprite after the ink outline
   get(key, box, fn, sh) {
     let e = this.cache.get(key);
     if (e) return e;
+    const o = this.old.get(key), late = performance.now() - this.t0;
+    if (late > this.budget && o) return o; // out of time this frame: show the old size stretched
+    if (late > this.budget * 3) return null; // way out of time (e.g. thousands of new faces at once): the rest pop in next frames
     const s = this.sb, w = Math.max(1, Math.ceil(box[2] * s)), h = Math.max(1, Math.ceil(box[3] * s));
     const c = mkCanvas(w, h), g = c.getContext('2d');
     g.save(); g.translate(-box[0] * s, -box[1] * s); g.scale(s, s);
@@ -47,10 +60,17 @@ const Spr = {
       g.save(); g.globalCompositeOperation = 'destination-over'; g.translate(-box[0] * s, -box[1] * s); g.scale(s, s);
       g.fillStyle = sh[4] || 'rgba(40,28,16,.26)'; g.beginPath(); g.ellipse(sh[0], sh[1], sh[2], sh[3], 0, 0, 7); g.fill(); g.restore();
     }
-    e = {c, ax: -box[0] * s, ay: -box[1] * s};
-    if (this.cache.size > 3000) this.cache.clear();
+    e = {c, ax: -box[0] * s, ay: -box[1] * s, s};
+    if (o) { this.old.delete(key); this.free(o) }
+    if (this.cache.size > 3000) { for (const x of this.cache.values()) this.free(x); this.cache.clear() }
     this.cache.set(key, e);
     return e;
+  },
+  // draw a cached sprite with its anchor at x, y (device pixels); old-size sprites get stretched to the current size
+  draw(g, e, x, y) {
+    if (!e) return;
+    if (e.s === this.sb) g.drawImage(e.c, Math.round(x - e.ax), Math.round(y - e.ay));
+    else { const f = this.sb / e.s; g.drawImage(e.c, x - e.ax * f, y - e.ay * f, e.c.width * f, e.c.height * f) }
   },
 };
 // hand-inked look: a dark brown line around every sprite (drawn once, then cached)
@@ -217,6 +237,22 @@ function drawItem(g, it, x, y, mc, leg) {
     case 'staff': stick(.42, '#a07a4a', .03); g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(0, -.45, .05, 0, 7); g.fill(); break;
     case 'bag': g.fillStyle = '#b08a4a'; g.beginPath(); g.ellipse(0, .0, .07, .08, 0, 0, 7); g.fill(); g.fillStyle = '#e8b83a'; g.beginPath(); g.arc(0, .01, .025, 0, 7); g.fill(); break;
     case 'flag': stick(.4, wood, .025); g.fillStyle = '#e8e0c8'; g.fillRect(0, -.4, .16, .1); break;
+    // tools that fit their age
+    case 'harpoon': g.rotate(.2); stick(.42, wood, .026); g.fillStyle = '#efe6cf'; g.beginPath(); g.moveTo(0, -.56); g.lineTo(.03, -.42); g.lineTo(-.03, -.42); g.closePath(); g.fill(); g.beginPath(); g.moveTo(-.012, -.48); g.lineTo(-.06, -.44); g.lineTo(-.014, -.44); g.fill(); g.beginPath(); g.moveTo(-.012, -.43); g.lineTo(-.055, -.39); g.lineTo(-.014, -.39); g.fill(); g.strokeStyle = '#c9a070'; g.lineWidth = .012; g.beginPath(); g.moveTo(-.02, -.42); g.lineTo(.02, -.4); g.moveTo(-.02, -.4); g.lineTo(.02, -.38); g.stroke(); break;
+    case 'net': g.rotate(.2); stick(.26, wood, .022); g.strokeStyle = '#e8dcc0'; g.lineWidth = .012; g.beginPath(); g.ellipse(.07, -.32, .09, .07, .3, 0, 7); g.stroke(); g.beginPath(); for (let k = -2; k <= 2; k++) { g.moveTo(.07 + k * .03, -.39); g.lineTo(.07 + k * .025, -.2); g.moveTo(-.01, -.33 + k * .025); g.lineTo(.15, -.31 + k * .02) } g.moveTo(.0, -.28); g.quadraticCurveTo(.06, -.12, .14, -.28); g.stroke(); break;
+    case 'reel': g.rotate(.6); stick(.42, '#4a3a2a', .02); g.fillStyle = '#9aa6b2'; g.beginPath(); g.arc(.03, -.08, .035, 0, 7); g.fill(); g.fillStyle = '#4a4e54'; g.beginPath(); g.arc(.03, -.08, .012, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = .01; g.beginPath(); g.moveTo(0, -.42); g.lineTo(.13, -.1); g.stroke(); g.fillStyle = '#e8463a'; g.beginPath(); g.arc(.13, -.1, .018, 0, 7); g.fill(); break;
+    case 'drum': g.fillStyle = '#e8d6b0'; g.beginPath(); g.ellipse(0, -.1, .1, .11, 0, 0, 7); g.fill(); g.strokeStyle = '#8a5a32'; g.lineWidth = .02; g.stroke(); g.fillStyle = '#b0442e'; g.beginPath(); g.arc(-.02, -.12, .025, 0, 7); g.fill(); g.strokeStyle = '#7a5232'; g.lineWidth = .016; g.beginPath(); g.moveTo(.06, -.02); g.lineTo(.13, -.2); g.stroke(); g.fillStyle = '#efe6cf'; g.beginPath(); g.arc(.13, -.21, .018, 0, 7); g.fill(); break;
+    case 'hbook': g.fillStyle = '#2e3a5a'; g.fillRect(-.065, -.09, .13, .11); g.fillStyle = '#f2ead8'; g.fillRect(-.055, -.08, .11, .015); g.fillStyle = '#e8b83a'; g.beginPath(); g.arc(0, -.03, .022, 0, 7); g.fill(); g.strokeStyle = '#e8b83a'; g.lineWidth = .008; g.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.moveTo(Math.cos(a) * .03, -.03 + Math.sin(a) * .03); g.lineTo(Math.cos(a) * .042, -.03 + Math.sin(a) * .042) } g.stroke(); break;
+    case 'tablet': g.fillStyle = '#c99a6a'; g.beginPath(); g.roundRect(-.06, -.1, .12, .13, .02); g.fill(); g.strokeStyle = '#8a5e38'; g.lineWidth = .01; g.beginPath(); for (let k = 0; k < 4; k++) { g.moveTo(-.04, -.075 + k * .028); g.lineTo(.04, -.075 + k * .028) } g.stroke(); break;
+    case 'scroll': g.fillStyle = '#efe0b8'; g.fillRect(-.06, -.09, .12, .1); g.fillStyle = '#b08a5a'; g.beginPath(); g.roundRect(-.075, -.1, .15, .025, .012); g.fill(); g.beginPath(); g.roundRect(-.075, .0, .15, .025, .012); g.fill(); g.strokeStyle = '#8a6a48'; g.lineWidth = .008; g.beginPath(); g.moveTo(-.04, -.055); g.lineTo(.04, -.055); g.moveTo(-.04, -.03); g.lineTo(.03, -.03); g.stroke(); break;
+    case 'laptop': g.fillStyle = '#3a3e44'; g.beginPath(); g.moveTo(-.08, -.01); g.lineTo(.08, -.01); g.lineTo(.1, .02); g.lineTo(-.1, .02); g.closePath(); g.fill(); g.fillStyle = '#4a4e54'; g.fillRect(-.075, -.12, .15, .1); g.fillStyle = '#7ad0f0'; g.fillRect(-.065, -.11, .13, .08); break;
+    case 'holopad': g.fillStyle = '#e8eef8'; g.beginPath(); g.roundRect(-.055, -.1, .11, .14, .02); g.fill(); g.fillStyle = 'rgba(111,240,255,.55)'; g.beginPath(); g.moveTo(-.05, -.12); g.lineTo(.05, -.12); g.lineTo(.08, -.26); g.lineTo(-.08, -.26); g.closePath(); g.fill(); g.fillStyle = '#6ff0ff'; g.fillRect(-.04, -.08, .08, .08); break;
+    case 'sack': g.fillStyle = '#b8955a'; g.beginPath(); g.moveTo(-.07, .04); g.quadraticCurveTo(-.09, -.06, -.03, -.1); g.lineTo(.03, -.1); g.quadraticCurveTo(.09, -.06, .07, .04); g.closePath(); g.fill(); g.strokeStyle = '#6a4a2a'; g.lineWidth = .015; g.beginPath(); g.moveTo(-.035, -.09); g.lineTo(.035, -.09); g.stroke(); g.fillStyle = '#d8c08a'; g.beginPath(); g.arc(-.012, -.12, .02, 0, 7); g.arc(.018, -.125, .016, 0, 7); g.fill(); break;
+    case 'torch': g.rotate(.1); stick(.3, wood, .03); g.fillStyle = '#5e3c24'; g.fillRect(-.025, -.32, .05, .05); g.fillStyle = '#f2a03a'; g.beginPath(); g.moveTo(-.04, -.32); g.quadraticCurveTo(-.05, -.42, 0, -.48); g.quadraticCurveTo(.05, -.42, .04, -.32); g.closePath(); g.fill(); g.fillStyle = '#ffe08a'; g.beginPath(); g.moveTo(-.018, -.32); g.quadraticCurveTo(-.02, -.38, 0, -.41); g.quadraticCurveTo(.02, -.38, .018, -.32); g.fill(); break;
+    case 'dstick': g.rotate(.3); stick(.36, wood, .028); g.fillStyle = '#9a8a72'; g.beginPath(); g.moveTo(-.02, -.34); g.lineTo(0, -.42); g.lineTo(.02, -.34); g.fill(); g.fillStyle = '#8a7a62'; g.beginPath(); g.arc(0, -.2, .03, 0, 7); g.fill(); break;
+    case 'antler': g.rotate(.4); stick(.16, '#efe6cf', .035); g.strokeStyle = '#efe6cf'; g.lineWidth = .03; g.beginPath(); g.moveTo(0, -.16); g.quadraticCurveTo(.04, -.24, .13, -.2); g.moveTo(0, -.12); g.quadraticCurveTo(-.06, -.18, -.08, -.24); g.stroke(); break;
+    case 'jhammer': g.fillStyle = '#d0a020'; g.beginPath(); g.roundRect(-.05, -.26, .1, .16, .02); g.fill(); g.fillStyle = '#3a3e44'; g.fillRect(-.07, -.29, .14, .03); g.fillRect(-.012, -.1, .024, .14); g.strokeStyle = '#2b2018'; g.lineWidth = .012; g.beginPath(); g.moveTo(.05, -.2); g.quadraticCurveTo(.12, -.15, .1, .02); g.stroke(); break;
+    case 'csaw': g.rotate(.5); g.fillStyle = '#e8641e'; g.beginPath(); g.roundRect(-.05, -.1, .1, .09, .02); g.fill(); g.fillStyle = '#c9d3de'; g.beginPath(); g.roundRect(-.025, -.34, .05, .25, .025); g.fill(); g.strokeStyle = '#4a4e54'; g.lineWidth = .01; g.setLineDash([.015, .012]); g.beginPath(); g.roundRect(-.03, -.345, .06, .26, .03); g.stroke(); g.setLineDash([]); g.fillStyle = '#2b2018'; g.fillRect(-.04, -.02, .08, .03); break;
     case 'wood': g.fillStyle = '#8a5a32'; g.beginPath(); g.roundRect(-.1, -.06, .2, .07, .03); g.fill(); g.fillStyle = '#c9a070'; g.beginPath(); g.arc(.09, -.025, .03, 0, 7); g.fill(); break;
     case 'stone': g.fillStyle = '#9a9a9a'; g.beginPath(); g.arc(0, -.02, .065, 0, 7); g.fill(); break;
     case 'food': g.fillStyle = '#e0b040'; g.beginPath(); g.ellipse(0, -.03, .07, .05, 0, 0, 7); g.fill(); g.fillStyle = '#7cc05a'; g.beginPath(); g.arc(.04, -.07, .03, 0, 7); g.fill(); break;

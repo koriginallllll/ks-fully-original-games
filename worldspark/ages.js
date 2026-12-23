@@ -155,4 +155,16 @@ const Ages = {
     for (const b of d.blds) { b.tier = ERA[b.tier] ?? b.tier; if (b.wonder != null) b.wonder = ERA[b.wonder] ?? b.wonder }
     d.ver = 3;
   },
+  // version 3 -> 4: items got room for more kinds of things (every number holding an item is re-packed)
+  migrate4(d) {
+    const ks = d.ukeys || [], idx = ['wp', 'tl', 'ar', 'hm', 'ch'].map(k => ks.indexOf(k)).filter(i => i >= 0), bi = ks.indexOf('bio');
+    const ITEM_BIO = {arm: 1, loot: 1, heir: 1, buy: 1, god: 1};
+    for (const a of d.units || []) {
+      for (const i of idx) a[i] = Gear.recode(a[i]);
+      if (bi >= 0 && Array.isArray(a[bi])) for (const e of a[bi]) if (ITEM_BIO[e[1]] && typeof e[2] === 'number') e[2] = Gear.recode(e[2]);
+    }
+    for (const st of d.setts || []) if (st.arm) st.arm = st.arm.map(it => Gear.recode(it));
+    for (const R of d.relics || []) R.it = Gear.recode(R.it);
+    d.ver = 4; d.fixTools = 1;
+  },
 };

@@ -456,7 +456,7 @@ const Sim = {
     u.epi = this.rng.f() < .4 && L ? (GER ? `„${Lang.cap(L.lex.strong)}“` : `"${Lang.cap(L.lex.strong)}"`) : this.rng.pick(epis);
     this.addTrait(u, 'hero');
     this.bio(u, 'hero', u.epi);
-    if (!u.ch || Gear.q(u.ch) < 2) u.ch = Gear.make(KIND.medal, MAT.gold, 2, MOD.lucky);
+    if (!u.ch || Gear.q(u.ch) < 2) { const era = k ? k.era : 0; u.ch = era < 2 ? Gear.make(KIND.fangs, MAT.bone, 2, MOD.lucky) : era < E.powder ? Gear.make(KIND.amulet, MAT.gold, 2, MOD.lucky) : Gear.make(KIND.medal, MAT.gold, 2, MOD.lucky) } // a trophy that fits the age
     this.log(tr(`${u.name} ${u.epi} became a legend${k ? ' of the ' + k.name : ''} after ${u.kills} victories.`, `${u.name} ${u.epi} wird nach ${u.kills} Siegen zur Legende${k ? ' von ' + k.name : ''}.`), {ic: 'star', k: u.k, x: u.x, y: u.y});
   },
   langOf(u) { const s = u.s && this.ST(u.s); return s ? this.LG(s.lang) : u.r >= 0 ? this.protoLang(RACES[u.r].id) : null },

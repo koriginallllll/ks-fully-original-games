@@ -1,7 +1,7 @@
 'use strict';
 // ===== Worldspark gear: weapons, armour, tools, charms, bags, skills and life stories for every single person =====
 // An item is one plain number, so thousands of people stay cheap to save:
-//   item = kind + 64 * (material + 32 * (quality + 8 * (mod + 16 * relicId)))      0 = nothing
+//   item = kind + 128 * (material + 32 * (quality + 8 * (mod + 16 * relicId)))      0 = nothing  (64 before save version 4)
 
 // ---- materials (what blades, axes and tools are made of) ----
 // pow = hitting power of a plain blade, tool = how much faster a tool of it works, dp = German word part
@@ -51,22 +51,22 @@ const KINDS = [
   {id:'arq',     slot:'w', en:'Arquebus',    de:'Arkebuse',    g:'f', pow:19, rng:5,   cd:1.5,  crit:.05, shot:'ball',   art:'musket', fixed:1, gun:1},
   {id:'musket',  slot:'w', en:'Musket',      de:'Muskete',     g:'f', pow:24, rng:5.5, cd:1.4,  crit:.06, shot:'ball',   art:'musket', fixed:1, gun:1},
   {id:'rifle',   slot:'w', en:'Rifle',       de:'Gewehr',      g:'n', pow:32, rng:6.5, cd:1.2,  crit:.1,  shot:'bullet', art:'rifle', fixed:1, gun:1},
-  {id:'arifle',  slot:'w', en:'Auto rifle',  de:'Sturmgewehr', g:'n', pow:44, rng:7,   cd:.8,   crit:.06, shot:'bullet', art:'arifle', fixed:1, gun:1},
-  {id:'brifle',  slot:'w', en:'Battle rifle', de:'Kampfgewehr', g:'n', pow:50, rng:7.5, cd:.85, crit:.08, shot:'bullet', art:'brifle', fixed:1, gun:1},
+  {id:'arifle',  slot:'w', en:'Assault rifle', de:'Sturmgewehr', g:'n', pow:50, rng:7,  cd:.78,  crit:.07, shot:'bullet', art:'arifle', fixed:1, gun:1},
+  {id:'brifle',  slot:'w', en:'Battle rifle', de:'Kampfgewehr', g:'n', pow:42, rng:7.5, cd:.9,  crit:.08, shot:'bullet', art:'brifle', fixed:1, gun:1},
   {id:'pulse',   slot:'w', en:'Pulse rifle', de:'Pulsgewehr',  g:'n', pow:56, rng:7.5, cd:.8,   crit:.08, shot:'pulse',  art:'pulse', fixed:1, gun:1},
   {id:'laser',   slot:'w', en:'Laser rifle', de:'Lasergewehr', g:'n', pow:62, rng:8,   cd:.75,  crit:.1,  shot:'laser',  art:'laser', fixed:1, gun:1},
   // tools (they make work go faster; a tool is also better than bare hands in a fight)
-  {id:'hatchet', slot:'t', en:'Hatchet',     de:'beil',        g:'n', mul:.45, rng:.7, cd:1.1, crit:.03, art:'axe', job:'woodcutter'},
-  {id:'pick',    slot:'t', en:'Pick',        de:'spitzhacke',  g:'f', mul:.4,  rng:.7, cd:1.2, crit:.03, art:'pick', job:'miner'},
-  {id:'hoe',     slot:'t', en:'Hoe',         de:'hacke',       g:'f', mul:.3,  rng:.8, cd:1.1, crit:.02, art:'hoe', job:'farmer'},
-  {id:'hammer',  slot:'t', en:'Hammer',      de:'hammer',      g:'m', mul:.45, rng:.7, cd:1.1, crit:.03, art:'hammer', job:'builder'},
-  {id:'tongs',   slot:'t', en:'Smith hammer', de:'schmiedehammer', g:'m', mul:.5, rng:.7, cd:1.1, crit:.04, art:'hammer', job:'smith'},
-  {id:'rod',     slot:'t', en:'Fishing rod', de:'Angel',       g:'f', pow:1.5, rng:.7, cd:1, crit:0, art:'rod', job:'fisher', fixed:1},
-  {id:'basket',  slot:'t', en:'Basket',      de:'Korb',        g:'m', pow:1,  rng:.7, cd:1, crit:0, art:'basket', job:'gatherer', fixed:1},
-  {id:'staff',   slot:'t', en:'Prayer staff', de:'Gebetsstab', g:'m', pow:3,  rng:.8, cd:1, crit:.02, art:'staff', job:'priest', fixed:1},
-  {id:'book',    slot:'t', en:'Book',        de:'Buch',        g:'n', pow:1,  rng:.7, cd:1, crit:0, art:'book', job:'scholar', fixed:1},
-  {id:'purse',   slot:'t', en:'Trade bag',   de:'Handelsbeutel', g:'m', pow:1, rng:.7, cd:1, crit:0, art:'bag', job:'trader', fixed:1},
-  {id:'banner',  slot:'t', en:'Banner',      de:'Banner',      g:'n', pow:2,  rng:.8, cd:1, crit:0, art:'flag', job:'settler', fixed:1},
+  {id:'hatchet', slot:'t', en:'Hatchet',     de:'beil',        g:'n', mul:.45, rng:.7, cd:1.1, crit:.03, art:'axe', job:'woodcutter', era:0},
+  {id:'pick',    slot:'t', en:'Pick',        de:'spitzhacke',  g:'f', mul:.4,  rng:.7, cd:1.2, crit:.03, art:'pick', job:'miner', era:1},
+  {id:'hoe',     slot:'t', en:'Hoe',         de:'hacke',       g:'f', mul:.3,  rng:.8, cd:1.1, crit:.02, art:'hoe', job:'farmer', era:1},
+  {id:'hammer',  slot:'t', en:'Hammer',      de:'hammer',      g:'m', mul:.45, rng:.7, cd:1.1, crit:.03, art:'hammer', job:'builder', era:0},
+  {id:'tongs',   slot:'t', en:'Smith hammer', de:'schmiedehammer', g:'m', mul:.5, rng:.7, cd:1.1, crit:.04, art:'hammer', job:'smith', era:0},
+  {id:'rod',     slot:'t', en:'Fishing rod', de:'Angel',       g:'f', pow:1.5, rng:.7, cd:1, crit:0, art:'rod', job:'fisher', era:2, fixed:1},
+  {id:'basket',  slot:'t', en:'Basket',      de:'Korb',        g:'m', pow:1,  rng:.7, cd:1, crit:0, art:'basket', job:'gatherer', era:0, fixed:1},
+  {id:'staff',   slot:'t', en:'Prayer staff', de:'Gebetsstab', g:'m', pow:3,  rng:.8, cd:1, crit:.02, art:'staff', job:'priest', era:2, fixed:1},
+  {id:'book',    slot:'t', en:'Book',        de:'Buch',        g:'n', pow:1,  rng:.7, cd:1, crit:0, art:'book', job:'scholar', era:4, fixed:1},
+  {id:'purse',   slot:'t', en:'Trade bag',   de:'Handelsbeutel', g:'m', pow:1, rng:.7, cd:1, crit:0, art:'bag', job:'trader', era:3, need:'market', fixed:1},
+  {id:'banner',  slot:'t', en:'Banner',      de:'Banner',      g:'n', pow:2,  rng:.8, cd:1, crit:0, art:'flag', job:'settler', era:2, fixed:1},
   // body armour (arm = armour points)
   {id:'hide',    slot:'a', en:'Hide cloak',  de:'Fellumhang',  g:'m', arm:1,   era:0, art:'hide'},
   {id:'leather', slot:'a', en:'Leather jerkin', de:'Lederwams', g:'n', arm:1.6, era:1, art:'leather'},
@@ -100,9 +100,30 @@ const KINDS = [
   {id:'icon',    slot:'c', en:'Holy symbol', de:'Glaubenszeichen', g:'n', art:'icon'},
   {id:'stone',   slot:'c', en:'Lucky stone', de:'Glücksstein', g:'m', art:'stone'},
   {id:'medal',   slot:'c', en:'Medal',       de:'Orden',       g:'m', art:'medal'},
+  // tools that fit the age (era = first age it shows up; need = a discovery it needs). Real history:
+  // bone harpoons (Stone Age), woven nets (Copper Age), rod and line (Egypt, Bronze Age), reels (1700s),
+  // clay tablets (Mesopotamia), papyrus scrolls, books (codex), laptops; coins only once money exists
+  {id:'harpoon', slot:'t', en:'Bone harpoon', de:'Knochenharpune', g:'f', pow:3, rng:.9, cd:1, crit:.03, art:'harpoon', job:'fisher', era:0, fixed:1},
+  {id:'net',     slot:'t', en:'Fishing net', de:'Fischernetz',  g:'n', pow:1, rng:.7, cd:1, crit:0, art:'net', job:'fisher', era:1, fixed:1},
+  {id:'reel',    slot:'t', en:'Rod and reel', de:'Rollenangel', g:'f', pow:1.5, rng:.7, cd:1, crit:0, art:'reel', job:'fisher', era:7, fixed:1},
+  {id:'drum',    slot:'t', en:'Spirit drum', de:'Geistertrommel', g:'f', pow:1.5, rng:.7, cd:1, crit:0, art:'drum', job:'priest', era:0, fixed:1},
+  {id:'hbook',   slot:'t', en:'Holy book',   de:'Heiliges Buch', g:'n', pow:1, rng:.7, cd:1, crit:0, art:'hbook', job:'priest', era:6, fixed:1},
+  {id:'tablet',  slot:'t', en:'Clay tablet', de:'Tontafel',    g:'f', pow:1, rng:.7, cd:1, crit:0, art:'tablet', job:'scholar', era:0, fixed:1},
+  {id:'scroll',  slot:'t', en:'Scroll',      de:'Schriftrolle', g:'f', pow:1, rng:.7, cd:1, crit:0, art:'scroll', job:'scholar', era:3, fixed:1},
+  {id:'laptop',  slot:'t', en:'Laptop',      de:'Laptop',      g:'m', pow:1, rng:.7, cd:1, crit:0, art:'laptop', job:'scholar', era:10, fixed:1},
+  {id:'holopad', slot:'t', en:'Holo pad',    de:'Holotafel',   g:'f', pow:1, rng:.7, cd:1, crit:0, art:'holopad', job:'scholar', era:11, fixed:1},
+  {id:'sack',    slot:'t', en:'Trade sack',  de:'Handelssack', g:'m', pow:1, rng:.7, cd:1, crit:0, art:'sack', job:'trader', era:0, fixed:1},
+  {id:'torch',   slot:'t', en:'Torch',       de:'Fackel',      g:'f', pow:2, rng:.8, cd:1, crit:0, art:'torch', job:'settler', era:0, fixed:1},
+  {id:'dstick',  slot:'t', en:'Digging stick', de:'Grabstock', g:'m', pow:1.5, rng:.8, cd:1.1, crit:0, art:'dstick', job:'farmer', era:0, fixed:1},
+  {id:'antler',  slot:'t', en:'Antler pick', de:'Geweihhacke', g:'f', pow:2.5, rng:.7, cd:1.2, crit:.02, art:'antler', job:'miner', era:0, fixed:1},
+  {id:'jhammer', slot:'t', en:'Jackhammer',  de:'Presslufthammer', g:'m', pow:4, rng:.7, cd:1.2, crit:.02, art:'jhammer', job:'miner', era:8, fixed:1, tool:1.6},
+  {id:'csaw',    slot:'t', en:'Chainsaw',    de:'Kettensäge',  g:'f', pow:5, rng:.7, cd:1.1, crit:.03, art:'csaw', job:'woodcutter', era:8, fixed:1, tool:1.7},
 ];
 const KIND = {}; KINDS.forEach((k, i) => { if (k) KIND[k.id] = i });
-const TOOL_OF = {}; KINDS.forEach((k, i) => { if (k && k.job) TOOL_OF[k.job] = i });
+// every job's tools, oldest first; toolFor() picks the newest one the realm has reached
+const TOOLS_OF = {}; KINDS.forEach((k, i) => { if (k && k.job) (TOOLS_OF[k.job] = TOOLS_OF[k.job] || []).push(i) });
+for (const j in TOOLS_OF) TOOLS_OF[j].sort((a, b) => KINDS[a].era - KINDS[b].era);
+const toolFor = (job, k) => { const L = TOOLS_OF[job]; if (!L) return 0; const era = k ? k.era : 0, F = k ? k.flags : {}; let best = 0; for (const i of L) if (KINDS[i].era <= era && (!KINDS[i].need || F[KINDS[i].need])) best = i; return best || L[0] };
 
 // ---- quality and special powers ----
 const QUAL = [
@@ -131,18 +152,20 @@ const MOD = Object.fromEntries(MODS.map((m, i) => [m.id, i]));
 const WEAPON_MODS = ['keen', 'heavy', 'swift', 'flaming', 'thirsty', 'holy', 'cursed'], ARMOR_MODS = ['sturdy', 'lucky', 'vigor'], CHARM_MODS = ['lucky', 'vigor', 'wit', 'haste', 'keen', 'sturdy'];
 
 // ---- what each age hands its soldiers ----
+// (real history: stone clubs, spears and axes; copper axes and daggers; the first swords around 1700 BC;
+// longbows and crossbows in the Middle Ages; muskets, then rifles; assault rifles only after 1944)
 const ERA_KIT = [
-  {melee:['club', 'spear', 'club'], ranged:null},
+  {melee:['club', 'spear', 'axe'], ranged:null},
   {melee:['axe', 'spear', 'dagger'], ranged:'sling'},
   {melee:['sword', 'spear', 'axe'], ranged:'bow'},
-  {melee:['spear', 'sword', 'axe'], ranged:'longbow'},
-  {melee:['sword', 'mace', 'halberd'], ranged:'xbow'},
+  {melee:['spear', 'sword', 'axe'], ranged:'bow'},
+  {melee:['sword', 'mace', 'halberd'], ranged:['longbow', 'xbow']},
   {melee:['sword', 'halberd', 'saber'], ranged:'xbow'},
   {melee:['saber'], ranged:'musket', guns:1},
   {melee:['saber'], ranged:'rifle', guns:1},
-  {melee:['saber'], ranged:'arifle', guns:1},
-  {melee:['saber'], ranged:'brifle', guns:1},
-  {melee:['blade'], ranged:'pulse', guns:1},
+  {melee:['saber'], ranged:'rifle', guns:1},
+  {melee:['dagger'], ranged:'brifle', guns:1},
+  {melee:['dagger'], ranged:'arifle', guns:1},
   {melee:['blade'], ranged:'laser', guns:1},
 ];
 const BODY_OF = KINDS.map((k, i) => k && k.slot === 'a' ? i : 0).filter(Boolean), HELM_OF = KINDS.map((k, i) => k && k.slot === 'h' ? i : 0).filter(Boolean);
@@ -182,10 +205,12 @@ const LEGEND_NAMES = {
 
 const Gear = {
   // ---------------- item numbers ----------------
-  make(kind, mat, q, mod, lid) { return kind + 64 * ((mat || 0) + 32 * ((q || 0) + 8 * ((mod || 0) + 16 * (lid || 0)))) },
-  kind(it) { return it % 64 }, mat(it) { return Math.floor(it / 64) % 32 }, q(it) { return Math.floor(it / 2048) % 8 },
-  mod(it) { return Math.floor(it / 16384) % 16 }, lid(it) { return Math.floor(it / 262144) },
-  K(it) { return KINDS[it % 64] || null },
+  make(kind, mat, q, mod, lid) { return kind + 128 * ((mat || 0) + 32 * ((q || 0) + 8 * ((mod || 0) + 16 * (lid || 0)))) },
+  kind(it) { return it % 128 }, mat(it) { return Math.floor(it / 128) % 32 }, q(it) { return Math.floor(it / 4096) % 8 },
+  mod(it) { return Math.floor(it / 32768) % 16 }, lid(it) { return Math.floor(it / 524288) },
+  K(it) { return KINDS[it % 128] || null },
+  // saves before version 4 packed items with 64 kinds
+  recode(it) { return typeof it === 'number' && it > 0 ? this.make(it % 64, Math.floor(it / 64) % 32, Math.floor(it / 2048) % 8, Math.floor(it / 16384) % 16, Math.floor(it / 262144)) : it },
   // ---------------- numbers that matter in a fight ----------------
   pow(it) { // hitting power of a weapon or tool
     if (!it) return 0;
@@ -243,7 +268,7 @@ const Gear = {
   hasMod(u, id) { const m = MOD[id]; for (const it of [u.wp, u.ar, u.hm, u.ch]) if (it && this.mod(it) === m) return true; return false },
   hand(u) { return u.wp || u.tl || 0 }, // what they fight with
   armour(u) { return this.arm(u.ar) + this.arm(u.hm) },
-  toolMul(u) { const t = u.tl; if (!t) return 1; const K = this.K(t); return K && !K.fixed ? MATS[this.mat(t)].tool * (.9 + QUAL[this.q(t)].mul * .1) : 1 },
+  toolMul(u) { const t = u.tl; if (!t) return 1; const K = this.K(t); return K && !K.fixed ? MATS[this.mat(t)].tool * (.9 + QUAL[this.q(t)].mul * .1) : K ? K.tool || 1 : 1 },
   // ---------------- bags ----------------
   bagAdd(u, g, n = 1) {
     if (!u.bag) u.bag = [];
@@ -295,6 +320,12 @@ Object.assign(Sim, {
   },
   // ---------------- giving people their things ----------------
   eraMat(k) { return ERA_MAT[k ? k.era : 0] },
+  // charms people could really have made then: teeth and stones first, gold and silver from the Copper Age, rings from the Bronze Age
+  eraCharm(k, q, mod) {
+    const era = k ? k.era : 0, rng = this.rng;
+    if (era < 1) return Gear.make(KIND[rng.pick(['fangs', 'stone'])], MAT.bone, q, mod);
+    return Gear.make(KIND[rng.pick(era < 2 ? ['amulet', 'stone'] : ['ring', 'amulet', 'stone'])], rng.pick(era < 2 ? [MAT.gold, MAT.bone] : [MAT.silver, MAT.gold, MAT.crystal]), q, mod);
+  },
   rollQ(base, skill) { // quality from a maker's skill: crude .. masterwork (legendary is separate)
     const r = this.rng.f() * 100 + (skill - 8) * 3.2 + base;
     return r < 14 ? 0 : r < 78 ? 1 : r < 96 ? 2 : 3;
@@ -305,11 +336,12 @@ Object.assign(Sim, {
     const era = k ? k.era : 0, kit = ERA_KIT[era], F = k ? k.flags : {};
     let id;
     if (ranged && kit.ranged) {
-      id = kit.ranged;
+      id = Array.isArray(kit.ranged) ? this.rng.pick(kit.ranged) : kit.ranged;
       if (id === 'bow' && !F.archers) id = 'sling';
       if ((id === 'longbow' || id === 'xbow') && !F.archers) id = 'sling';
       if (kit.guns && !F.guns) id = 'xbow';
       if (id === 'laser' && !F.laser) id = 'pulse';
+      if (id === 'musket' && !F.guns && era >= E.powder) id = 'xbow';
     } else id = this.rng.pick(kit.melee);
     const Kd = KINDS[KIND[id]];
     let m = Kd.fixed ? 0 : ERA_MAT[era];
@@ -317,7 +349,7 @@ Object.assign(Sim, {
     return Gear.make(KIND[id], m, q, mod);
   },
   eraBody(k, q, mod) { const era = k ? k.era : 0; let best = BODY_OF[0]; for (const i of BODY_OF) if (KINDS[i].era <= era) best = i; return Gear.make(best, 0, q, mod) },
-  eraHelm(k, q, mod) { const era = k ? k.era : 0; let best = HELM_OF[0]; for (const i of HELM_OF) if (KINDS[i].era <= era) best = i; return Gear.make(best, 0, q, mod) },
+  eraHelm(k, q, mod) { const era = k ? k.era : 0; if (era < 1) return 0; /* no helmets in the Stone Age */ let best = HELM_OF[0]; for (const i of HELM_OF) if (KINDS[i].era <= era) best = i; return Gear.make(best, 0, q, mod) },
   wantsRanged(u, k) { const era = k ? k.era : 0; return !!(ERA_KIT[era].ranged && (ERA_KIT[era].guns && (!k || k.flags.guns) || u.id % 3 === 0)) },
   // soldiers get a kit: from the town's armoury if it has something, otherwise a plain one the village makes
   kitOut(u, quiet) {
@@ -363,7 +395,14 @@ Object.assign(Sim, {
     if (k && u.hm && !Gear.lid(u.hm) && KINDS[Gear.kind(u.hm)].era < k.era - 1) u.hm = this.eraHelm(k, 0, 0);
   },
   // now and then the village swaps worn-out old tools (and hunters' gear) for ones of the current age
+  // swap a job tool for the one this age really uses (harpoon -> net -> rod -> rod and reel ...)
+  fixTool(u) {
+    if (!u.tl || u.r < 0 || !TOOLS_OF[u.job] || Gear.lid(u.tl)) return;
+    const k = u.k && this.K(u.k), ti = toolFor(u.job, k), cur = Gear.kind(u.tl);
+    if (ti && cur !== ti) u.tl = Gear.make(ti, KINDS[ti].fixed ? 0 : this.eraMat(k), Gear.q(u.tl) || 1, Gear.mod(u.tl));
+  },
   toolUp(u) {
+    this.fixTool(u);
     const k = u.k && this.K(u.k); if (!k) return;
     const behind = it => { const m = Gear.mat(it), i = ERA_MAT.indexOf(m); return i >= 0 && i < k.era - 1 && MATS[m].pow < MATS[ERA_MAT[k.era]].pow * .8 };
     if (u.tl && !KINDS[Gear.kind(u.tl)].fixed && behind(u.tl)) u.tl = Gear.make(Gear.kind(u.tl), this.eraMat(k), Gear.q(u.tl) || 1, Gear.mod(u.tl));
@@ -392,7 +431,7 @@ Object.assign(Sim, {
       if (u.hm && s && Gear.q(u.hm) >= 1 && s.arm && s.arm.length < 14) s.arm.push(u.hm);
       u.ar = 0; u.hm = 0;
     }
-    const ti = TOOL_OF[u.job];
+    const ti = toolFor(u.job, k);
     if (ti) { const K = KINDS[ti]; if (!u.tl || Gear.kind(u.tl) !== ti) u.tl = Gear.make(ti, K.fixed ? 0 : this.eraMat(k), this.rng.f() < .3 ? 0 : 1, 0) }
     else if (u.job !== 'leader') u.tl = 0;
   },
@@ -439,8 +478,8 @@ Object.assign(Sim, {
     const guns = k && ERA_KIT[k.era].guns && k.flags.guns;
     if (slot === 'w') it = this.eraWeapon(k, guns || rng.f() < .34, q, this.rollMod(WEAPON_MODS.filter(m => m !== 'cursed' || rng.f() < .3), .1 + q * .08));
     else if (slot === 'a') it = this.eraBody(k, q, this.rollMod(ARMOR_MODS, .06 + q * .06));
-    else if (slot === 'h') it = this.eraHelm(k, q, this.rollMod(ARMOR_MODS, .05 + q * .05));
-    else it = Gear.make(KIND[rng.pick(['ring', 'amulet', 'stone'])], rng.pick([MAT.silver, MAT.gold, MAT.crystal]), q, MOD[rng.pick(CHARM_MODS)]);
+    else if (slot === 'h') it = this.eraHelm(k, q, this.rollMod(ARMOR_MODS, .05 + q * .05)) || this.eraBody(k, q, 0);
+    else it = this.eraCharm(k, q, MOD[rng.pick(CHARM_MODS)]);
     this.train(u, 3, .06);
     u.xp += 2;
     // once in a long while, a masterpiece with a name
@@ -551,7 +590,7 @@ Object.assign(Sim, {
     // rich folk buy a charm now and then
     if (!u.ch && u.coin > 30 && this.rng.f() < .05) {
       u.coin -= 25;
-      u.ch = Gear.make(KIND[this.rng.pick(['ring', 'amulet', 'stone'])], this.rng.pick([MAT.silver, MAT.gold, MAT.crystal]), this.rng.f() < .7 ? 1 : 2, MOD[this.rng.pick(CHARM_MODS)]);
+      u.ch = this.eraCharm(u.k && this.K(u.k), this.rng.f() < .7 ? 1 : 2, MOD[this.rng.pick(CHARM_MODS)]);
       this.bio(u, 'buy', u.ch);
     }
   },
