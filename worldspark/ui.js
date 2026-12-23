@@ -134,9 +134,12 @@ const EVS = {
   wood: '<rect x="2" y="7" width="14" height="7" rx="3.5" fill="#9a6a3e"/><ellipse cx="15.5" cy="10.5" rx="2.5" ry="3.5" fill="#d8b070"/>',
   stone: '<path d="M3 15l2-6 5-3 5 2 2 7z" fill="#a8a096"/><path d="M8 9l2 3"/>',
   coin: '<circle cx="10" cy="10" r="6.5" fill="#e8b83a"/><path d="M10 6.5v7"/>',
+  shell: '<path d="M3.5 14.5Q10 1 16.5 14.5Z" fill="#f0c8b0"/><path d="M10 5.5v8.5M7 8l1.6 6M13 8l-1.6 6"/>',
   people: '<circle cx="10" cy="6" r="3" fill="#f1c29a"/><path d="M4 18c0-5 3-7 6-7s6 2 6 7z" fill="#5b7bb0"/>',
   dot: '<circle cx="10" cy="10" r="2.5" fill="#2b2018"/>',
 };
+// job names that fit the age: Stone and Copper Age priests are shamans
+const jobName = (j, k) => j === 'priest' && (!k || k.era < 2) ? tr('Shaman', 'Schamane') : (JOBS[j] || JOBS.wanderer).name;
 const evIc = ic => `<svg class="evi" viewBox="0 0 20 20">${EVS[ic] || EVS.dot}</svg>`;
 const EV_SND = {war: 'horn', peace: 'bell', era: 'era', faith: 'chime', rebel: 'horn', crown: 'crown', wonder: 'era', rocket: 'era', epoch: 'era', forge: 'chime', outlaw: 'horn'};
 
@@ -482,6 +485,9 @@ const UI = {
     return {cloth: u.band ? '#5e4a40' : k ? k.col : RACES[u.r].cloth, item, mc, leg, child, helm: hK ? hK.art : null, arm: aK ? aK.art : null, crown: u.job === 'leader', hero: u.hero, bandit: !!u.band};
   },
   coinSvg: '<svg class="evi" viewBox="0 0 20 20" style="width:16px;height:16px;display:inline-block;vertical-align:-3px"><circle cx="10" cy="10" r="6.5" fill="#e8b83a"/><path d="M10 6.5v7"/></svg>',
+  shellSvg: '<svg class="evi" viewBox="0 0 20 20" style="width:16px;height:16px;display:inline-block;vertical-align:-3px"><path d="M3.5 14.5Q10 1 16.5 14.5Z" fill="#f0c8b0"/><path d="M10 5.5v8.5M7 8l1.6 6M13 8l-1.6 6"/></svg>',
+  // before a realm invents money (Currency), wealth is counted in shells, not coins
+  money(k) { return k && k.flags && k.flags.market ? this.coinSvg : this.shellSvg },
   slotHTML(it, label, wide) {
     if (!it || !Gear.K(it)) return `<div class="slot${wide ? ' wide' : ''}"><div class="e"></div><div><small>${label}</small><span>${tr('nothing', 'nichts')}</span></div></div>`;
     const q = Gear.q(it), R = Gear.lid(it) && Sim.relic(Gear.lid(it));
@@ -491,7 +497,7 @@ const UI = {
   bagHTML(u) {
     const goods = [];
     for (let i = 0; u.bag && i < u.bag.length; i += 2) { const G = GOODS[u.bag[i]]; if (G) goods.push(`<span><i style="background:${G.col}"></i>${esc(GER ? G.de : G.en)}${u.bag[i + 1] > 1 ? ' ×' + u.bag[i + 1] : ''}</span>`) }
-    return `<div class="bag"><b class="muted">${tr('Bag', 'Tasche')}</b><span>${this.coinSvg}${Math.floor(u.coin || 0)}</span>${goods.join('')}</div>`;
+    return `<div class="bag"><b class="muted">${tr('Bag', 'Tasche')}</b><span>${this.money(u.k && Sim.K(u.k))}${Math.floor(u.coin || 0)}</span>${goods.join('')}</div>`;
   },
   pchip(o) { return `<span class="kchip" data-u="${o.id}"><i style="background:${RACES[o.r].col};border-radius:50%"></i>${esc(o.name)}</span>` },
   // one line of someone's life story
@@ -525,13 +531,13 @@ const UI = {
         <div class="acts"><button data-act="heal" class="teal">${tr('Heal', 'Heilen')}</button><button data-act="bless">${tr('Bless', 'Segnen')}</button></div>`];
     }
     const R = RACES[u.r], k = Sim.K(u.k), s = Sim.ST(u.s), L = Sim.langOf(u), rel = s && Sim.RL(s.rel);
-    const child = u.age < u.adult, job = child ? tr('Child', 'Kind') : k && k.ruler === u.id ? Sim.rulerTitle(k) : (JOBS[u.job] || JOBS.wanderer).name;
+    const child = u.age < u.adult, job = child ? tr('Child', 'Kind') : k && k.ruler === u.id ? Sim.rulerTitle(k) : jobName(u.job, k);
     const look = this.lookOf(u), port = Port.person(u.r, look.cloth, look), st = Stats.of(u);
     let saying = '';
     if (L) { const r = new RNG(u.id * 7 + 3), sy = Lang.say(L, r, u.job === 'warrior'); saying = GER ? `<div class="card"><h3>Lieblingsspruch</h3><div style="font:800 17px Fraunces,Georgia,serif">„${esc(sy.t)}“</div><div class="muted">heißt „${esc(sy.en)}“ auf ${esc(L.name)}</div></div>` : `<div class="card"><h3>Favourite saying</h3><div style="font:800 17px Fraunces,Georgia,serif">“${esc(sy.t)}”</div><div class="muted">means “${esc(sy.en)}” in ${esc(L.name)}</div></div>` }
     const band = u.band && Sim.U(u.band);
     const worth = [u.wp, u.tl, u.ar, u.hm, u.ch].reduce((m, it) => m + Gear.value(it), 0);
-    const gear = child ? '' : `<div class="card"><h3>${tr('Gear', 'Ausrüstung')}<small>${tr('worth', 'Wert')} ${fmt(worth)} ${this.coinSvg}</small></h3><div class="slots">
+    const gear = child ? '' : `<div class="card"><h3>${tr('Gear', 'Ausrüstung')}<small>${tr('worth', 'Wert')} ${fmt(worth)} ${this.money(u.k && Sim.K(u.k))}</small></h3><div class="slots">
       ${this.slotHTML(u.wp, tr('Weapon', 'Waffe'), true)}${this.slotHTML(u.tl, tr('Tool', 'Werkzeug'))}${this.slotHTML(u.ch, tr('Charm', 'Glücksbringer'))}${this.slotHTML(u.ar, tr('Armour', 'Rüstung'))}${this.slotHTML(u.hm, tr('Helmet', 'Helm'))}</div>${this.bagHTML(u)}</div>`;
     const need = u.lvl * u.lvl * 12, f1 = v => v >= 10 ? Math.round(v) : v.toFixed(1);
     const fight = `<div class="card"><h3>${tr('Fighting', 'Kampf')}<small>${tr('level', 'Stufe')} ${u.lvl} · ${u.kills} ${tr(u.kills === 1 ? 'victory' : 'victories', u.kills === 1 ? 'Sieg' : 'Siege')}</small></h3>
@@ -567,7 +573,7 @@ const UI = {
   settHTML(s) {
     const k = Sim.K(s.k), L = Sim.LG(s.lang), rel = Sim.RL(s.rel), res = Sim.res.get(s.id) || [];
     const races = {}; for (const u of res) races[u.r] = (races[u.r] || 0) + 1;
-    const jobs = Object.entries(s.jobs || {}).sort((a, b) => b[1] - a[1]).map(([j, n]) => `<span class="tr good">${(JOBS[j] || JOBS.wanderer).name} ${n}</span>`).join('');
+    const jobs = Object.entries(s.jobs || {}).sort((a, b) => b[1] - a[1]).map(([j, n]) => `<span class="tr good">${jobName(j, k)} ${n}</span>`).join('');
     const bc = {}; for (const id of s.blds) { const b = Sim.BL(id); if (b) bc[b.type] = (bc[b.type] || 0) + 1 }
     const blds = Object.entries(bc).map(([t, n]) => `<span class="tr god">${BUILD[t].name}${n > 1 ? ' ×' + n : ''}</span>`).join('');
     const famous = res.filter(u => u.hero || u.famous || (k && k.ruler === u.id)).slice(0, 8).map(u => this.pchip(u)).join('');
@@ -585,7 +591,7 @@ const UI = {
         <dt>${tr('Faith', 'Glaube')}</dt><dd>${rel ? esc(rel.name) + ` (${Math.round((s.faith || 0) * 100)}%)` : tr('none', 'keiner')}</dd>
         <dt>${tr('Mood', 'Stimmung')}</dt><dd>${Math.round((s.happy ?? .6) * 100)}%${s.starve ? tr(' · starving!', ' · Hungersnot!') : ''}</dd>
       </dl></div>
-      <div class="card"><h3>${tr('Stores', 'Vorräte')}</h3><div class="store"><span>${evIc('food')} ${fmt(s.food)}</span><span>${evIc('wood')} ${fmt(s.wood)}</span><span>${evIc('stone')} ${fmt(s.stone)}</span><span>${evIc('coin')} ${fmt(s.gold)}</span></div></div>
+      <div class="card"><h3>${tr('Stores', 'Vorräte')}</h3><div class="store"><span>${evIc('food')} ${fmt(s.food)}</span><span>${evIc('wood')} ${fmt(s.wood)}</span><span>${evIc('stone')} ${fmt(s.stone)}</span><span>${evIc(k && k.flags.market ? 'coin' : 'shell')} ${fmt(s.gold)}</span></div></div>
       ${armoury}
       <div class="card"><h3>${tr('Jobs', 'Berufe')}</h3>${jobs || `<span class="muted">${tr('nobody', 'niemand')}</span>`}</div>
       <div class="card"><h3>${tr('Buildings', 'Gebäude')}</h3>${blds}</div>
@@ -627,7 +633,7 @@ const UI = {
       <div class="card"><h3>${ERAS[k.era].name}</h3>${next ? this.bar(tr('Learning', 'Forschung'), k.know, need, ERAS[k.era].col, Math.min(99, Math.floor(k.know / need * 100)) + '%') + `<div class="muted" style="margin-top:2px">${tr('Next idea:', 'Nächste Idee:')} <b style="color:#2b2018">${next[0]}</b> · ${esc(next[1])}</div>` : `<div class="muted">${tr('Knows everything there is to know.', 'Weiß alles, was man wissen kann.')}</div>`}<div class="techs" style="margin-top:8px">${techs}</div>${k.ascended ? `<p style="color:#5a3a9a;font-weight:800">${tr(`Launched the Star Ark in year ${k.ascended}!`, `Hat im Jahr ${k.ascended} die Sternenarche gestartet!`)}</p>` : ''}</div>
       <div class="card"><dl class="kv">
         <dt>${tr('People', 'Einwohner')}</dt><dd>${k.pop}</dd><dt>${tr('Towns', 'Städte')}</dt><dd>${k.nset}</dd><dt>${tr('Army', 'Armee')}</dt><dd>${army} ${tr('soldiers', 'Soldaten')}</dd>
-        <dt>${tr('Enemies slain', 'Besiegte Feinde')}</dt><dd>${k.slain || 0}</dd><dt>${tr('Own fallen', 'Eigene Gefallene')}</dt><dd>${k.lost || 0}</dd><dt>${tr('Treasury', 'Schatzkammer')}</dt><dd>${this.coinSvg} ${fmt(k.gold)}</dd>
+        <dt>${tr('Enemies slain', 'Besiegte Feinde')}</dt><dd>${k.slain || 0}</dd><dt>${tr('Own fallen', 'Eigene Gefallene')}</dt><dd>${k.lost || 0}</dd><dt>${tr('Treasury', 'Schatzkammer')}</dt><dd>${this.money(k)} ${fmt(k.gold)}</dd>
         <dt>${tr('Wonders', 'Weltwunder')}</dt><dd>${(k.wonders || []).map(w => WONDERS[w].name).join(', ') || '—'}</dd>
       </dl></div>
       <div class="card"><h3>${tr('Culture', 'Kultur')}</h3>${k.culture.map(c => `<span class="tr good" title="${esc(CULTURE[c].txt)}">${CULTURE[c].name}</span>`).join('')}<div class="muted" style="margin-top:4px">${k.culture.map(c => CULTURE[c].txt).join(' · ')}</div>${works ? `<div style="margin-top:8px">${works}</div>` : ''}</div>
@@ -883,7 +889,7 @@ const UI = {
       for (const u of live) for (const k in u) if (!keys.includes(k) && !skip[k]) keys.push(k);
       const ukeys = keys.filter(k => !skip[k]);
       const units = live.map(u => ukeys.map(k => k === 'st' && u.st === 'go' ? 'idle' : u[k] === undefined ? null : u[k]));
-      const data = Object.assign({}, S, {ver: 3, M: map, units, ukeys, rng: Sim.rng.s, saved: Date.now()});
+      const data = Object.assign({}, S, {ver: 4, M: map, units, ukeys, rng: Sim.rng.s, saved: Date.now()});
       const json = JSON.stringify(data, (k, v) => typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v);
       localStorage.setItem(this.KEY, json);
       localStorage.setItem(this.KEY + '.info', JSON.stringify({year: S.year, kings: S.kings.length}));
@@ -893,14 +899,16 @@ const UI = {
   load() {
     try {
       const raw = localStorage.getItem(this.KEY); if (!raw) return false;
-      const d = JSON.parse(raw), m = d.M; if (d.ver !== 2 && d.ver !== 3) return false;
+      const d = JSON.parse(raw), m = d.M; if (d.ver !== 2 && d.ver !== 3 && d.ver !== 4) return false;
       if (d.ver === 2) Ages.migrate(d);
+      if (d.ver === 3) Ages.migrate4(d);
       const M = {W: m.W, H: m.H, N: m.N, seed: m.seed, type: m.type, rivers: m.rivers, landSize: m.landSize};
       for (const [k, T] of Object.entries(MAP_ARRAYS)) M[k] = m[k] ? this.unpack(this.unb64(m[k]), T, m.N) : new T(m.N);
       const ks = d.ukeys; delete d.ukeys;
       d.M = M; d.units = d.units.map(a => { const u = Sim.blank(); for (let i = 0; i < ks.length; i++) u[ks[i]] = a[i]; return u });
       Sim.rng = new RNG(d.rng); delete d.rng;
       Sim.S = d; Sim.reindex(); Sim.initTransient();
+      if (d.fixTools) { delete d.fixTools; for (const u of d.units) { Sim.fixTool(u); if (u.r >= 0 && u.hm && u.k && Sim.K(u.k) && Sim.K(u.k).era < 1 && !Gear.lid(u.hm)) u.hm = 0 } }
       Terrain.init(M, d.px || 10); Ren.newWorld();
       return true;
     } catch (e) { console.warn('load failed', e); return false }

@@ -374,6 +374,7 @@ Object.assign(Sim, {
       k.era = newEra;
       this.log(tr(`The ${k.name} entered the ${ERAS[k.era].name}!`, `${k.name} erreicht die ${ERAS[k.era].name}!`), {ic: 'era', k: k.id, x: cap ? cap.x : -1, y: cap ? cap.y : -1, big: true});
       if (cap) this.emit({t: 'era', x: cap.x + .5, y: cap.y + .5, life: 2.5, c: ERAS[k.era].col});
+      for (const u of this.S.units) if (u.k === k.id && !u.dead) this.fixTool(u); // everyone picks up the tools of the new age
       // towns get new paving over time
       for (const s of this.S.setts) if (s.k === k.id) for (const id of s.blds) { const b = this.BL(id); if (b && b.type === 'hall') this.repave(b, s) }
       this.nameKingdom(k);

@@ -123,6 +123,11 @@ const Ren = {
   },
   // sharp ground for close zoom: 16x16 tile chunks painted at a high resolution
   hi: new Map(), HPX: 28,
+  hiReady(x0, y0, x1, y1) {
+    const cw = Sim.chunkW;
+    for (let cy = y0 >> 4; cy <= y1 >> 4; cy++) for (let cx = x0 >> 4; cx <= x1 >> 4; cx++) { const e = this.hi.get(cy * cw + cx); if (!e || !e.ok) return false }
+    return true;
+  },
   drawHi(g, x0, y0, x1, y1, z, ox, oy, dpr) {
     const cw = Sim.chunkW, HPX = this.HPX, M = Sim.S.M;
     const c0 = x0 >> 4, c1 = x1 >> 4, r0 = y0 >> 4, r1 = y1 >> 4;
@@ -159,7 +164,7 @@ const Ren = {
     const z = c.z, ox = this.w / 2 - c.x * z + shx, oy = this.h / 2 - c.y * z + shy;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.fillStyle = '#163458'; g.fillRect(0, 0, this.cv.width, this.cv.height);
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = z * dpr > PX * 1.2 ? 'low' : 'high'; // 'high' only helps when shrinking; blowing up big images with it is very slow (iPad)
     // visible tiles
     const x0 = Math.max(0, Math.floor(-ox / z) - 1), y0 = Math.max(0, Math.floor(-oy / z) - 1);
     const x1 = Math.min(M.W - 1, Math.ceil((this.w - ox) / z) + 1), y1 = Math.min(M.H - 1, Math.ceil((this.h - oy) / z) + 2);
@@ -167,12 +172,15 @@ const Ren = {
     // ground
     g.setTransform(dpr * z / PX, 0, 0, dpr * z / PX, dpr * ox, dpr * oy);
     const sx = x0 * PX, sy = y0 * PX, sw = (x1 - x0 + 1) * PX, sh = (y1 - y0 + 1) * PX;
-    g.drawImage(Terrain.ground, sx, sy, sw, sh, sx, sy, sw, sh);
-    if (z * dpr >= 20) this.drawHi(g, x0, y0, x1, y1, z, ox, oy, dpr);
+    const hiOn = z * dpr >= 20;
+    if (!hiOn || !this.hiReady(x0, y0, x1, y1)) g.drawImage(Terrain.ground, sx, sy, sw, sh, sx, sy, sw, sh); // the sharp chunks cover it when they're all there
+    if (hiOn) this.drawHi(g, x0, y0, x1, y1, z, ox, oy, dpr);
     g.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy);
     this.drawWater(g, x0, y0, x1, y1, z);
     // territory
-    if (this.mode !== 'none') { g.globalAlpha = this.mode === 'realm' ? clamp(1.3 - z / 22, .28, 1) : clamp(1.4 - z / 30, .5, 1); g.drawImage(this.ov, 0, 0, M.W, M.H); g.globalAlpha = 1 }
+    // (realm colours fade out up close, where the border lines are enough; saves a full-screen layer)
+    const ova = this.mode === 'none' ? 0 : this.mode === 'realm' ? clamp(1.3 - z / 22, .28, 1) * clamp((30 - z) / 10, 0, 1) : clamp(1.4 - z / 30, .5, 1);
+    if (ova > .01) { g.globalAlpha = ova; g.drawImage(this.ov, 0, 0, M.W, M.H); g.globalAlpha = 1 }
     // trees
     const liveTrees = z * dpr >= 15;
     if (!liveTrees) { g.setTransform(dpr * z / PX, 0, 0, dpr * z / PX, dpr * ox, dpr * oy); g.drawImage(Terrain.trees, sx, sy, sw, sh, sx, sy, sw, sh); g.setTransform(dpr * z, 0, 0, dpr * z, dpr * ox, dpr * oy) }
@@ -317,7 +325,7 @@ const Ren = {
       for (const [tx, ty, s, v] of treeSpots(x, y, n)) {
         const vb = (v * 4) | 0, sz = Math.round(s * 4) / 4;
         const e = Spr.get('t' + kind + vb + sz, [-.45 * sz, -.9 * sz, .9 * sz, 1], gg => drawTree(gg, kind, 0, 0, sz, vb / 4 + .1, 1), [sz * .06, 0, sz * (kind === 'acacia' ? .3 : .22), sz * .085, 'rgba(30,40,20,.26)']);
-        g.drawImage(e.c, Math.round(((x + tx) * z + ox) * dpr - e.ax), Math.round(((y + ty) * z + oy) * dpr - e.ay));
+        Spr.draw(g, e, ((x + tx) * z + ox) * dpr, ((y + ty) * z + oy) * dpr);
       }
     }
   },
@@ -328,18 +336,19 @@ const Ren = {
     if (b.type === 'temple') { const r = Sim.RL(s.rel); extra = {c: r ? r.col : '#ffd34a', s: r ? r.sym : 'sun'}; key += extra.c + extra.s }
     if (b.type === 'wonder') { extra = {w: b.wonder || 0}; key += extra.w }
     const box = BUILD_BOX[b.type];
-    const e = Spr.get(key, box, gg => drawBuilding(gg, b.type, b.tier, race, col, extra), [.05, -.03, .5, .12]);
-    const X = Math.round(((b.x + .5) * z + ox) * dpr - e.ax), Y = Math.round(((b.y + .95) * z + oy) * dpr - e.ay);
+    const e = Spr.get(key, box, gg => drawBuilding(gg, b.type, b.tier, race, col, extra), [.05, -.03, .5, .12]); if (!e) return;
+    const f = Spr.sb / e.s, ax = e.ax * f, ay = e.ay * f, cw = e.c.width * f, ch = e.c.height * f;
+    const X = Math.round(((b.x + .5) * z + ox) * dpr - ax), Y = Math.round(((b.y + .95) * z + oy) * dpr - ay);
     if (b.prog < 1) {
       const p = Math.max(.08, b.prog), h = e.c.height, cut = Math.round(h * (1 - p));
-      g.globalAlpha = .35; g.drawImage(e.c, X, Y); g.globalAlpha = 1;
-      if (h - cut > 0) g.drawImage(e.c, 0, cut, e.c.width, h - cut, X, Y + cut, e.c.width, h - cut);
+      g.globalAlpha = .35; g.drawImage(e.c, X, Y, cw, ch); g.globalAlpha = 1;
+      if (h - cut > 0) g.drawImage(e.c, 0, cut, e.c.width, h - cut, X, Y + cut * f, cw, (h - cut) * f);
       // scaffold
       g.strokeStyle = '#8a6a42'; g.lineWidth = Math.max(1, z * dpr * .03);
-      const x0 = X + e.ax - z * dpr * .35, x1 = X + e.ax + z * dpr * .35, yb = Y + e.ay, yt = Y + cut;
+      const x0 = X + ax - z * dpr * .35, x1 = X + ax + z * dpr * .35, yb = Y + ay, yt = Y + cut * f;
       g.beginPath(); g.moveTo(x0, yb); g.lineTo(x0, yt); g.moveTo(x1, yb); g.lineTo(x1, yt); g.moveTo(x0, (yb + yt) / 2); g.lineTo(x1, (yb + yt) / 2); g.stroke();
-    } else g.drawImage(e.c, X, Y);
-    if (b.hp < b.mhp * .5 && (this.time * 3 + b.id) % 1 < .5) { g.fillStyle = 'rgba(60,60,60,.35)'; g.beginPath(); g.arc(X + e.ax, Y + e.ay - z * dpr * .6, z * dpr * .2, 0, 7); g.fill() }
+    } else if (f === 1) g.drawImage(e.c, X, Y); else g.drawImage(e.c, X, Y, cw, ch);
+    if (b.hp < b.mhp * .5 && (this.time * 3 + b.id) % 1 < .5) { g.fillStyle = 'rgba(60,60,60,.35)'; g.beginPath(); g.arc(X + ax, Y + ay - z * dpr * .6, z * dpr * .2, 0, 7); g.fill() }
     if ((b.type === 'factory' || (b.type === 'house' && vtOf(b.tier) === 5) || b.type === 'forge') && b.prog >= 1 && Math.random() < .03) this.parts.push({t: 'smoke', x: b.x + .5 + (b.type === 'factory' ? .39 : .18), y: b.y + .95 - (b.type === 'factory' ? 1.15 : .9), life: 2.4, max: 2.4, vy: -.35});
   },
   // what a person holds right now: [art, material colour, legendary]
@@ -365,31 +374,33 @@ const Ren = {
       const [item, mc, leg] = child ? [null, '', 0] : this.unitItem(u);
       const hK = !child && u.hm ? Gear.K(u.hm) : null, aK = !child && u.ar ? Gear.K(u.ar) : null;
       const helm = hK ? hK.art : null, arm = aK ? aK.art : null;
-      const boat = Sim.onWater(u) && !RACES[u.r].swim;
+      const boat = Sim.onWater(u) && !RACES[u.r].swim && Sim.walkMode(u) >= 1; // only peoples who learned Sailing have boats; the rest swim
       const crown = u.job === 'leader';
       if (!boat && u.job === 'warrior' && k && k.flags.tanks && u.id % 3 === 0) {
         const vt = vtOf(k.era), et = Spr.get('tank' + k.col + vt + flip + frame, [-.5, -.5, 1, .6], gg => drawTank(gg, k.col, vt, flip, frame), [0, .01, .42, .08]);
         if (u.hurt > 0) g.globalAlpha = .6;
-        g.drawImage(et.c, Math.round(X - et.ax), Math.round(Y - et.ay)); g.globalAlpha = 1;
+        Spr.draw(g, et, X, Y); g.globalAlpha = 1;
         return;
       }
       const key = 'p' + u.r + cloth + item + mc + leg + (child ? 1 : 0) + frame + flip + helm + arm + (boat ? 1 : 0) + (crown ? 1 : 0) + (u.hero ? 1 : 0) + (u.band ? 1 : 0);
       e = Spr.get(key, [-.4, -.98, .8, 1.08], gg => drawPerson(gg, u.r, {cloth, item, mc, leg, child, frame, flip, helm, arm, boat, crown, hero: u.hero, bandit: u.band}), boat ? null : [0, 0, .2, .065]);
+      if (!e) return;
       if (boat) {
         const era = k ? vtOf(k.era) : 0, eb = Spr.get('boat' + era + cloth + flip, [-.5, -.85, 1, .95], gg => drawBoat(gg, era, cloth, flip), [0, .02, .42, .08, 'rgba(255,255,255,.35)']);
-        g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay + z * dpr * .1));
-        g.drawImage(eb.c, Math.round(X - eb.ax), Math.round(Y - eb.ay + z * dpr * .06));
+        Spr.draw(g, e, X, Y + z * dpr * .1);
+        Spr.draw(g, eb, X, Y + z * dpr * .06);
         return;
       }
       if (Sim.onWater(u)) { // swimming
-        g.save(); g.beginPath(); g.rect(X - e.ax, Y - e.ay, e.c.width, e.ay - z * dpr * .22); g.clip();
-        g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay + z * dpr * .2)); g.restore();
+        const f = Spr.sb / e.s;
+        g.save(); g.beginPath(); g.rect(X - e.ax * f, Y - e.ay * f, e.c.width * f, e.ay * f - z * dpr * .22); g.clip();
+        Spr.draw(g, e, X, Y + z * dpr * .2); g.restore();
         g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = dpr; g.beginPath(); g.ellipse(X, Y - z * dpr * .03, z * dpr * .2, z * dpr * .06, 0, 0, 7); g.stroke();
         return;
       }
     }
     if (u.hurt > 0) { g.globalAlpha = .55 }
-    g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay));
+    Spr.draw(g, e, X, Y);
     g.globalAlpha = 1;
     if (u.hurt > 0) { g.fillStyle = 'rgba(255,80,60,.35)'; g.beginPath(); g.arc(X, Y - z * dpr * .35, z * dpr * .22, 0, 7); g.fill() }
     if (u.tr.includes('blessed') || u.hero) { g.fillStyle = 'rgba(255,220,110,.22)'; g.beginPath(); g.arc(X, Y - z * dpr * .35, z * dpr * .38, 0, 7); g.fill() }
@@ -408,7 +419,7 @@ const Ren = {
   drawDrake(g, u, X, Y, z, dpr) {
     const s = Math.max(z, 9) * dpr, fl = (this.time * 4 + u.id * .37) % 2 < 1 ? 0 : 1, flip = u.dir < 0, H = (2.1 + Math.sin(this.time * 2.2 + u.id) * .12) * s;
     g.fillStyle = 'rgba(20,16,12,.22)'; g.beginPath(); g.ellipse(X, Y, s * .8, s * .18, 0, 0, 7); g.fill();
-    if (z >= 9) { const e = Spr.get('dr' + fl + flip, [-1.75, -1.5, 3.5, 2.45], gg => drawAnimal(gg, u.a, fl, flip)); g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - H - e.ay)) }
+    if (z >= 9) { const e = Spr.get('dr' + fl + flip, [-1.75, -1.5, 3.5, 2.45], gg => drawAnimal(gg, u.a, fl, flip)); Spr.draw(g, e, X, Y - H) }
     else { g.save(); g.translate(X, Y - H); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; drawAnimal(g, u.a, fl, flip); g.restore() }
     if (u.hurt > 0) { g.fillStyle = 'rgba(255,80,60,.18)'; g.beginPath(); g.ellipse(X, Y - H, s * 1.1, s * .7, 0, 0, 7); g.fill() }
     if (u.hp < u.mhp) {
@@ -420,7 +431,7 @@ const Ren = {
   drawTitan(g, u, X, Y, z, dpr, frame, flip) {
     const s = Math.max(z, 9) * dpr; // stays big enough to spot when zoomed out
     g.fillStyle = 'rgba(30,22,14,.3)'; g.beginPath(); g.ellipse(X, Y, s * .95, s * .22, 0, 0, 7); g.fill();
-    if (z >= 9) { const e = Spr.get('ti' + frame + flip, [-1.3, -2.35, 2.6, 2.6], gg => drawAnimal(gg, u.a, frame, flip)); g.drawImage(e.c, Math.round(X - e.ax), Math.round(Y - e.ay)) }
+    if (z >= 9) { const e = Spr.get('ti' + frame + flip, [-1.3, -2.35, 2.6, 2.6], gg => drawAnimal(gg, u.a, frame, flip)); Spr.draw(g, e, X, Y) }
     else { g.save(); g.translate(X, Y); g.scale(s, s); g.lineJoin = g.lineCap = 'round'; drawAnimal(g, u.a, frame, flip); g.restore() }
     if (u.hurt > 0) { g.fillStyle = 'rgba(255,80,60,.3)'; g.beginPath(); g.ellipse(X, Y - s * 1.2, s * .9, s * 1.1, 0, 0, 7); g.fill() }
     if (u.hp < u.mhp) {

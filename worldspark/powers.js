@@ -191,6 +191,7 @@ const Powers = {
         for (let n = 0; n < 6; n++) {
           const q = rng.f() < .3 ? 3 : 2, slot = n % 3;
           const it = slot === 0 ? Sim.eraWeapon(k, n === 3 && Sim.wantsRanged({id: 3}, k), q, Sim.rollMod(WEAPON_MODS.filter(m => m !== 'cursed'), .3)) : slot === 1 ? Sim.eraBody(k, q, Sim.rollMod(ARMOR_MODS, .25)) : Sim.eraHelm(k, q, 0);
+          if (!it) continue; // (no helmets in the Stone Age)
           if (s.arm.length >= 14) s.arm.shift();
           s.arm.push(it);
         }
